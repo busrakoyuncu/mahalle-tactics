@@ -20,6 +20,15 @@
     "prop": {
       "view": "One single object on its own, seen from a three-quarter angle from above.",
       "framing": "The object is centred and fills about two thirds of the picture."
+    },
+    "building": {
+      "view": "One whole building on its own, seen from the front and a little from above, from the ground floor to the roof. The front door faces the viewer.",
+      "framing": "The building is centred and fills most of the picture. No street, pavement or neighbouring buildings."
+    },
+    "texture": {
+      "view": "Seen straight from above, flat, like a scan. The surface fills the whole square picture edge to edge, with no border, no perspective and no objects on it.",
+      "lighting": "Soft, even light with no shadows from anything outside the picture.",
+      "background": "None: the surface fills the whole picture."
     }
   },
   "model_3d": {

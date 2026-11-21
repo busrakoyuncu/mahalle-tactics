@@ -3,7 +3,7 @@
 
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { IMAGE_MODELS, MESHERS, type Texture } from "./models.ts";
+import { type AssetKind, IMAGE_MODELS, MESHERS, type Texture } from "./models.ts";
 
 export type PromptFields = Record<string, string>;
 
@@ -21,7 +21,7 @@ export interface RigSettings {
 
 export interface Style {
   image: ImageSettings;
-  prompt: { look: PromptFields; character: PromptFields; prop: PromptFields };
+  prompt: { look: PromptFields; character: PromptFields; prop: PromptFields; building?: PromptFields; texture?: PromptFields };
   model_3d: { mesher: string; texture: Texture; character_faces: number; prop_faces: number };
   rig: RigSettings;
 }
@@ -44,8 +44,17 @@ export interface CharacterDef {
   gameplay?: unknown;
 }
 
+// One entry of content/street.json: the street around the board.
+export interface StreetItem {
+  id: string;
+  type: "texture" | "building" | "object";
+  image_prompt: PromptFields;
+  faces?: number;
+  texture?: Texture;
+}
+
 export interface Asset {
-  kind: "character" | "prop";
+  kind: AssetKind;
   id: string;
   prompt: PromptFields;
   image: ImageSettings;
@@ -65,6 +74,15 @@ async function readJson<T>(path: string): Promise<T> {
     return JSON.parse(await readFile(path, "utf8")) as T;
   } catch (error) {
     throw new Error(`Can't read ${path}: ${(error as Error).message}`);
+  }
+}
+
+export async function loadStreet(root: string): Promise<StreetItem[]> {
+  try {
+    return (JSON.parse(await readFile(join(root, "content", "street.json"), "utf8")) as { items: StreetItem[] }).items;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw new Error(`Can't read content/street.json: ${(error as Error).message}`);
   }
 }
 
@@ -88,7 +106,8 @@ export async function loadAsset(root: string, id: string, overrides: Overrides =
   const character = characters.find((c) => c.id === id);
   const owner = characters.find((c) => c.props?.some((p) => p.id === id));
   const prop = owner?.props?.find((p) => p.id === id);
-  if (!character && !prop) {
+  const street = (await loadStreet(root)).find((s) => s.id === id);
+  if (!character && !prop && !street) {
     throw new Error(`No character or prop "${id}". Known ids: ${(await listIds(root)).join(", ")}`);
   }
 
@@ -118,6 +137,19 @@ export async function loadAsset(root: string, id: string, overrides: Overrides =
       },
     };
   }
+  if (street) {
+    const block = { texture: style.prompt.texture, building: style.prompt.building, object: style.prompt.prop }[street.type];
+    if (!block) throw new Error(`content/style.json has no prompt block for "${street.type}"`);
+    return {
+      kind: street.type === "texture" ? "texture" : "scenery",
+      id,
+      prompt: buildPrompt(street.image_prompt, style.prompt.look, block),
+      image,
+      mesher,
+      texture: street.texture ?? model3d.texture,
+      faces: street.faces ?? (street.type === "building" ? model3d.character_faces : model3d.prop_faces),
+    };
+  }
   return {
     kind: "prop",
     id,
@@ -131,5 +163,9 @@ export async function loadAsset(root: string, id: string, overrides: Overrides =
 
 export async function listIds(root: string): Promise<string[]> {
   const characters = await loadCharacters(root);
-  return characters.flatMap((c) => [c.id, ...(c.props ?? []).map((p) => `${p.id} (prop of ${c.id})`)]);
+  const street = await loadStreet(root);
+  return [
+    ...characters.flatMap((c) => [c.id, ...(c.props ?? []).map((p) => `${p.id} (prop of ${c.id})`)]),
+    ...street.map((s) => `${s.id} (street ${s.type})`),
+  ];
 }

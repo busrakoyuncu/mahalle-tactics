@@ -41,21 +41,33 @@ interface LogEntry {
 }
 
 export function stagesFor(asset: Asset, stage: string): Stage[] {
+  if (asset.kind === "texture") {
+    if (stage === "all" || stage === "image") return ["image"];
+    throw new Error(`"${asset.id}" is a texture: it only has an image stage.`);
+  }
   if (stage === "all") return asset.kind === "character" ? ["image", "model", "rig"] : ["image", "model"];
   if (stage === "image" || stage === "model") return [stage];
   if (stage === "rig") {
-    if (asset.kind === "prop") throw new Error(`"${asset.id}" is a prop: props aren't rigged.`);
+    if (asset.kind !== "character") throw new Error(`"${asset.id}" is a ${asset.kind}: only characters are rigged.`);
     return ["rig"];
   }
   throw new Error(`Unknown stage "${stage}". Use image, model, rig or all.`);
 }
 
+const FOLDERS = {
+  character: { art: "characters", public: "units", ext: "glb" },
+  prop: { art: "props", public: "props", ext: "glb" },
+  scenery: { art: "scenery", public: "scenery", ext: "glb" },
+  texture: { art: "textures", public: "textures", ext: "png" },
+} as const;
+
 export function workDir(root: string, asset: Asset): string {
-  return join(root, "art", asset.kind === "character" ? "characters" : "props", asset.id);
+  return join(root, "art", FOLDERS[asset.kind].art, asset.id);
 }
 
 export function publicFile(root: string, asset: Asset): string {
-  return join(root, "public", "assets", asset.kind === "character" ? "units" : "props", `${asset.id}.glb`);
+  const folder = FOLDERS[asset.kind];
+  return join(root, "public", "assets", folder.public, `${asset.id}.${folder.ext}`);
 }
 
 export function promptText(asset: Asset): string {
@@ -103,9 +115,10 @@ export async function describe(root: string, asset: Asset, stages: Stage[], opts
   for (const stage of stages) {
     if (stage === "image") {
       const model = IMAGE_MODELS[asset.image.model];
+      const to = rel(join(dir, await nextName(dir, "image", "png")));
       steps.push({
         stage,
-        what: `${model.label}, ${asset.image.aspect_ratio}, ${asset.image.resolution} → ${rel(join(dir, await nextName(dir, "image", "png")))}`,
+        what: `${model.label}, ${asset.image.aspect_ratio}, ${asset.image.resolution} → ${to}${asset.kind === "texture" ? ` → ${rel(publicFile(root, asset))}` : ""}`,
         price: model.price(asset.image.resolution),
       });
     }
@@ -113,7 +126,7 @@ export async function describe(root: string, asset: Asset, stages: Stage[], opts
       const mesher = MESHERS[asset.mesher];
       const source = stages.includes("image") ? "the new image" : ((await pick(dir, "image", "png", opts.image)) ?? "(no image yet)");
       const settings = { kind: asset.kind, texture: asset.texture, faces: asset.faces };
-      const to = asset.kind === "prop" ? rel(publicFile(root, asset)) : rel(join(dir, await nextName(dir, "model", "glb")));
+      const to = asset.kind !== "character" ? rel(publicFile(root, asset)) : rel(join(dir, await nextName(dir, "model", "glb")));
       steps.push({
         stage,
         what: `${mesher.label}, ~${asset.faces} faces, ${asset.texture} texture, from ${source} → ${to}`,
@@ -170,6 +183,7 @@ async function makeImage(ctx: Ctx, asset: Asset): Promise<string> {
   await writeFile(join(dir, name), await ctx.fal.download(url));
   await log(ctx, asset, { stage: "image", endpoint: model.endpoint, request_id: requestId, price_usd: model.price(asset.image.resolution), from: null, to: name, input });
   ctx.say(`  saved ${relative(ctx.root, join(dir, name))}`);
+  if (asset.kind === "texture") await publish(ctx, asset, name);
   return name;
 }
 
@@ -193,7 +207,7 @@ async function makeModel(ctx: Ctx, asset: Asset, image: string): Promise<string>
   await writeFile(join(dir, name), glb);
   await log(ctx, asset, { stage: "model", endpoint: mesher.endpoint, request_id: requestId, price_usd: mesher.price(settings), from: image, to: name, input });
   ctx.say(`  saved ${relative(ctx.root, join(dir, name))}`);
-  if (asset.kind === "prop") await publish(ctx, asset, name);
+  if (asset.kind !== "character") await publish(ctx, asset, name);
   return name;
 }
 

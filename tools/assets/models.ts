@@ -6,8 +6,12 @@ export type FalOutput = any;
 
 export type Texture = "none" | "standard" | "hd";
 
+// character: rigged unit · prop: belongs to a character · scenery: street building or object
+// · texture: a flat painted image, no 3D model
+export type AssetKind = "character" | "prop" | "scenery" | "texture";
+
 export interface MeshSettings {
-  kind: "character" | "prop";
+  kind: AssetKind;
   texture: Texture;
   faces: number;
 }

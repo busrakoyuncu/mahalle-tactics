@@ -1,0 +1,22 @@
+{
+  "id": "amca",
+  "name": "Neighbour (amca)",
+  "synergy": [],
+  "image_prompt": {
+    "subject": "An elderly Turkish man, a neighbourhood amca, a little stooped. A kind but slightly grumpy face with a big white moustache and bushy white eyebrows.",
+    "hair": "Short grey hair under a dark brown flat cap.",
+    "outfit": "A knitted mustard vest over a striped shirt, baggy brown trousers and black slippers."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000090",
+      "move": "human_000089",
+      "sit": "human_000085",
+      "salute": "human_000052",
+      "point": "human_000041"
+    }
+  },
+  "gameplay": {
+    "role": "background: walks the streets, sits outside the kahvehane, chats at the büfe"
+  }
+}

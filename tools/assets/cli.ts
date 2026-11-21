@@ -9,7 +9,8 @@ import { describe, promptText, run, stagesFor } from "./run.ts";
 
 const USAGE = `Usage: npm run asset -- <id> <stage> [options]
 
-  stage             image | model | rig | all   (props: image | model | all)
+  stage             image | model | rig | all   (props and scenery: image | model | all;
+                    textures: image)
   --yes             spend money; without it you only see the plan, prompt and price
   --draft           cheaper draft image with Nano Banana 2 ($0.08)
   --image 002       make the 3D model from this image (default: newest)

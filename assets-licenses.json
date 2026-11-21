@@ -10,6 +10,215 @@
     "updated": "2026-11-21"
   },
   {
+    "file": "public/assets/scenery/apartman.glb",
+    "source": "generated on fal.ai from art/scenery/apartman/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/bakkal.glb",
+    "source": "generated on fal.ai from art/scenery/bakkal/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/bufe.glb",
+    "source": "generated on fal.ai from art/scenery/bufe/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/cami.glb",
+    "source": "generated on fal.ai from art/scenery/cami/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/cesme.glb",
+    "source": "generated on fal.ai from art/scenery/cesme/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/cinar.glb",
+    "source": "generated on fal.ai from art/scenery/cinar/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/cumbali-ev.glb",
+    "source": "generated on fal.ai from art/scenery/cumbali-ev/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/eski-araba.glb",
+    "source": "generated on fal.ai from art/scenery/eski-araba/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/kahvehane.glb",
+    "source": "generated on fal.ai from art/scenery/kahvehane/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/kedi.glb",
+    "source": "generated on fal.ai from art/scenery/kedi/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/kopek.glb",
+    "source": "generated on fal.ai from art/scenery/kopek/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/mavi-apartman.glb",
+    "source": "generated on fal.ai from art/scenery/mavi-apartman/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/pembe-ev.glb",
+    "source": "generated on fal.ai from art/scenery/pembe-ev/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/saksilar.glb",
+    "source": "generated on fal.ai from art/scenery/saksilar/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/sari-apartman.glb",
+    "source": "generated on fal.ai from art/scenery/sari-apartman/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/simit-arabasi.glb",
+    "source": "generated on fal.ai from art/scenery/simit-arabasi/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/sokak-lambasi.glb",
+    "source": "generated on fal.ai from art/scenery/sokak-lambasi/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/scenery/tugla-apartman.glb",
+    "source": "generated on fal.ai from art/scenery/tugla-apartman/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/textures/kaldirim-tasi.png",
+    "source": "generated on fal.ai from art/textures/kaldirim-tasi/image-002.png",
+    "made_with": [
+      "fal-ai/nano-banana-pro"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/textures/yaya-yolu.png",
+    "source": "generated on fal.ai from art/textures/yaya-yolu/image-001.png",
+    "made_with": [
+      "fal-ai/nano-banana-pro"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/units/amca.glb",
+    "source": "generated on fal.ai from art/characters/amca/rigged-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d",
+      "hyper3d/rigging"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
     "file": "public/assets/units/anne.glb",
     "source": "generated on fal.ai from art/characters/anne/rigged-001.glb",
     "made_with": [

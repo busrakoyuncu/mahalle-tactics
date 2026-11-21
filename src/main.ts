@@ -6,6 +6,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Board, type Tile } from "./board.ts";
 import { type Effect, Flight, StunStars } from "./effects.ts";
+import { buildStreet } from "./street.ts";
 import { releaseTime, Unit } from "./unit.ts";
 
 const UNIT_HEIGHT = 1.15;
@@ -26,23 +27,64 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xb6c8bb);
+scene.fog = new THREE.Fog(0xb6c8bb, 22, 46); // the far terraces fade into a light haze
+
+// From the console: game.debug.speed = 0.2 for slow motion, game.debug.orbit = true to lift
+// the camera limits and look around freely.
+const debug = { speed: 1, orbit: false };
 
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
-const CAMERA_DIRECTION = new THREE.Vector3(0, 9.5, 8.5).normalize();
-const VIEW = { halfWidth: 4.6, halfDepth: 3.6 }; // the board plus a margin
-const controls = new OrbitControls(camera, canvas);
-controls.target.set(0, 0, 0.4);
-controls.enableDamping = true;
-controls.maxPolarAngle = 1.25;
-controls.minDistance = 5;
+const CAMERA_DIRECTION = new THREE.Vector3(0, 7.0, 9.4).normalize();
+const VIEW = { halfWidth: 6.2, halfDepth: 5.3 }; // the board, the street and the end of it
+const HOME = new THREE.Vector3(0, 0.5, -2.0); // what the camera looks at by default
+let homeDistance = 18;
 
-// Soft light: the painted texture already carries most of the shading.
-scene.add(new THREE.HemisphereLight(0xfffaf0, 0x7d6470, 1.5));
-const sun = new THREE.DirectionalLight(0xfff2dc, 2.4);
-sun.position.set(-4, 9, 5);
+// The camera can be inspected within limits, like TFT's: wheel to zoom toward the cursor,
+// left-drag to turn a little, right-drag to slide along the street. It never leaves the
+// framed slice of the mahalle. game.debug.orbit = true lifts the limits.
+const controls = new OrbitControls(camera, canvas);
+controls.target.copy(HOME);
+controls.enableDamping = true;
+controls.zoomToCursor = true;
+controls.screenSpacePanning = false; // slide along the ground, not up into the sky
+const LIMITS = { turn: 0.45, polar: [0.55, 1.08], minDistance: 6.5, pan: { x: 4.5, back: -6.5, front: 2.5 } };
+
+function applyLimits(free: boolean): void {
+  controls.minAzimuthAngle = free ? -Infinity : -LIMITS.turn;
+  controls.maxAzimuthAngle = free ? Infinity : LIMITS.turn;
+  controls.minPolarAngle = free ? 0 : LIMITS.polar[0];
+  controls.maxPolarAngle = free ? 1.45 : LIMITS.polar[1];
+  controls.minDistance = free ? 2 : LIMITS.minDistance;
+  controls.maxDistance = free ? 60 : homeDistance * 1.04;
+}
+
+controls.addEventListener("change", () => {
+  if (debug.orbit) return;
+  const t = controls.target;
+  const clamped = new THREE.Vector3(
+    THREE.MathUtils.clamp(t.x, -LIMITS.pan.x, LIMITS.pan.x),
+    HOME.y,
+    THREE.MathUtils.clamp(t.z, LIMITS.pan.back, LIMITS.pan.front),
+  );
+  if (!clamped.equals(t)) {
+    camera.position.add(clamped.clone().sub(t)); // move the camera with the target
+    t.copy(clamped);
+  }
+});
+
+function resetView(): void {
+  controls.target.copy(HOME);
+  camera.position.copy(HOME).addScaledVector(CAMERA_DIRECTION, homeDistance);
+  controls.update();
+}
+
+// Soft late-afternoon light from the west: the painted textures carry most of the shading.
+scene.add(new THREE.HemisphereLight(0xf8f6ff, 0x8f8088, 1.6));
+const sun = new THREE.DirectionalLight(0xfff0dc, 2.4);
+sun.position.set(-8, 11, 5);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 40 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.02;
 sun.shadow.radius = 3;
@@ -54,18 +96,21 @@ function resize(): void {
   camera.aspect = canvas.clientWidth / canvas.clientHeight;
   camera.updateProjectionMatrix();
   const vertical = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const distance = Math.max(VIEW.halfWidth / (vertical * camera.aspect), VIEW.halfDepth / vertical);
-  camera.position.copy(controls.target).addScaledVector(CAMERA_DIRECTION, distance);
-  controls.maxDistance = distance * 1.5;
+  homeDistance = Math.max(VIEW.halfWidth / (vertical * camera.aspect), VIEW.halfDepth / vertical);
+  applyLimits(debug.orbit);
+  resetView();
 }
 new ResizeObserver(resize).observe(canvas);
 
 // ---- board and units ------------------------------------------------------------------
 
+const textures = new THREE.TextureLoader();
 const board = new Board(7, 6);
 scene.add(board.group);
 
 const loader = new GLTFLoader();
+const street = await buildStreet(loader, textures);
+scene.add(street.group);
 const mom = await loader.loadAsync("/assets/units/anne.glb");
 const release = releaseTime(mom);
 
@@ -163,7 +208,7 @@ let pressed: { x: number; y: number } | undefined;
 canvas.addEventListener("pointermove", (event) => board.hover(tileUnder(event)));
 canvas.addEventListener("pointerdown", (event) => (pressed = { x: event.clientX, y: event.clientY }));
 canvas.addEventListener("pointerup", (event) => {
-  // A click walks; a drag orbits the camera.
+  // A click walks; a drag turns or slides the camera.
   if (!pressed || Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > 5) return;
   const tile = tileUnder(event);
   if (!tile || player.dead) return;
@@ -177,17 +222,20 @@ for (const button of document.querySelectorAll<HTMLButtonElement>("[data-action]
     const action = button.dataset.action!;
     if (action === "throw") throwSlipper();
     else if (action === "reset") reset();
+    else if (action === "view") resetView();
     else if (player.play(action)) say(`Playing "${action}".`);
   });
 }
 
 // ---- loop -----------------------------------------------------------------------------
 
-const debug = { speed: 1 }; // e.g. game.debug.speed = 0.2 in the console for slow motion
 const timer = new THREE.Timer();
+let elapsed = 0;
 renderer.setAnimationLoop((time) => {
   timer.update(time);
   const dt = Math.min(timer.getDelta(), 0.05) * debug.speed;
+  elapsed += dt;
+  street.update(elapsed, dt);
   player.update(dt);
   enemy.update(dt);
   if (held) {
@@ -200,9 +248,10 @@ renderer.setAnimationLoop((time) => {
     }
   }
   for (let i = effects.length - 1; i >= 0; i--) if (!effects[i].update(dt)) effects.splice(i, 1);
+  if (controls.maxDistance === 60 !== debug.orbit) applyLimits(debug.orbit); // debug.orbit was switched
   controls.update();
   renderer.render(scene, camera);
 });
 
 // For poking at the scene from the browser console.
-Object.assign(window, { game: { player, enemy, board, throwSlipper, release, effects, camera, controls, debug } });
+Object.assign(window, { game: { player, enemy, board, street, throwSlipper, release, effects, camera, controls, debug, renderer, scene } });

@@ -83,7 +83,35 @@ test("a prop is found by its id and uses the prop prompt", async () => {
   assert.ok(slipper.prompt.view.includes("single object"));
   assert.equal(slipper.prompt.pose, undefined);
   assert.equal(slipper.faces, 2000);
-  assert.throws(() => stagesFor(slipper, "rig"), /props aren't rigged/);
+  assert.throws(() => stagesFor(slipper, "rig"), /only characters are rigged/);
+});
+
+test("street textures only render an image and publish it as a png", async () => {
+  const root = await copyOfRepo();
+  const { fal, calls } = fakeFal();
+  const cobbles = await loadAsset(root, "kaldirim-tasi");
+  assert.equal(cobbles.kind, "texture");
+  assert.ok(cobbles.prompt.view.includes("straight from above"));
+  assert.ok(cobbles.prompt.background.startsWith("None"));
+  assert.throws(() => stagesFor(cobbles, "model"), /only has an image stage/);
+  await run({ root, fal, say: () => {} }, cobbles, stagesFor(cobbles, "all"));
+  assert.deepEqual(calls.map((c) => c.endpoint), ["fal-ai/nano-banana-pro"]);
+  await readFile(join(root, "public", "assets", "textures", "kaldirim-tasi.png"));
+});
+
+test("street buildings use the building prompt and publish to public/assets/scenery", async () => {
+  const root = await copyOfRepo();
+  const { fal, calls } = fakeFal();
+  const house = await loadAsset(root, "cumbali-ev");
+  assert.equal(house.kind, "scenery");
+  assert.ok(house.prompt.view.includes("whole building"));
+  assert.equal(house.texture, "hd");
+  assert.equal((await describe(root, house, stagesFor(house, "all"))).total, 0.55);
+  await run({ root, fal, say: () => {} }, house, stagesFor(house, "all"));
+  assert.equal(calls[1].input.texture_quality, "detailed");
+  assert.equal(calls[1].input.face_limit, 10000);
+  await readFile(join(root, "public", "assets", "scenery", "cumbali-ev.glb"));
+  assert.throws(() => stagesFor(house, "rig"), /only characters are rigged/);
 });
 
 test("the plan prices a full character and a draft", async () => {
@@ -93,7 +121,7 @@ test("the plan prices a full character and a draft", async () => {
   const draft = await loadAsset(root, "anne", { draft: true, mesher: "meshy-7.1" });
   assert.equal((await describe(root, draft, stagesFor(draft, "all"))).total, 1.48);
   await assert.rejects(loadAsset(root, "anne", { mesher: "nope" }), /Unknown mesher/);
-  await assert.rejects(loadAsset(root, "dad"), /Known ids: anne, terlik/);
+  await assert.rejects(loadAsset(root, "dad"), /Known ids: .*anne, terlik \(prop of anne\)/);
 });
 
 test("all stages save numbered work files and publish a rigged GLB with named clips", async () => {

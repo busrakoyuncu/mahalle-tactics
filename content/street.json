@@ -1,0 +1,171 @@
+{
+  "items": [
+    {
+      "id": "kaldirim-tasi",
+      "type": "texture",
+      "image_prompt": {
+        "subject": "Old rounded cobblestones laid tightly together, each about the size of a loaf of bread. Mostly soft lavender grey, a few pale mauve stones, thin plum-grey gaps and a few small tufts of grass. Calm and low in contrast, no red stones."
+      }
+    },
+    {
+      "id": "yaya-yolu",
+      "type": "texture",
+      "image_prompt": {
+        "subject": "Square concrete pavement tiles in a grid, four tiles across, pale warm cream-grey. Some tiles are chipped at the corners, with a few cracks and soft painted wear."
+      }
+    },
+    {
+      "id": "cumbali-ev",
+      "type": "building",
+      "texture": "hd",
+      "faces": 10000,
+      "image_prompt": {
+        "subject": "A narrow old two-storey wooden Istanbul house with a jutting bay window (cumba) on the upper floor. Clapboard walls in faded sage green, cream window frames with half-open shutters and a terracotta tile roof. A small front door with two stone steps, and red geraniums in a pot on the upper windowsill."
+      }
+    },
+    {
+      "id": "apartman",
+      "type": "building",
+      "texture": "hd",
+      "faces": 10000,
+      "image_prompt": {
+        "subject": "A four-storey 1970s concrete apartment building painted dusty mauve. A small balcony with a railing on each floor: one has a satellite dish, another has potted plants and a folded clothes rack. A glass entrance door on the ground floor and a water tank on the flat roof."
+      }
+    },
+    {
+      "id": "bakkal",
+      "type": "building",
+      "texture": "hd",
+      "faces": 10000,
+      "image_prompt": {
+        "subject": "A one-storey corner grocery shop with a big shop window and a striped coral-and-cream awning. Wooden crates of oranges, lemons and tomatoes stacked outside, a small drinks fridge beside the door, and a blank sign board above the window."
+      }
+    },
+    {
+      "id": "kahvehane",
+      "type": "building",
+      "texture": "hd",
+      "faces": 10000,
+      "image_prompt": {
+        "subject": "A small one-storey tea house with large open windows and a sage-green door. Outside the door stands a low wooden table with two small stools and a tray of tulip-shaped tea glasses. A grape vine climbs over the doorway."
+      }
+    },
+    {
+      "id": "cinar",
+      "type": "object",
+      "faces": 6000,
+      "image_prompt": {
+        "subject": "A big old plane tree with a thick, knobbly pale trunk and a wide, rounded crown of large leaves in olive and mustard greens. About as tall as a two-storey house."
+      }
+    },
+    {
+      "id": "simit-arabasi",
+      "type": "object",
+      "faces": 3000,
+      "image_prompt": {
+        "subject": "A small glass-sided street cart on two wheels, painted coral red with a cream roof, full of sesame-covered ring breads (simit) stacked inside. About as tall as an adult's waist."
+      }
+    },
+    {
+      "id": "eski-araba",
+      "type": "object",
+      "faces": 5000,
+      "image_prompt": {
+        "subject": "A boxy 1980s four-door family saloon car in cream, with chrome bumpers, round headlights, a little rust on the wheel arches and a small dent in one door. No logos and no number plate text."
+      }
+    },
+    {
+      "id": "kedi",
+      "type": "object",
+      "faces": 2500,
+      "image_prompt": {
+        "subject": "A ginger street cat curled up asleep in a round ball, its tail wrapped around its nose. About the size of a loaf of bread."
+      }
+    },
+    {
+      "id": "saksilar",
+      "type": "object",
+      "faces": 3000,
+      "image_prompt": {
+        "subject": "Three old square tin cans used as flower pots, dented, with faded painted labels without text, each full of bright coral-red geraniums. Grouped together, each about as tall as a shoebox."
+      }
+    },
+    {
+      "id": "cesme",
+      "type": "object",
+      "faces": 3000,
+      "image_prompt": {
+        "subject": "A small old Ottoman street fountain: a carved pale lavender stone wall with a pointed arch niche, a brass tap and a small stone basin below. About as tall as an adult."
+      }
+    },
+    {
+      "id": "sokak-lambasi",
+      "type": "object",
+      "faces": 2000,
+      "image_prompt": {
+        "subject": "An old cast-iron street lamp: a slim post painted plum grey with a single four-sided glass lantern on top. About twice as tall as an adult."
+      }
+    },
+    {
+      "id": "pembe-ev",
+      "type": "building",
+      "texture": "hd",
+      "faces": 10000,
+      "image_prompt": {
+        "subject": "An old two-storey town house with faded pink plaster, peeling in patches to show grey brick underneath. Tall narrow windows with weathered wooden shutters, one window boarded up with planks. A heavy mustard-yellow wooden double door, and beside it a small shop with a rolled-down metal shutter."
+      }
+    },
+    {
+      "id": "tugla-apartman",
+      "type": "building",
+      "texture": "hd",
+      "faces": 10000,
+      "image_prompt": {
+        "subject": "A four-storey red-brick apartment building with pale concrete bands between the floors. Small balconies with white railings, iron grilles on the ground-floor windows, two air-conditioning units and a satellite dish. Three closed metal roller shutters along the ground floor."
+      }
+    },
+    {
+      "id": "sari-apartman",
+      "type": "building",
+      "texture": "hd",
+      "faces": 10000,
+      "image_prompt": {
+        "subject": "A narrow three-storey apartment building painted mustard yellow with coral window frames. A jutting bay window (cumba) on the first floor, a small balcony with washing hanging on a line, and a wooden front door."
+      }
+    },
+    {
+      "id": "mavi-apartman",
+      "type": "building",
+      "texture": "hd",
+      "faces": 10000,
+      "image_prompt": {
+        "subject": "A narrow four-storey apartment building clad in small light-blue tiles, with blue plastic awnings over the windows, an air-conditioning unit and a closed metal roller shutter at street level."
+      }
+    },
+    {
+      "id": "cami",
+      "type": "building",
+      "texture": "hd",
+      "faces": 8000,
+      "image_prompt": {
+        "subject": "A small neighbourhood mosque: a square cream stone prayer hall with one grey lead dome, and beside it a single slender minaret with one balcony and a pointed grey cone on top. The minaret is about three times as tall as the hall."
+      }
+    },
+    {
+      "id": "bufe",
+      "type": "object",
+      "faces": 4000,
+      "image_prompt": {
+        "subject": "A small street kiosk (büfe): a little cabin with a big front window, newspapers in a rack, crisps and snacks hanging inside, a drinks fridge beside it and a short teal awning. About as tall as a door."
+      }
+    },
+    {
+      "id": "kopek",
+      "type": "object",
+      "faces": 3000,
+      "image_prompt": {
+        "subject": "A big sleepy street dog lying stretched out on its side, short cream-and-tan fur, with a small yellow tag in one ear. About as long as a small bench."
+      }
+    }
+  ]
+}
