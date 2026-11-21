@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model review</title>
+<!--
+  Shows GLBs side by side from fixed angles, and plays every animation clip they have.
+  Serve the repo root (npm run review), then open
+  /tools/viewer/review.html?m=art/characters/anne/model-001.glb&m=public/assets/units/anne.glb
+  "Front" looks from +Z, the direction a model should face for rigging.
+-->
+<style>
+  :root { --bg: #e9ede6; --panel: #b6c8bb; --ink: #2f2a35; --muted: #5c4f62; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 16px; margin: 0 0 12px; }
+  .row { margin-bottom: 20px; }
+  .row h2 { font-size: 14px; margin: 0 0 6px; }
+  .row p { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+  .views { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 8px; }
+  figure { margin: 0; }
+  canvas { width: 100%; aspect-ratio: 3 / 4; display: block; border-radius: 8px; background: var(--panel); }
+  figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
+</style>
+<script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+</script>
+</head>
+<body>
+<h1>Model review</h1>
+<div id="rows"></div>
+<script type="module">
+  import * as THREE from "three";
+  import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+  import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
+
+  const VIEWS = [
+    ["front (+Z)", new THREE.Vector3(0, 0.15, 1)],
+    ["three-quarter", new THREE.Vector3(0.75, 0.3, 0.75)],
+    ["side (+X)", new THREE.Vector3(1, 0.15, 0)],
+    ["back (−Z)", new THREE.Vector3(0, 0.15, -1)],
+  ];
+  const CLIP_VIEW = new THREE.Vector3(0.75, 0.35, 1);
+
+  // One WebGL renderer draws every view and copies it into that view's 2D canvas, so a
+  // page with many views doesn't run out of WebGL contexts.
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(devicePixelRatio);
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  const views = []; // { canvas, scene, camera, mixer? }
+
+  function draw(view) {
+    const { canvas } = view;
+    if (!canvas.clientWidth) return;
+    const w = Math.round(canvas.clientWidth * devicePixelRatio);
+    const h = Math.round(canvas.clientHeight * devicePixelRatio);
+    if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    renderer.render(view.scene, view.camera);
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(renderer.domElement, 0, 0, w, h);
+  }
+
+  function addView(container, label, object, center, radius, dir) {
+    const fig = document.createElement("figure");
+    const canvas = document.createElement("canvas");
+    fig.append(canvas, Object.assign(document.createElement("figcaption"), { textContent: label }));
+    container.append(fig);
+
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xb6c8bb, 1.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+    sun.position.set(-1, 2, 2);
+    scene.add(sun, object);
+
+    const camera = new THREE.PerspectiveCamera(30, 3 / 4, 0.01, 100);
+    camera.position.copy(center).addScaledVector(dir.clone().normalize(), radius / Math.tan(THREE.MathUtils.degToRad(15)));
+    camera.lookAt(center);
+    const view = { canvas, scene, camera };
+    views.push(view);
+    new ResizeObserver(() => draw(view)).observe(canvas);
+    return view;
+  }
+
+  // Only relative .glb paths inside the repo.
+  const files = new URLSearchParams(location.search).getAll("m")
+    .filter((f) => /^[\w\-./]+\.glb$/.test(f) && !f.split("/").includes(".."));
+  const loader = new GLTFLoader();
+  const rows = document.getElementById("rows");
+
+  for (const file of files) {
+    const row = document.createElement("section");
+    row.className = "row";
+    const info = Object.assign(document.createElement("p"), { textContent: "loading…" });
+    const still = Object.assign(document.createElement("div"), { className: "views" });
+    const moving = Object.assign(document.createElement("div"), { className: "views" });
+    row.append(Object.assign(document.createElement("h2"), { textContent: file }), info, still, moving);
+    rows.append(row);
+
+    const gltf = await loader.loadAsync(`/${file}`);
+    let triangles = 0;
+    const notes = new Set();
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const g = o.geometry;
+      triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      if (o.material.emissiveMap && !o.material.map) notes.add("texture is emissive (unlit), base colour is black");
+      if (o.isSkinnedMesh) notes.add(`skinned, ${o.skeleton.bones.length} bones`);
+    });
+    const box = new THREE.Box3().setFromObject(gltf.scene);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const radius = Math.max(size.x, size.y, size.z) * 0.62;
+    info.textContent =
+      `${Math.round(triangles)} triangles · size x ${size.x.toFixed(2)} y ${size.y.toFixed(2)} z ${size.z.toFixed(2)}` +
+      (notes.size ? ` · ${[...notes].join(" · ")}` : "");
+
+    for (const [label, dir] of VIEWS) addView(still, label, SkeletonUtils.clone(gltf.scene), center, radius, dir);
+
+    for (const clip of gltf.animations) {
+      const object = SkeletonUtils.clone(gltf.scene);
+      const view = addView(moving, `${clip.name} · ${clip.duration.toFixed(1)}s`, object, center, radius * 1.25, CLIP_VIEW);
+      view.mixer = new THREE.AnimationMixer(object);
+      view.mixer.clipAction(clip).play();
+    }
+  }
+
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    const dt = clock.getDelta();
+    for (const view of views) {
+      if (!view.mixer) continue;
+      view.mixer.update(dt);
+      draw(view);
+    }
+  });
+</script>
+</body>
+</html>

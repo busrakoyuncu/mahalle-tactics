@@ -1,0 +1,23 @@
+[
+  {
+    "file": "public/assets/props/terlik.glb",
+    "source": "generated on fal.ai from art/props/terlik/model-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/units/anne.glb",
+    "source": "generated on fal.ai from art/characters/anne/rigged-001.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d",
+      "hyper3d/rigging"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  }
+]

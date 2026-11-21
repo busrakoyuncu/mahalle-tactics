@@ -1,0 +1,43 @@
+{
+  "image": {
+    "model": "nano-banana-pro",
+    "aspect_ratio": "1:1",
+    "resolution": "1K"
+  },
+  "prompt": {
+    "look": {
+      "style": "Stylised low-poly 3D game art with hand-painted textures. Chunky, simplified shapes with softly bevelled edges and a few broad flat facets. Colour is painted onto each surface as a soft gradient, lighter on top and darker lower down, with a few loose brush strokes and painted seams. Matte, chalky surfaces with no shine. No outlines or ink lines.",
+      "colours": "Muted, warm pastel colours from this palette: pale mustard #E3DA98, dusty mauve #96707D, lavender stone #D0C8CA, coral red #C86E6F, teal blue #0C85AF, sage green #B6C8BB. The darkest tone is plum grey #5C4F62; nothing is pure black. Skin and hair keep natural tones, slightly muted.",
+      "lighting": "Soft, even daylight from the front and above, like a bright cloudy day. Gentle darker shading in creases and where parts meet. No hard shadows and no shiny highlights.",
+      "background": "Plain pure white background with nothing else in the picture and no shadow on the floor."
+    },
+    "character": {
+      "proportions": "Stylised but not chibi: the head is about a fifth of the body height. Hands and feet slightly large, body shapes sturdy and simple.",
+      "face": "A simple cartoon face with big, clear features and few wrinkles. Painted eyes and eyebrows that read clearly from far away.",
+      "pose": "Standing straight and facing the camera. Arms held out and down at about 45 degrees, clear of the body. Legs slightly apart. Hands open and empty.",
+      "framing": "Full body from head to feet, centred, filling most of the picture height. Front view at eye level."
+    },
+    "prop": {
+      "view": "One single object on its own, seen from a three-quarter angle from above.",
+      "framing": "The object is centred and fills about two thirds of the picture."
+    }
+  },
+  "model_3d": {
+    "mesher": "tripo-h3.1",
+    "texture": "standard",
+    "character_faces": 10000,
+    "prop_faces": 2000
+  },
+  "rig": {
+    "bone_template": "human",
+    "in_place": true,
+    "animations": {
+      "idle": "human_000025",
+      "move": "human_000024",
+      "attack": "human_000064",
+      "hit": "human_000026",
+      "death": "human_000081",
+      "victory": "human_000030"
+    }
+  }
+}

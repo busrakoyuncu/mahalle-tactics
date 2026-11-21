@@ -1,0 +1,27 @@
+{
+  "name": "mahalle-tactics",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "asset": "node --env-file-if-exists=.env tools/assets/cli.ts",
+    "test": "node --test \"tools/**/*.test.ts\"",
+    "typecheck": "tsc",
+    "review": "python3 -m http.server 4173 --bind 127.0.0.1",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@fal-ai/client": "^1.11.0",
+    "@types/node": "^24.19.2",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}
