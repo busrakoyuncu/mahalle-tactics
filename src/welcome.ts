@@ -1,10 +1,9 @@
 // The welcome screen over the slowly turning street: first the language (English or
-// Türkçe), then the menu. "Play vs bots" starts a game; "Play online" opens the queue, which
-// for now says online play is coming and offers the bots; co-op is marked as coming soon.
+// Türkçe), then the menu. "Play vs bots" starts a game; online play and co-op are marked as
+// coming soon.
 // Under them, the neighbours (every character in 3D) and the team planner.
 
 import { type Lang, lang, t } from "./game/i18n.ts";
-import { teaGlass } from "./hud/icons.ts";
 import "./welcome.css";
 
 type Child = Node | string | null | undefined | false;
@@ -36,9 +35,7 @@ export class Welcome {
   readonly root = el("div", { class: "welcome" });
   private readonly handlers: WelcomeHandlers;
   private loading = true;
-  private queueTimer = 0;
-  private queueStarted = 0;
-  private view: "lang" | "menu" | "queue" | "end" = lang.chosen() ? "menu" : "lang";
+  private view: "lang" | "menu" | "end" = lang.chosen() ? "menu" : "lang";
   private end?: { title: string; sub: string; again(): void; menu(): void };
 
   constructor(parent: HTMLElement, handlers: WelcomeHandlers) {
@@ -56,6 +53,7 @@ export class Welcome {
   show(): void {
     this.view = "menu";
     this.root.classList.remove("gone");
+    this.root.inert = false;
     this.shownAt = performance.now();
     this.render();
   }
@@ -67,9 +65,10 @@ export class Welcome {
     return !this.root.classList.contains("gone") && performance.now() - this.shownAt > 700;
   }
 
+  // Hidden, it fades out and can't be reached any more (no tabbing onto an invisible "Play").
   hide(): void {
     this.root.classList.add("gone");
-    window.clearInterval(this.queueTimer);
+    this.root.inert = true;
   }
 
   // The end of a game: champion or out, with play again and the menu.
@@ -77,6 +76,7 @@ export class Welcome {
     this.end = { title, sub, ...handlers };
     this.view = "end";
     this.root.classList.remove("gone");
+    this.root.inert = false;
     this.shownAt = performance.now();
     this.render();
   }
@@ -84,7 +84,6 @@ export class Welcome {
   private render(): void {
     if (this.view === "lang") return this.renderLanguage();
     if (this.view === "end") return this.renderEnd();
-    if (this.view === "queue") return this.renderQueue();
     this.renderMenu();
   }
 
@@ -121,15 +120,12 @@ export class Welcome {
       el("span", {}, this.loading ? (lang.get() === "tr" ? "Mahalle hazırlanıyor" : "Getting the mahalle ready") : t("playBotSub")),
     );
     play.addEventListener("click", () => !this.loading && this.handlers.play());
-    const online = el("button", { class: "w-option" }, el("strong", {}, t("playOnline")), el("span", {}, t("playOnlineSub")));
-    online.addEventListener("click", () => {
-      this.view = "queue";
-      this.queueStarted = performance.now();
-      this.render();
-    });
+    // online play isn't there yet: marked like co-op rather than a queue that never fills
+    const online = el("button", { class: "w-option soon", disabled: true }, el("strong", {}, t("playOnline")), el("span", { class: "w-soon" }, t("soon")));
     const coop = el("button", { class: "w-option soon", disabled: true }, el("strong", {}, t("coop")), el("span", { class: "w-soon" }, t("soon")));
-    const characters = el("button", { class: "w-extra" }, el("strong", {}, t("neighbours")), el("span", {}, t("neighboursSub")));
-    characters.addEventListener("click", () => this.handlers.characters());
+    // the neighbours stand in 3D, so they wait for the models like the game does
+    const characters = el("button", { class: "w-extra", disabled: this.loading }, el("strong", {}, t("neighbours")), el("span", {}, t("neighboursSub")));
+    characters.addEventListener("click", () => !this.loading && this.handlers.characters());
     const plan = el("button", { class: "w-extra" }, el("strong", {}, t("planner")), el("span", {}, t("plannerSub")));
     plan.addEventListener("click", () => this.handlers.planner());
 
@@ -146,6 +142,7 @@ export class Welcome {
         { class: "w-panel" },
         this.sign(),
         el("p", { class: "w-tagline" }, t("tagline")),
+        el("p", { class: "w-small-note" }, t("smallScreen")),
         el("nav", { class: "w-options" }, play, online, coop, el("div", { class: "w-extras" }, characters, plan)),
         el("div", { class: "w-foot" }, el("details", { class: "w-how" }, el("summary", {}, t("howTitle")), el("ol", {}, el("li", {}, t("how1")), el("li", {}, t("how2")), el("li", {}, t("how3")))), switcher),
       ),
@@ -159,39 +156,5 @@ export class Welcome {
     const menu = el("button", { class: "w-link" }, t("toMenu"));
     menu.addEventListener("click", () => end.menu());
     this.root.replaceChildren(el("div", { class: "w-panel w-end" }, this.sign(), el("h2", { class: "w-end-title" }, end.title), el("p", { class: "w-tagline" }, end.sub), again, menu));
-  }
-
-  private renderQueue(): void {
-    const time = el("span", { class: "w-queue-time" }, "0:00");
-    const tick = () => {
-      const s = Math.floor((performance.now() - this.queueStarted) / 1000);
-      time.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-    };
-    tick();
-    window.clearInterval(this.queueTimer);
-    this.queueTimer = window.setInterval(tick, 1000);
-    const bots = el("button", { class: "w-option primary", disabled: this.loading }, el("strong", {}, t("queuePlayBot")));
-    bots.addEventListener("click", () => {
-      window.clearInterval(this.queueTimer);
-      if (!this.loading) this.handlers.play();
-    });
-    const leave = el("button", { class: "w-link" }, t("cancel"));
-    leave.addEventListener("click", () => {
-      window.clearInterval(this.queueTimer);
-      this.view = "menu";
-      this.render();
-    });
-    this.root.replaceChildren(
-      el(
-        "div",
-        { class: "w-panel w-queue" },
-        el("div", { class: "w-steam", "aria-hidden": "true" }, teaGlass(0.85, false), el("span", {}), el("span", {}), el("span", {})),
-        el("h2", { class: "w-queue-title" }, t("queueTitle")),
-        time,
-        el("p", { class: "w-queue-note" }, t("queueNote")),
-        bots,
-        leave,
-      ),
-    );
   }
 }

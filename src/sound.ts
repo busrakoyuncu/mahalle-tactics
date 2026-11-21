@@ -137,9 +137,19 @@ class SoundBoard {
   }
 
   // Browsers keep sound off until the page is clicked or a key is pressed.
+  // A hidden tab goes quiet (the game stops with it) and picks up again when it's back.
+  private away = false;
+  setAway(away: boolean): void {
+    this.away = away;
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (away) void ctx.suspend();
+    else if (ctx.state === "suspended") this.unlock();
+  }
+
   unlock(): void {
     const ctx = this.context();
-    if (!ctx || ctx.state === "running") return;
+    if (!ctx || ctx.state === "running" || this.away) return;
     void ctx.resume().then(() => {
       this.applyLoops();
       if (this.wantedTune && !this.tune) this.music(this.wantedTune);

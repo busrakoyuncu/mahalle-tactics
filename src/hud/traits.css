@@ -12,6 +12,11 @@
   gap: 6px;
   width: 240px;
 }
+/* an open trait card reaches down past the shop's top on a short window: it goes over it */
+.traits-list:hover,
+.traits-list:focus-within {
+  z-index: 4;
+}
 .tr-empty {
   margin: 0;
   padding: 8px 12px;

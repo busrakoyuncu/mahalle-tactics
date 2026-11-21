@@ -9,6 +9,9 @@
   display: grid;
   justify-items: start;
   gap: 8px;
+  /* the box around the closed card is empty space over the shop: only the button and the
+     open card take the pointer */
+  pointer-events: none;
 }
 .volume[hidden] {
   display: none;
@@ -26,6 +29,7 @@
   box-shadow: inset 0 0 0 1.5px rgb(255 220 150 / 0.4), 0 3px 8px rgb(30 24 36 / 0.35);
   cursor: pointer;
   transition: transform 0.12s;
+  pointer-events: auto;
 }
 .vol-button:hover {
   transform: translateY(-1px);
@@ -43,6 +47,7 @@
 }
 
 .vol-card {
+  position: relative;
   display: grid;
   gap: 6px;
   padding: 10px 12px;
@@ -61,6 +66,15 @@
   opacity: 1;
   transform: none;
   pointer-events: auto;
+}
+/* bridges the gap down to the button, so the card stays open on the way up to it */
+.vol-card::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 10px;
 }
 .vol-row {
   display: grid;

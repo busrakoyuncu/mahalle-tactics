@@ -1,0 +1,13 @@
+# only what the build needs goes into the image: no secrets, no work files
+.env
+.env.*
+!.env.example
+.git
+node_modules
+dist
+art
+tools
+content
+.claude
+.impeccable
+*.md

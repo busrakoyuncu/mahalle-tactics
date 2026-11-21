@@ -37,13 +37,19 @@ export function teaGlass(left: number, urgent: boolean): SVGSVGElement {
     '<path d="M13 9c1 5 3 8 3 13" stroke="rgb(255 255 255 / 0.7)" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
     "</svg>";
   const svg = template.content.firstElementChild as SVGSVGElement;
-  // Tea fills the glass from y=53 (bottom) up to y=8 (just under the rim).
-  const top = 53 - 45 * Math.max(0, Math.min(1, left));
-  svg.querySelector(".tea-fill")!.setAttribute("y", String(top));
-  svg.querySelector(".tea-fill")!.setAttribute("height", String(60 - top));
-  svg.querySelector(".tea-top")!.setAttribute("y", String(top));
-  if (urgent) svg.classList.add("urgent");
+  setTeaLevel(svg, left, urgent);
   return svg;
+}
+
+// Moves the tea in a glass already on screen, so its steam and pulse keep running smoothly.
+export function setTeaLevel(svg: SVGSVGElement, left: number, urgent: boolean): void {
+  // Tea fills the glass from y=53 (bottom) up to y=8 (just under the rim).
+  const top = (53 - 45 * Math.max(0, Math.min(1, left))).toFixed(2);
+  const fill = svg.querySelector(".tea-fill")!;
+  fill.setAttribute("y", top);
+  fill.setAttribute("height", String(60 - Number(top)));
+  svg.querySelector(".tea-top")!.setAttribute("y", top);
+  svg.classList.toggle("urgent", urgent);
 }
 
 // A small nazar boncuğu, for decoration.

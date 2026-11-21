@@ -42,6 +42,9 @@ export interface Stage {
   remove(thing: THREE.Object3D): unknown;
 }
 
+// One star shape and one material for every stun, made when first needed.
+let starParts: { geometry: THREE.OctahedronGeometry; material: THREE.MeshStandardMaterial } | undefined;
+
 export class StunStars implements Effect {
   private readonly group = new THREE.Group();
   private age = 0;
@@ -53,10 +56,12 @@ export class StunStars implements Effect {
     this.scene = scene;
     this.unit = unit;
     this.seconds = seconds;
-    const star = new THREE.OctahedronGeometry(0.06);
-    const material = new THREE.MeshStandardMaterial({ color: 0xf3d36b, emissive: 0x6b5a1a, roughness: 0.6 });
+    starParts ??= {
+      geometry: new THREE.OctahedronGeometry(0.06),
+      material: new THREE.MeshStandardMaterial({ color: 0xf3d36b, emissive: 0x6b5a1a, roughness: 0.6 }),
+    };
     for (let i = 0; i < 3; i++) {
-      const mesh = new THREE.Mesh(star, material);
+      const mesh = new THREE.Mesh(starParts.geometry, starParts.material);
       const angle = (i / 3) * Math.PI * 2;
       mesh.position.set(Math.cos(angle) * 0.22, 0, Math.sin(angle) * 0.22);
       this.group.add(mesh);
@@ -68,7 +73,7 @@ export class StunStars implements Effect {
     this.age += dt;
     this.group.position.copy(this.unit.root.position).setY(this.unit.height * 1.08);
     this.group.rotation.y += dt * 5;
-    if (this.age < this.seconds) return true;
+    if (this.age < this.seconds && !this.unit.dead) return true; // the fallen see no more stars
     this.scene.remove(this.group);
     return false;
   }

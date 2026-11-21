@@ -13,7 +13,7 @@ import "./traits.css";
 import { CAST, traitAmount, traitLevel } from "../game/cast.ts";
 import { lang, t, tx } from "../game/i18n.ts";
 import { type HudState, type PlayerRow, type ReportRow, TRAITS, type TraitDef, type TraitId } from "./data.ts";
-import { icon, nazar, teaGlass } from "./icons.ts";
+import { icon, nazar, setTeaLevel, teaGlass } from "./icons.ts";
 import { roleDots } from "./roles.ts";
 import { traitIcon } from "./trait-icons.ts";
 import { statIcon } from "../game/infobox.ts";
@@ -128,13 +128,21 @@ export class Hud {
     return this.bottom.getBoundingClientRect();
   }
 
+  // The clock and the fight report tick on their own; the shop, traits and players are only
+  // rebuilt when something they show changed (a hovered card, an open trait card and keyboard
+  // focus stay put while the clock runs or nothing else moved).
+  private drawnKey = "";
   render(state: HudState): void {
     this.traits.setAttribute("aria-label", t("synergies"));
     this.players.setAttribute("aria-label", t("yourMahalle"));
     this.renderTop(state);
-    this.renderTraits(state);
-    this.renderPlayers(state);
-    this.renderShop(state);
+    const key = JSON.stringify([lang.get(), { ...state, timeLeft: 0, report: null }]);
+    if (key !== this.drawnKey) {
+      this.drawnKey = key;
+      this.renderTraits(state);
+      this.renderPlayers(state);
+      this.renderShop(state);
+    }
     this.renderReport(state.report ?? null);
     this.renderVisit(state.visiting);
   }
@@ -190,7 +198,10 @@ export class Hud {
     p.tea.dataset.tip = fight ? t("tipFightClock") : t("tipPlanClock");
     p.time.className = `tea-time ${urgent ? "urgent" : ""}`;
     p.time.textContent = String(seconds);
-    p.tea.replaceChildren(teaGlass(state.timeLeft / state.timeTotal, urgent), p.time);
+    // the glass is made once and its tea moved after, so the steam and the pulse run smoothly
+    const glass = p.tea.querySelector<SVGSVGElement>("svg.tea-glass");
+    if (glass) setTeaLevel(glass, state.timeLeft / state.timeTotal, urgent);
+    else p.tea.replaceChildren(teaGlass(state.timeLeft / state.timeTotal, urgent), p.time);
   }
 
   // Traits as a clean list down the left: a hexagon badge (bronze or gold once active), the
@@ -295,14 +306,31 @@ export class Hud {
     this.renderReport(rows);
   }
 
+  private reportKey = "";
   private renderReport(rows: ReportRow[] | null): void {
     this.lastReport = rows;
     this.report.hidden = !rows || rows.length === 0;
-    if (!rows || !rows.length) return;
+    if (!rows || !rows.length) {
+      this.reportKey = "";
+      return;
+    }
     const tab = this.reportTab;
     const value = (r: ReportRow) => Math.round(tab === "dealt" ? r.dealt : tab === "taken" ? r.taken : r.healed);
     const sorted = [...rows].sort((a, b) => value(b) - value(a));
     const max = Math.max(1, ...sorted.map(value));
+    // Called four times a second in a fight: while the same characters stand in the same
+    // order, only the numbers and bars move (the list keeps its scroll, a click on a tab
+    // isn't lost to a rebuild, tooltips stay).
+    const key = `${lang.get()}|${tab}|${sorted.map((r) => `${r.id}:${r.star}`).join(",")}`;
+    const items = this.report.querySelectorAll<HTMLElement>(".rp-row");
+    if (key === this.reportKey && items.length === sorted.length) {
+      sorted.forEach((r, i) => {
+        items[i].querySelector(".rp-num")!.textContent = value(r).toLocaleString();
+        items[i].querySelector<HTMLElement>(".rp-bar > span")!.style.width = `${(value(r) / max) * 100}%`;
+      });
+      return;
+    }
+    this.reportKey = key;
     const tabs = el(
       "div",
       { class: "rp-tabs", role: "tablist" },
@@ -497,5 +525,6 @@ export class Hud {
 
   hide(hidden: boolean): void {
     this.root.classList.toggle("hud-hidden", hidden);
+    this.root.inert = hidden; // out of reach while hidden, not only out of sight
   }
 }

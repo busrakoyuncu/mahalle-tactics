@@ -52,7 +52,6 @@
     { "id": "rain", "kind": "loop", "seconds": 15, "takes": 1, "prompt": "Gentle rain falling on a cobbled street, with drips from the roofs." },
     { "id": "wind", "kind": "loop", "seconds": 15, "takes": 1, "prompt": "A soft, cold winter wind blowing through a narrow street." },
 
-    { "id": "music-plan", "kind": "music", "seconds": 60, "takes": 1, "prompt": "Instrumental, relaxed and playful Turkish neighbourhood tune: a bağlama melody, light darbuka, a little clarinet. Warm and cosy, 95 bpm, steady from start to end so it can loop, no intro, no big ending, no vocals." },
     { "id": "music-fight", "kind": "music", "seconds": 60, "takes": 1, "prompt": "Instrumental, upbeat, comic Turkish street-scuffle music: fast darbuka, bağlama riffs, clarinet runs. Playful and energetic, 128 bpm, steady from start to end so it can loop, no intro, no big ending, no vocals." }
   ]
 }

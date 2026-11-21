@@ -1,0 +1,19 @@
+# On the server:  SITE_ADDRESS=game.example.com docker compose up -d --build
+# (leave SITE_ADDRESS out to serve plain HTTP on port 80 at the server's address)
+services:
+  game:
+    build: .
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data # the HTTPS certificates, kept across restarts and rebuilds
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:

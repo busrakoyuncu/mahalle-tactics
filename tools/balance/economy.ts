@@ -39,7 +39,7 @@ function play(t: Totals): void {
     const r = fight(team(m.you), team(opponent));
     const won = r.winner === 0 ? true : r.winner === 1 ? false : ("draw" as const);
     const survivors = (side: 0 | 1) => (side === 0 ? m.onBoard(m.you) : m.onBoard(opponent)).slice(0, r.alive[side]).reduce((s, x) => s + x.star, 0);
-    m.endRound(opponent, won, won === true ? survivors(0) : survivors(1));
+    m.endRound(opponent, won, { you: survivors(0), them: survivors(1) });
     for (const p of m.players) {
       if (p.out && p.outRound === m.roundsPlayed) t.outRound.push(m.roundsPlayed);
       if (p.out) continue;

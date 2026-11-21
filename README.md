@@ -11,8 +11,10 @@ npm run dev      # http://localhost:5173
 The welcome screen sits over a painted poster of the whole cast lined up in a sunset mahalle
 street (`public/assets/keyart/login.webp`, from `art/keyart/login/`). It asks for a language
 first (English or Türkçe, remembered in the browser),
-then offers **Play vs bots**, **Play online** (a queue screen; online play is coming) and
-co-op (coming soon), and under them **The neighbours** and **Team plan**. The neighbours shows
+then offers **Play vs bots**, with **Play online** and co-op marked as coming soon, and under
+them **The neighbours** (once the models are in) and **Team plan**. On a small screen (under
+900 px wide or 560 px tall) a note says the game is made for a computer for now; the menu
+scrolls, and the players column steps aside under 820 px. The neighbours shows
 everyone by cost and the chosen one in 3D on a hex of paving in front of a soft, blurred street,
 standing at ease and turning slowly (drag to turn them), next to their card: traits, stats,
 basic attack and special. It has its own small renderer, made when opened and let go when
@@ -310,7 +312,7 @@ slight tints and a mirror flip half the time. Copies share their model's geometr
 textures, background copies cast no shadows, and the far rows fade into a light haze. With a
 full board the game draws about 640 calls and 800k triangles a frame and runs at ~90 fps at
 2880×1800 on an M-series Mac. On a slower computer it steps its quality down by itself: when
-frames stay under ~40 a second for a few seconds, it draws fewer pixels (down to one per
+frames stay under ~27 a second for a few seconds, it draws fewer pixels (down to one per
 screen pixel) and uses a smaller shadow map; it never steps back up, so it can't flicker.
 Effects free their own materials when they end, and the health bars measure the canvas once a
 frame rather than once per bar.
@@ -330,6 +332,25 @@ a first fight with all twelve characters and the round after it run without a si
 Street assets live in `content/street.json` (type `texture`, `building` or `object`) and go
 through the same `npm run asset` stages: textures only have an image, which is published to
 `public/assets/textures/`; buildings and objects are published to `public/assets/scenery/`.
+
+### Lighter files for players
+
+Everything published is then made lighter with `npm run optimize` (`tools/assets/optimize.py`,
+Python with Pillow and numpy). Textures are scaled down and stored as WebP: characters, props
+and small scenery at 1024 px, the big buildings at 2048 px (from 4096, which took about 85 MB of
+graphics memory each). Animation keyframes that the keys around them already give are dropped
+(rotations compared along the slerp three.js plays them with). Geometry and skinning stay exactly
+as modelled, since grips, the tray on the Simit Seller's cap and the dev lab measure vertices.
+Street textures become `.webp` beside the published `.png`. Running it again changes nothing.
+This took the models from 65 MB to 23 MB (78 MB to 30 MB for the whole first load, about
+20 MB over the wire once the server compresses the models). The full-size
+originals stay in `art/` (the Auntie's and Grandma's retouched models as `retouched-001.glb`).
+
+```bash
+npm run optimize -- --max 1024 public/assets/units/anne.glb
+npm run optimize -- --max 2048 public/assets/scenery/apartman.glb
+npm run optimize -- --max 1024 public/assets/textures/parke.png   # → parke.webp
+```
 
 ## Character assets
 
@@ -399,3 +420,66 @@ uses Meshy ($1.20, forces an A-pose).
 - **Arms out, hands empty.** Clear limbs rig cleanly. Props are separate models: thrown
   ones fly on their own, held ones are attached to the hand bone in the game.
 - **Animation ids** come from `POST https://fal.run/hyper3d/rigging/animations` (free).
+
+## Going public
+
+The game is a static site: `npm run build` puts everything in `dist/` (about 30 MB, nearly all
+models, sounds and pictures). Nothing is fetched from anywhere else: the fonts (Grandstander and
+Caveat Brush, OFL) come with it, there are no cookies, no analytics and no accounts, and the
+browser only keeps the language, the sound levels, the team plan and the season count.
+
+### On a server
+
+`Dockerfile`, `compose.yaml` and `deploy/Caddyfile` build the game and serve it with Caddy. On
+any Linux server with Docker:
+
+```bash
+git clone https://github.com/busrakoyuncu/mahalle-tactics.git && cd mahalle-tactics
+SITE_ADDRESS=game.example.com docker compose up -d --build
+```
+
+- With a domain whose DNS points at the server (an A record, and AAAA for IPv6), Caddy gets
+  and renews the HTTPS certificate itself; ports 80 and 443 must be open. Without
+  `SITE_ADDRESS` it serves plain HTTP on port 80 at the server's address.
+- An update is `git pull && docker compose up -d --build`. Vite's bundles have a hash in their
+  names and are cached for a year; everything else (the page, models, sounds) is checked on
+  each visit and answered with a quick "not modified" when it hasn't changed, so players never
+  keep an old model with new code.
+- Responses are compressed (zstd or gzip), the models too (24 MB of them travel as 14 MB);
+  pictures and sounds are compressed already. They carry a strict Content-Security-Policy (only the
+  game's own files; `blob:` and `data:` for the textures three.js unpacks from the models),
+  `nosniff`, a referrer policy and a permissions policy. Caddy keeps no access log by default.
+- The image only holds the built files: `.dockerignore` keeps out `.env` (the fal.ai key),
+  `art/`, `tools/` and `content/`.
+- A site run from Germany usually needs an Impressum and a privacy notice, even for a free
+  game; neither is part of the game.
+
+### What was checked before going public
+
+Three reviews (the rules and fights, the app shell and 3D, the HUD and menus) and playthroughs
+in the built game with the production headers turned up and fixed:
+
+- **Fights:** a character whose nearest enemy was boxed in by others stood idle (in 5% of
+  fights, up to 25 s); it now goes for the nearest one it can reach (0.15%, at most 3.5 s). A
+  special whose target fell during the wind-up goes off at the nearest enemy, a stun before it
+  lets go gives the mana back, the ball's third bounce takes the nearest enemy, and nothing still
+  in the air does damage once a fight is decided.
+- **Rules:** a draw costs each side the stars the other has left (it used to cost you more);
+  the rivals take turns in seat order even when one drops out; a buy with a full bench during a
+  fight never leaves two pieces on one crate; two star-ups at once both play; a knockout shared
+  with the last rival ranks by health left; a bot that sells to make room always buys.
+- **Memory:** characters, props, thrown things and stun stars free what they made for the
+  graphics card when they go (graphics memory now stays flat over a whole game, where it grew
+  every round); death and leaving fades really fade (the material is rebuilt when it turns
+  see-through); a rival leaving keeps moving until gone.
+- **Failing well:** no WebGL, or a download that fails, shows a clear message (with
+  **Try again**) instead of a blank page or a menu stuck on "…".
+- **HUD:** the closed sound control no longer covers **Restock** on laptop screens; hidden
+  menus and HUD can't be reached with the keyboard (no starting a new game by accident); the
+  clock's tea glass and the fight report update in place instead of being rebuilt four times
+  a second (no flicker, no lost clicks, the report keeps its scroll); the rest of the HUD is
+  only rebuilt when what it shows changes; open trait cards go over the shop; sound starts on
+  the first tap on touch screens and pauses in a hidden tab.
+- **Smaller things:** bench pieces don't hop after every fight, a resize keeps your zoom and
+  pan, quality only steps down below 27 fps (a browser holding pages to 30 isn't a slow
+  computer), and the console handle `window.game` exists only in development.

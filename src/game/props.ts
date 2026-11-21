@@ -54,7 +54,7 @@ function simit(radius: number): THREE.Group {
 }
 
 function football(radius: number): THREE.Group {
-  const geometry = new THREE.IcosahedronGeometry(radius, 1).toNonIndexed();
+  const geometry = new THREE.IcosahedronGeometry(radius, 1); // already one vertex per face corner
   const colors: number[] = [];
   const position = geometry.getAttribute("position");
   for (let i = 0; i < position.count; i += 3) {

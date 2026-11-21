@@ -3,6 +3,13 @@
 // your half of the board, and watch them fight. Rules live in game/match.ts, the fight in
 // game/combat.ts; this file draws them and handles the pointer.
 
+// The two typefaces come with the game (no requests to font services): Latin and Latin
+// Extended subsets load as the text needs them, so Turkish letters work.
+import "@fontsource/grandstander/400.css";
+import "@fontsource/grandstander/500.css";
+import "@fontsource/grandstander/600.css";
+import "@fontsource/grandstander/700.css";
+import "@fontsource/caveat-brush/400.css";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -27,6 +34,7 @@ import { VolumeControl } from "./hud/volume.ts";
 import { sound } from "./sound.ts";
 import { contactTime, easeArm, pinRootMotion, releaseTime, strikeTime, Unit } from "./unit.ts";
 import { Welcome } from "./welcome.ts";
+import { fatal } from "./fatal.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 const STAR_SCALE = [1, 1, 1.12, 1.25];
@@ -36,7 +44,15 @@ const RIVALS = ["Yan Mahalle", "Çarşı", "Sanayi"];
 
 // ---- renderer, camera, light ----------------------------------------------------------
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+// No WebGL (switched off, an old or blocklisted graphics card): say so rather than show a blank page.
+const renderer = (() => {
+  try {
+    return new THREE.WebGLRenderer({ canvas, antialias: true });
+  } catch (error) {
+    fatal(t("noWebglTitle"), t("noWebglText"));
+    throw error;
+  }
+})();
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -94,10 +110,16 @@ controls.addEventListener("change", () => {
   }
 });
 
+// Whether the player has zoomed or panned since the view was last put home: a resize (a phone
+// turning, its address bar sliding) keeps their view rather than snapping it back.
+let userMoved = false;
+controls.addEventListener("start", () => (userMoved = true));
+
 function resetView(): void {
   controls.target.copy(homeTarget);
   camera.position.copy(homeTarget).addScaledVector(CAMERA_DIRECTION, gameDistance);
   controls.update();
+  userMoved = false;
 }
 
 // Soft late-afternoon light from the west: the painted textures carry most of the shading.
@@ -124,8 +146,13 @@ function resize(): void {
   const vertical = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   homeDistance = Math.max(VIEW.halfWidth / (vertical * camera.aspect), VIEW.halfDepth / vertical);
   if (phase !== "menu" && phase !== "over") {
+    const kept = userMoved ? { target: controls.target.clone(), position: camera.position.clone() } : undefined;
     frameHome(w, h);
-    resetView();
+    if (kept) {
+      controls.target.copy(kept.target);
+      camera.position.copy(kept.position);
+      controls.update();
+    } else resetView();
   }
   applyLimits(debug.orbit);
 }
@@ -142,7 +169,8 @@ function frameHome(w: number, h: number): void {
   const bottom = shop.height > 0 ? THREE.MathUtils.clamp(shop.top - canvas.getBoundingClientRect().top - 6, h * 0.5, h) : h;
   document.documentElement.style.setProperty("--shop-top", `${Math.round(bottom)}px`); // the traits list centres on it
   const card = document.querySelector(".hud-top")?.getBoundingClientRect();
-  const top = Math.min(card && card.height > 0 ? card.bottom + 4 : ROUND_CARD, bottom * 0.18);
+  // clear of the round card, though never more than a third of the band (a very short window)
+  const top = Math.min(card && card.height > 0 ? card.bottom + 4 : ROUND_CARD, bottom * 0.3);
   const side = THREE.MathUtils.clamp(w * 0.17, 12, 250); // clear of the traits list and the players
   const full = top + bottom; // a view this tall, centred on the band
   camera.aspect = w / full;
@@ -250,7 +278,10 @@ void sound.load();
 // a soft click for the menus' and the planner's buttons (the shop's have their own sounds)
 const CLICKY = ".w-option, .w-extra, .w-lang, .w-switch button, .w-link, .pl-tile, .pl-slot, .pl-button, .pl-close, .rp-tab, .ga-tile, .ga-close";
 addEventListener("click", (event) => (event.target as Element | null)?.closest?.(CLICKY) && sound.play("click"), { capture: true });
-for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => sound.unlock(), { capture: true });
+// Browsers let sound start only from a user's gesture; on touch screens that's the release, not
+// the press, so every kind is tried.
+for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) addEventListener(type, () => sound.unlock(), { capture: true });
+document.addEventListener("visibilitychange", () => sound.setAway(document.hidden));
 sound.setPanner((at) => (at as THREE.Vector3).clone().project(camera).x);
 // The menu and planning have no tune, only the street (the planning tune sounded like a horn);
 // the fight has its own.
@@ -451,6 +482,11 @@ const seasonFor = (n: number): Season => SEASONS[Math.floor(n / 2) % SEASONS.len
 let season: Season = seasonFor(played);
 atmosphere.setSeason(season);
 streetSound(0);
+ready.catch((error: unknown) => {
+  // a model or the street didn't download: the menu would wait for ever, so say so and offer a retry
+  console.error(error);
+  fatal(t("loadFailedTitle"), t("loadFailedText"), true, t("tryAgain"));
+});
 ready.then(async (a) => {
   assets = a;
   atmosphere.attach(a.street);
@@ -653,8 +689,14 @@ function arrive(unit: Unit): void {
   );
 }
 
+// A model that's gone for good: out of the scene, and what it made for itself freed.
+function retire(unit: Unit): void {
+  scene.remove(unit.root);
+  unit.dispose();
+}
+
 function dropView(view: View): void {
-  scene.remove(view.unit.root);
+  retire(view.unit);
   overlay.untrack(view);
   views.delete(view.piece.uid);
 }
@@ -763,7 +805,7 @@ function mergeInto(kept: Unit, copies: Unit[], star: number): void {
         unit.root.position.y += Math.sin(k * Math.PI) * 0.6;
         unit.root.scale.setScalar(size * (1 - 0.85 * k));
       },
-      () => scene.remove(unit.root),
+      () => retire(unit),
     );
   });
   // they land: the one that stays pops up a size, with an overshoot
@@ -778,27 +820,33 @@ function mergeInto(kept: Unit, copies: Unit[], star: number): void {
   );
 }
 
-// Runs a change to your pieces, and plays any star-up it made: the copies that went hop into the
-// one that stayed.
-function withMerges(change: () => Piece | undefined): Piece | undefined {
-  if (!match) return undefined;
-  const merged = change();
-  if (!merged) {
+// Runs a change to your pieces, and plays every star-up it made (two sets can complete at once):
+// the copies that went hop into the one that stayed.
+function withMerges(change: () => Piece[] | undefined): void {
+  if (!match) return;
+  const you = match.you;
+  const merged = (change() ?? []).filter((p) => you.pieces.includes(p));
+  if (!merged.length) {
     syncViews();
-    return undefined;
+    return;
   }
-  const alive = new Set(match.you.pieces.map((p) => p.uid));
-  const gone = [...views.values()].filter((v) => !alive.has(v.piece.uid) && v.piece.id === merged.id);
-  for (const v of gone) {
+  const alive = new Set(you.pieces.map((p) => p.uid));
+  const goneBy = new Map(merged.map((m) => [m, [] as View[]]));
+  for (const v of [...views.values()]) {
+    if (alive.has(v.piece.uid)) continue;
+    const into = merged.find((m) => m.id === v.piece.id);
+    if (!into) continue;
+    goneBy.get(into)!.push(v);
     views.delete(v.piece.uid); // keep their models a moment for the hop
     overlay.untrack(v);
   }
-  syncViews(); // the one that stays is rebuilt at its new star
-  const kept = views.get(merged.uid);
-  if (kept && !visiting) mergeInto(kept.unit, gone.map((v) => v.unit), merged.star);
-  else for (const v of gone) scene.remove(v.unit.root);
-  hud.toast(t("starUp", { name: tx(UNIT[merged.id].name), n: merged.star }), "good");
-  return merged;
+  syncViews(); // the ones that stay are rebuilt at their new star
+  for (const [piece, gone] of goneBy) {
+    const kept = views.get(piece.uid);
+    if (kept && !visiting) mergeInto(kept.unit, gone.map((v) => v.unit), piece.star);
+    else for (const v of gone) retire(v.unit);
+    hud.toast(t("starUp", { name: tx(UNIT[piece.id].name), n: piece.star }), "good");
+  }
 }
 
 
@@ -881,7 +929,7 @@ function addEnemyView(uid: number, id: string, star: 1 | 2 | 3, place: Place, pi
 }
 
 function removeEnemyView(e: EnemyView): void {
-  scene.remove(e.unit.root);
+  retire(e.unit);
   overlay.untrack(e);
   enemyViews = enemyViews.filter((x) => x !== e);
 }
@@ -1165,12 +1213,16 @@ function dropIn(units: Unit[], fight = true): void {
     const to = unit.root.position.clone();
     const size = unit.root.scale.x;
     unit.root.visible = false;
+    // gone before it landed (you looked away from a rival's board): no puff, no thump
+    const here = () => !!unit.root.parent;
     tween(i * 0.08, () => {}, () => {
+      if (!here()) return;
       unit.root.visible = true;
       tween(
         0.32,
         (k) => unit.root.position.set(to.x, to.y + 3 * (1 - k * k), to.z), // falling, faster and faster
         () => {
+          if (!here()) return;
           unit.root.position.copy(to);
           dust(to);
           sound.play("land", { at: to });
@@ -1242,7 +1294,7 @@ function updateFight(dt: number): void {
     roundOutcome = { won };
     const stars = (side: 0 | 1) => combat!.survivors(side).reduce((sum, f) => sum + f.star, 0);
     playedRound = { stage: match.stage, round: match.round }; // the card keeps showing this round until planning
-    const { damage, income } = match.endRound(opponent, won, won === true ? stars(0) : stars(1));
+    const { damage, income } = match.endRound(opponent, won, { you: stars(0), them: stars(1) });
     const gain = { text: t("income", { n: income }), kind: "gold" as const };
     const hurt = { text: t("hpLost", { n: damage }), kind: "hp" as const };
     sound.play(won === true ? "win" : "lose");
@@ -1270,8 +1322,14 @@ function endFight(): void {
     view.unit.root.visible = true;
     view.unit.revive();
   }
-  if (match.you.hp <= 0) return gameOver(false);
-  if (!match.players.some((p) => p.bot && !p.out)) return gameOver(true);
+  const botsIn = match.players.filter((p) => p.bot && !p.out);
+  if (match.you.hp <= 0) {
+    // knocked out in the same round as the last of them: whoever fell less far comes first
+    const together = botsIn.length ? [] : match.players.filter((p) => p.bot && p.outRound === match!.you.outRound);
+    if (together.length && together.every((p) => p.hp < match!.you.hp)) return gameOver(true);
+    return gameOver(false, 1 + botsIn.length + together.filter((p) => p.hp > match!.you.hp).length);
+  }
+  if (!botsIn.length) return gameOver(true);
   startPlanning();
   homecoming(ended);
 }
@@ -1292,7 +1350,9 @@ function homecoming(ended: Map<View, { at: THREE.Vector3; yaw: number; fallen: b
       tween(0.5, (k) => unit.fade(ease(k)), () => unit.fade(1));
       continue;
     }
-    const from = was.at.setY(0);
+    // from where they stood, at the height of where they belong (the bench sits lower than the
+    // board, so a bench piece that never moved doesn't hop)
+    const from = was.at.clone().setY(home().y);
     const distance = from.distanceTo(home());
     if (distance < 0.04 && Math.abs(turn(was.yaw, facing(), 1) - was.yaw) < 0.05) continue;
     const seconds = Math.min(0.7, 0.32 + distance * 0.09);
@@ -1316,28 +1376,38 @@ function homecoming(ended: Map<View, { at: THREE.Vector3; yaw: number; fallen: b
   }
 }
 
-// The rival's team leaves after a fight: the ones still standing fade out where they are.
+// The rival's team leaves after a fight: the ones still standing fade out where they are, still
+// moving (their victory dance doesn't freeze) until they're gone.
+let leaving: Unit[] = [];
 function dismissRival(): void {
   for (const e of enemyViews) {
     overlay.untrack(e);
     const unit = e.unit;
     if (!unit.root.visible || unit.dead) {
-      scene.remove(unit.root);
+      retire(unit);
       continue;
     }
-    tween(0.4, (k) => unit.fade(1 - ease(k)), () => scene.remove(unit.root));
+    leaving.push(unit);
+    tween(
+      0.4,
+      (k) => unit.fade(1 - ease(k)),
+      () => {
+        leaving = leaving.filter((u) => u !== unit);
+        retire(unit);
+      },
+    );
   }
   enemyViews = [];
   rival = undefined;
   rivalQueue = [];
 }
 
-function gameOver(champion: boolean): void {
+function gameOver(champion: boolean, finished?: number): void {
   if (!match) return;
   phase = "over";
   planner.close();
   showFreeSlots();
-  const place = 1 + match.players.filter((p) => p.bot && !p.out).length;
+  const place = finished ?? 1 + match.players.filter((p) => p.bot && !p.out).length;
   hud.hide(true);
   resize(); // back to the whole screen for the drift behind the end card
   welcome.showEnd(champion ? t("champion") : t("gameOver"), champion ? t("championSub") : t("place", { n: place }), {
@@ -1738,8 +1808,7 @@ function pickables(): Pickable[] {
 
 const liveOf = (f: Fighter) => ({ hp: f.hp, maxHp: f.maxHp, mana: f.mana, maxMana: f.maxMana, shield: f.shield });
 
-function screenOf(unit: Unit, up = 0.5): { x: number; y: number } {
-  const rect = canvas.getBoundingClientRect();
+function screenOf(unit: Unit, up = 0.5, rect = canvas.getBoundingClientRect()): { x: number; y: number } {
   const p = unit.root.position.clone();
   p.y += unit.height * unit.root.scale.y * up;
   p.project(camera);
@@ -1749,8 +1818,9 @@ function screenOf(unit: Unit, up = 0.5): { x: number; y: number } {
 function unitUnder(event: PointerEvent): Pickable | undefined {
   let best: Pickable | undefined;
   let bestDistance = 46;
+  const rect = canvas.getBoundingClientRect(); // once per pointer move, not once per character
   for (const p of pickables()) {
-    const s = screenOf(p.unit);
+    const s = screenOf(p.unit, 0.5, rect);
     const d = Math.hypot(s.x - event.clientX, (s.y - event.clientY) * 0.6);
     if (d < bestDistance) [best, bestDistance] = [p, d];
   }
@@ -1795,7 +1865,7 @@ const timer = new THREE.Timer();
 let elapsed = 0;
 let hudTick = 0;
 
-// Quality that steps down on a slow computer: when frames stay under ~40 a second for a few
+// Quality that steps down on a slow computer: when frames stay under ~27 a second for a few
 // seconds, it draws fewer pixels (and a smaller shadow map), never below one pixel per pixel.
 // It never steps back up, so it can't flicker between the two.
 const speed = { frames: 0, time: 0, slow: 0 };
@@ -1807,7 +1877,8 @@ function watchSpeed(real: number): void {
   const fps = speed.frames / speed.time;
   speed.frames = 0;
   speed.time = 0;
-  speed.slow = fps < 40 ? speed.slow + 1 : 0;
+  // under 27: a browser that holds every page to 30 a second (battery saving) isn't a slow computer
+  speed.slow = fps < 27 ? speed.slow + 1 : 0;
   if (speed.slow < 2) return;
   speed.slow = 0;
   const ratio = renderer.getPixelRatio();
@@ -1825,7 +1896,7 @@ renderer.setAnimationLoop((time) => {
   const real = Math.min(timer.getDelta(), 0.25);
   watchSpeed(real);
   const dt = real * debug.speed;
-  const steps = Math.max(1, Math.ceil(dt / (1 / 30)));
+  const steps = Math.min(240, Math.max(1, Math.ceil(dt / (1 / 30))));
   elapsed += dt;
   assets?.street.update(elapsed, dt);
 
@@ -1853,6 +1924,7 @@ renderer.setAnimationLoop((time) => {
 
   for (const view of views.values()) if (!fightingUnits.has(view.unit)) view.unit.update(dt);
   for (const e of enemyViews) if (!fightingUnits.has(e.unit)) e.unit.update(dt);
+  for (const unit of leaving) unit.update(dt);
   updateRival(dt);
   if (drag) {
     // a carried piece: a slow dangle and a small bob, plus the lean from moving it
@@ -1893,8 +1965,8 @@ renderer.setAnimationLoop((time) => {
   camera.position.sub(shakeOffset);
 });
 
-// For poking at the game from the browser console.
-Object.assign(window, { game: { get match() { return match; }, get combat() { return combat; }, board, camera, controls, debug, renderer, scene, views, startFight, newGame, atmosphere, dust, gallery, sync: () => (syncViews(), renderHud()) } });
+// For poking at the game from the browser console (development only).
+if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return match; }, get combat() { return combat; }, board, camera, controls, debug, renderer, scene, views, startFight, newGame, atmosphere, dust, gallery, sync: () => (syncViews(), renderHud()) } });
 // dev only: the grip lab (see src/dev/lab.ts), e.g. `await game.lab.clash("anne")`
 if (import.meta.env.DEV) {
   void import("./dev/lab.ts").then((lab) => {

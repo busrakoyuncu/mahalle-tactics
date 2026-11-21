@@ -29,6 +29,9 @@ const div = (className: string, ...children: Node[]) => {
 
 class Bar {
   readonly el: HTMLDivElement;
+  // what was last written to the page, so a still or hidden bar costs no style writes
+  shown = true;
+  place = "";
   private readonly hp: HTMLDivElement;
   private readonly trail: HTMLDivElement;
   private readonly shield: HTMLDivElement;
@@ -103,15 +106,25 @@ export class Overlay {
   update(): void {
     this.rect = this.canvas.getBoundingClientRect();
     for (const [source, bar] of this.bars) {
+      const show = (on: boolean) => {
+        if (bar.shown === on) return;
+        bar.shown = on;
+        bar.el.style.display = on ? "" : "none";
+      };
       if (!source.visible || !source.root.visible || source.fallen) {
-        bar.el.style.display = "none";
+        show(false);
         continue;
       }
       source.root.getWorldPosition(this.v);
       this.v.y += source.height + 0.22;
       const p = this.project(this.v);
-      bar.el.style.display = p.behind ? "none" : "";
-      bar.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
+      show(!p.behind);
+      if (p.behind) continue;
+      const place = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+      if (place !== bar.place) {
+        bar.place = place;
+        bar.el.style.transform = place;
+      }
       bar.set(source, !source.barsHidden);
     }
   }

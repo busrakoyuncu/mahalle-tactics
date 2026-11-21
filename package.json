@@ -9,11 +9,13 @@
   "scripts": {
     "asset": "node --env-file-if-exists=.env tools/assets/cli.ts",
     "sounds": "node --env-file-if-exists=.env tools/sounds/cli.ts",
+    "optimize": "python3 tools/assets/optimize.py",
     "test": "node --test \"tools/**/*.test.ts\"",
     "typecheck": "tsc",
     "review": "python3 -m http.server 4173 --bind 127.0.0.1",
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "package": "sh tools/package.sh"
   },
   "devDependencies": {
     "@fal-ai/client": "^1.11.0",
@@ -23,6 +25,8 @@
     "vite": "^8.3.8"
   },
   "dependencies": {
+    "@fontsource/caveat-brush": "^5.3.0",
+    "@fontsource/grandstander": "^5.3.0",
     "three": "^0.187.0"
   }
 }

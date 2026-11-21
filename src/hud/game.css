@@ -236,6 +236,9 @@
   left: 50%;
   transform: translate(-50%, -50%);
   opacity: 0;
+  /* as wide as what it says (not capped at half the screen by left: 50%), within the screen */
+  width: max-content;
+  max-width: calc(100vw - 32px);
 }
 .banner.show {
   animation: banner 2.4s ease-out forwards;
@@ -257,6 +260,8 @@
 }
 .banner-notes {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 6px;
   margin-top: 6px;
 }

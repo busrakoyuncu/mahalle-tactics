@@ -252,7 +252,7 @@ function seeded(seed: number): () => number {
 }
 
 function painted(textures: THREE.TextureLoader, name: string, repeatX: number, repeatY: number): THREE.Texture {
-  const texture = textures.load(`/assets/textures/${name}.png`);
+  const texture = textures.load(`/assets/textures/${name}.webp`);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.MirroredRepeatWrapping; // hides tiling seams
   texture.repeat.set(repeatX, repeatY);

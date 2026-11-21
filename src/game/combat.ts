@@ -300,6 +300,7 @@ export class Combat {
         f.action.release -= dt;
         f.action.end -= dt;
         if (!f.action.fired && f.stunUntil > this.time) {
+          if (f.action.casting) f.mana = f.maxMana; // a special that never went off isn't spent
           f.action = undefined; // interrupted before letting go
         } else {
           if (!f.action.fired && f.action.release <= 0) {
@@ -404,7 +405,19 @@ export class Combat {
   // ---- movement -----------------------------------------------------------------------
 
   private step(f: Fighter, target: Fighter): void {
-    const next = this.firstStep(f.hex, (h) => distance(h, target.hex) <= f.range);
+    let next = this.firstStep(f.hex, (h) => distance(h, target.hex) <= f.range);
+    if (!next && !f.taunt) {
+      // the nearest one is boxed in by others: go for the nearest one there's a way to
+      const others = this.enemiesOf(f).filter((e) => e !== target);
+      others.sort((a, b) => distance(f.hex, a.hex) - distance(f.hex, b.hex));
+      for (const other of others) {
+        next = this.firstStep(f.hex, (h) => distance(h, other.hex) <= f.range);
+        if (next) {
+          f.target = other;
+          break;
+        }
+      }
+    }
     if (!next) {
       if (f.unit.clip === "move") f.unit.play("idle");
       f.wait = 0.25;
@@ -534,7 +547,7 @@ export class Combat {
         thing.rotation.x += spin.x * dt;
         thing.rotation.y += spin.y * dt;
         if (t < 1) return true;
-        this.hide(thing);
+        this.discard(thing);
         if (target.alive) onHit();
         return false;
       },
@@ -542,7 +555,7 @@ export class Combat {
   }
 
   private hit(source: Fighter, target: Fighter, amount: number, ability: boolean, feel: { word?: string } = {}): void {
-    if (target.dead) return;
+    if (target.dead || this.winner !== undefined) return; // decided: what's still in the air lands harmlessly
     const amp = 1 + (target.exposed.until > this.time ? target.exposed.amount : 0) + (target.rumour.until > this.time ? target.rumour.amount : 0);
     let damage = amount * source.dmgMult * amp * (1 - target.toughness) * target.takenMult;
     const raw = damage;
@@ -924,6 +937,18 @@ export class Combat {
     this.shown.delete(thing);
   }
 
+  // A thrown thing is made for its one flight (new geometry and materials each time): it goes
+  // from the scene and from the graphics card. Shared textures stay (the props cache them).
+  private discard(thing: THREE.Object3D): void {
+    this.hide(thing);
+    thing.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry.dispose();
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) m.dispose();
+    });
+  }
+
   private drop(...things: (THREE.Sprite | THREE.Mesh)[]): void {
     for (const thing of things) {
       this.hide(thing);
@@ -957,7 +982,8 @@ export class Combat {
     }
   }
 
-  private cast(f: Fighter, target: Fighter): void {
+  private cast(f: Fighter, aimed: Fighter): void {
+    let target = aimed;
     f.mana = 0;
     f.unit.face(target.root.position);
     const speed = CAST_SPEED;
@@ -976,6 +1002,13 @@ export class Combat {
       casting: true,
       fire: () => {
         if (f.dead) return;
+        if (!target.alive) {
+          // the one it wound up at fell meanwhile: it goes off at the nearest one instead
+          const instead = this.nearest(f);
+          if (!instead) return;
+          target = instead;
+          f.unit.face(target.root.position);
+        }
         f.unit.freeze(0.12); // the caster holds the pose as it goes off
         this.ctx.shake?.(0.05);
         const voice = ABILITY_SOUND[f.def.ability.kind];
@@ -1102,7 +1135,7 @@ export class Combat {
           }
         }
         if (travelled < 6.5) return true;
-        this.hide(simit);
+        this.discard(simit);
         return false;
       },
     });
@@ -1123,7 +1156,9 @@ export class Combat {
         const from = target.root.position.clone().setY(target.root.position.y + target.height * 0.6);
         this.flyFrom(from, props.bigBall(), next, 0.6, () => {
           this.hit(f, next, value, true);
-          const third = this.enemiesOf(f).filter((e) => !hit.has(e) && distance(e.hex, next.hex) <= 3)[0];
+          const third = this.enemiesOf(f)
+            .filter((e) => !hit.has(e) && distance(e.hex, next.hex) <= 3)
+            .sort((a, b) => distance(a.hex, next.hex) - distance(b.hex, next.hex))[0];
           if (left > 2 && third) {
             hit.add(third);
             this.flyFrom(next.root.position.clone().setY(next.root.position.y + next.height * 0.6), props.bigBall(), third, 0.6, () => this.hit(f, third, value, true));
@@ -1146,7 +1181,7 @@ export class Combat {
         thing.position.y += arc * 4 * t * (1 - t);
         thing.rotation.x += dt * 12;
         if (t < 1) return true;
-        this.hide(thing);
+        this.discard(thing);
         if (target.alive) onHit();
         return false;
       },
@@ -1183,9 +1218,9 @@ export class Combat {
   // goes too, without its effect playing out.
   dispose(): void {
     for (const f of this.fighters) this.ctx.overlay.untrack(f);
-    for (const thing of this.shown) {
-      this.ctx.scene.remove(thing);
-      if (thing instanceof THREE.Sprite) thing.material.dispose();
+    for (const thing of [...this.shown]) {
+      if (thing instanceof THREE.Sprite) this.drop(thing);
+      else this.discard(thing);
     }
     this.shown.clear();
     this.effects.length = 0;

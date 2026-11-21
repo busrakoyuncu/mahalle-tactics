@@ -467,25 +467,53 @@ export class Unit {
     action.play();
   }
 
-  // Fades the whole body (for a fall that disappears rather than sinks).
+  // Fades the whole body (for a fall that disappears rather than sinks). Turning see-through
+  // on or off changes the shader, so the material is told to rebuild only when it changes.
   fade(opacity: number): void {
+    const see = (m: THREE.Material, on: boolean) => {
+      if (m.transparent === on) return;
+      m.transparent = on;
+      m.needsUpdate = true;
+    };
     for (const m of this.materials) {
-      m.transparent = opacity < 1;
+      see(m, opacity < 1);
       m.opacity = opacity;
       m.depthWrite = opacity >= 1;
     }
     // what they hold fades with them (glass keeps its own see-through)
     for (const { m, opacity: own, transparent } of this.propMaterials) {
-      m.transparent = transparent || opacity < 1;
+      see(m, transparent || opacity < 1);
       m.opacity = own * opacity;
       m.depthWrite = !transparent && opacity >= 1;
     }
   }
 
+  // Frees what this copy made for itself once it's gone for good: its materials, its props'
+  // geometry and materials, its skeleton and its animation state. The body's geometry and
+  // textures are shared with the loaded model and every other copy, so they stay.
+  dispose(): void {
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.mixer.getRoot());
+    for (const m of this.materials) m.dispose();
+    for (const { m } of this.propMaterials) m.dispose();
+    for (const prop of this.props) {
+      prop.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (mesh.isMesh) mesh.geometry.dispose();
+      });
+    }
+    this.root.traverse((o) => {
+      const skinned = o as THREE.SkinnedMesh;
+      if (skinned.isSkinnedMesh) skinned.skeleton.dispose();
+    });
+  }
+
   // A held or resting prop gets its own copies of its materials, so it can fade with this
   // character when they fall (the props' materials are otherwise shared by every copy).
   private readonly propMaterials: { m: THREE.Material; opacity: number; transparent: boolean }[] = [];
+  private readonly props: THREE.Object3D[] = [];
   private own(prop: THREE.Object3D): void {
+    this.props.push(prop);
     prop.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh || Array.isArray(mesh.material)) return;
