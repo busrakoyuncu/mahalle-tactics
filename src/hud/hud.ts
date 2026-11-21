@@ -1,0 +1,501 @@
+// The game HUD, made of pieces of the mahalle: the round on a blue enamel street sign with
+// a tulip tea glass as the timer, traits as notes pinned to the muhtar's notice board,
+// your mahalle on an apartment doorbell panel with rival mahalles on their own street signs,
+// and the shop as the bakkal under its striped awning, prices on paper tags, money in lira.
+// It only draws state and reports clicks; the game decides what they do.
+
+import { streakBonus } from "../game/match.ts";
+import "./hud.css";
+import "./game.css";
+import "./shop.css";
+import "./players.css";
+import "./traits.css";
+import { CAST, traitAmount, traitLevel } from "../game/cast.ts";
+import { lang, t, tx } from "../game/i18n.ts";
+import { type HudState, type PlayerRow, type ReportRow, TRAITS, type TraitDef, type TraitId } from "./data.ts";
+import { icon, nazar, teaGlass } from "./icons.ts";
+import { roleDots } from "./roles.ts";
+import { traitIcon } from "./trait-icons.ts";
+import { statIcon } from "../game/infobox.ts";
+
+type Child = Node | string | null | undefined | false;
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string | number | boolean | undefined> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attrs)) {
+    if (value === undefined || value === false) continue;
+    node.setAttribute(name, value === true ? "" : String(value));
+  }
+  for (const child of children) if (child) node.append(child);
+  return node;
+}
+
+export interface HudHandlers {
+  buy(slot: number): void;
+  reroll(): void;
+  toggleLock(): void;
+  grow?(): void;
+  ready?(): void;
+  planner?(): void;
+  visit?(name: string): void; // look at a rival's board
+  back?(): void;
+}
+
+function tier(def: TraitDef, count: number): "none" | "bronze" | "gold" {
+  const level = traitLevel(def.id, count);
+  return level >= def.breakpoints.length ? "gold" : level ? "bronze" : "none";
+}
+
+
+const lira = (amount: number) => `₺${amount}`;
+
+// A trait's card: its name, one line per breakpoint (the one you've reached lit), the flavour,
+// and every character who has it: on your board in colour, on your bench faded, the rest grey.
+function traitTip(def: TraitDef, count: number, state: HudState): HTMLElement {
+  const level = traitLevel(def.id, count);
+  const rows = el(
+    "div",
+    { class: "tt-rows" },
+    ...def.breakpoints.map((b, i) =>
+      el("p", { class: `tt-row ${i + 1 === level ? "on" : i + 1 < level ? "past" : ""}` }, el("b", {}, `(${b})`), " ", tx(def.effect).replace("{v}", traitAmount(def, def.values[i], lang.get()))),
+    ),
+  );
+  const members = el(
+    "div",
+    { class: "tt-members", "aria-label": t("members") },
+    ...CAST.filter((c) => c.traits.includes(def.id)).map((c) => {
+      const where = state.boardIds.includes(c.id) ? "board" : state.ownedIds.includes(c.id) ? "bench" : "none";
+      return el("span", { class: `tt-member cost-${c.cost} ${where}`, "data-tip": tx(c.name) }, el("img", { src: `/assets/portraits/${c.id}.webp`, alt: tx(c.name) }));
+    }),
+  );
+  return el(
+    "div",
+    { class: "tip tt", role: "tooltip" },
+    el("div", { class: "tt-head" }, traitIcon(def.id, "icon tt-icon"), el("strong", {}, tx(def.name)), el("span", { class: "tt-count" }, `${count} / ${def.breakpoints[Math.min(level, def.breakpoints.length - 1)]}`)),
+    rows,
+    el("p", { class: "tt-flavor" }, tx(def.flavor)),
+    members,
+  );
+}
+
+// Small static icons for the shop. Markup comes only from these constants.
+function svg(paths: string, className: string, stroke = true): SVGSVGElement {
+  const template = document.createElement("template");
+  template.innerHTML = stroke
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
+    : `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+  const node = template.content.firstElementChild as SVGSVGElement;
+  node.setAttribute("class", className);
+  return node;
+}
+const REPORT_ICONS = {
+  dealt: '<path d="M5 19 15.5 8.5"/><path d="m13 4 7 7-2.5 2.5-7-7z"/><path d="M4 16l4 4"/>',
+  taken: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/>',
+  healed: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/><path d="M12 10v5M9.5 12.5h5"/>',
+};
+const reportIcon = (k: keyof typeof REPORT_ICONS) => svg(REPORT_ICONS[k], "icon");
+export const plannerIcon = (className: string) => svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 10h7M8.5 14h7M8.5 18h4"/>', className);
+const growIcon = () => svg('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.5-3.4 2.7-5.3 5.5-5.3s5 1.9 5.5 5.3"/><path d="M18 8v6M15 11h6"/>', "icon sh-big-icon");
+function streakIcon(streak: number): SVGSVGElement {
+  if (streak < 0) return svg('<path d="M7 16a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.7 1.2A3.4 3.4 0 0 1 17 16z"/><path d="M9 19l-1 2M13 19l-1 2M17 19l-1 2"/>', "icon sh-streak-icon");
+  return svg('<path d="M12 21c-3.8 0-6.5-2.6-6.5-6.2 0-3.4 2.6-5.2 3.6-8.3.6 1.7 1.6 2.6 2.6 3 .3-2.6 1.6-4.8 3.6-6.5-.2 3.3 3.2 5.6 3.2 10.2 0 4.3-2.8 7.8-6.5 7.8z"/>', "icon sh-streak-icon");
+}
+
+export class Hud {
+  private readonly top = el("div", { class: "hud-top" });
+  private readonly traits = el("aside", { class: "traits-list" });
+  private readonly players = el("aside", { class: "doorbells" });
+  private readonly bottom = el("div", { class: "hud-bottom" });
+  private readonly toasts = el("div", { class: "toasts", role: "status", "aria-live": "polite" });
+  private readonly report = el("aside", { class: "report", hidden: true });
+  private readonly visitSign = el("div", { class: "visit-sign", hidden: true });
+  private reportTab: "dealt" | "taken" | "healed" = "dealt";
+  private lastReport: ReportRow[] | null = null;
+  private readonly banner = el("div", { class: "banner", "aria-live": "assertive" });
+  private readonly handlers: HudHandlers;
+  private lastShop: (string | null)[] = [];
+  private lastGold?: number;
+  readonly root: HTMLElement;
+
+  constructor(root: HTMLElement, handlers: HudHandlers) {
+    this.handlers = handlers;
+    this.root = root;
+    root.append(this.top, this.traits, this.players, this.report, this.visitSign, this.bottom, this.toasts, this.banner);
+  }
+
+  // The shop's area on screen: a unit dropped here is sold.
+  get shopRect(): DOMRect {
+    return this.bottom.getBoundingClientRect();
+  }
+
+  render(state: HudState): void {
+    this.traits.setAttribute("aria-label", t("synergies"));
+    this.players.setAttribute("aria-label", t("yourMahalle"));
+    this.renderTop(state);
+    this.renderTraits(state);
+    this.renderPlayers(state);
+    this.renderShop(state);
+    this.renderReport(state.report ?? null);
+    this.renderVisit(state.visiting);
+  }
+
+  // A blue enamel street sign for the round, and a tea glass draining as the clock runs.
+  // Built once and updated in place, so the Ready button is never swapped under a click.
+  private topParts?: { kicker: HTMLElement; main: HTMLElement; phase: HTMLElement; track: HTMLOListElement; tea: HTMLElement; time: HTMLElement; ready: HTMLButtonElement; key: string };
+
+  renderTop(state: HudState): void {
+    if (!this.topParts) {
+      const ready = el("button", { class: "ready-button" });
+      ready.addEventListener("click", () => this.handlers.ready?.());
+      const parts = {
+        kicker: el("span", { class: "sign-kicker" }),
+        main: el("span", { class: "sign-main" }),
+        phase: el("span", { class: "sign-phase" }),
+        track: el("ol", { class: "round-track" }),
+        tea: el("div", { class: "tea", role: "timer" }),
+        time: el("span", { class: "tea-time" }),
+        ready,
+        key: "",
+      };
+      this.top.replaceChildren(
+        el("div", { class: "street-sign" }, el("span", { class: "sign-nazar" }, nazar()), parts.kicker, parts.main, parts.phase, parts.track),
+        parts.tea,
+        ready,
+      );
+      this.topParts = parts;
+    }
+    const p = this.topParts;
+    const fight = state.phase === "Fight";
+    const urgent = state.timeLeft <= 5 && state.phase === "Planning";
+    const seconds = Math.max(0, Math.ceil(state.timeLeft));
+    p.kicker.textContent = t("round");
+    p.main.textContent = `${state.stage}-${state.round}`;
+    p.phase.textContent = fight ? t("fight") : state.phase === "Result" ? t("result") : t("planning");
+    p.phase.className = `sign-phase ${fight ? "fight" : ""}`;
+    p.ready.textContent = t("ready");
+    p.ready.setAttribute("aria-label", t("readyLabel"));
+    p.ready.dataset.tip = t("readyLabel");
+    p.ready.hidden = state.phase !== "Planning";
+    const key = `${t("round")} ${state.stage}-${state.round}`;
+    if (key !== p.key) {
+      p.key = key;
+      p.track.setAttribute("aria-label", `${t("round")} ${state.stage}`);
+      p.track.replaceChildren();
+      for (let r = 1; r <= 5; r++) {
+        const status = r < state.round ? "done" : r === state.round ? "now" : "later";
+        p.track.append(el("li", { class: `round-dot ${status}`, "data-tip": `${t("round")} ${state.stage}-${r}` }));
+      }
+    }
+    p.tea.setAttribute("aria-label", t("secondsLeft", { n: seconds }));
+    p.tea.dataset.tip = fight ? t("tipFightClock") : t("tipPlanClock");
+    p.time.className = `tea-time ${urgent ? "urgent" : ""}`;
+    p.time.textContent = String(seconds);
+    p.tea.replaceChildren(teaGlass(state.timeLeft / state.timeTotal, urgent), p.time);
+  }
+
+  // Traits as a clean list down the left: a hexagon badge (bronze or gold once active), the
+  // count, the name and its breakpoints with the ones reached lit; traits not yet active
+  // follow, dimmer, as "1 / 2". Hovering one opens its card.
+  private traitLevels = new Map<TraitId, number>();
+  private traitsOf: string | undefined | null = null; // whose traits were drawn last (null: none yet)
+  private renderTraits(state: HudState): void {
+    // a badge pops when a trait wakes or goes up a step, on the same board as last time
+    const before = this.traitsOf === (state.visiting ?? undefined) ? this.traitLevels : undefined;
+    this.traitsOf = state.visiting ?? undefined;
+    this.traitLevels = new Map();
+    const rows = (Object.keys(TRAITS) as TraitId[])
+      .map((id) => ({ def: TRAITS[id], count: state.traitCounts[id] ?? 0 }))
+      .filter((r) => r.count > 0)
+      .map((r) => ({ ...r, level: traitLevel(r.def.id, r.count) }))
+      .sort((a, b) => b.level - a.level || b.count - a.count);
+    if (!rows.length) {
+      this.traits.replaceChildren(el("p", { class: "tr-empty" }, t("noTraits")));
+      return;
+    }
+    this.traits.replaceChildren(
+      ...rows.map(({ def, count, level }) => {
+        const active = level > 0;
+        this.traitLevels.set(def.id, level);
+        const woke = !!before && level > (before.get(def.id) ?? 0);
+        const steps = el("span", { class: "tr-steps" });
+        if (active) {
+          def.breakpoints.forEach((b, k) => {
+            if (k) steps.append(el("span", { class: "tr-sep" }, "›"));
+            steps.append(el("span", { class: count >= b ? (k + 1 === level ? "now" : "on") : "" }, String(b)));
+          });
+        } else steps.append(`${count} / ${def.breakpoints[0]}`);
+        return el(
+          "div",
+          { class: `tr-row ${active ? "active" : "inactive"} tier-${tier(def, count)} ${woke ? "woke" : ""}`, tabindex: 0, "aria-label": `${tx(def.name)} ${count}` },
+          el("span", { class: "tr-hex" }, el("span", { class: "tr-hex-in" }, traitIcon(def.id))),
+          el("span", { class: "tr-pill" }, active ? el("span", { class: "tr-count" }, String(count)) : null, el("span", { class: "tr-text" }, el("span", { class: "tr-name" }, tx(def.name)), steps)),
+          traitTip(def, count, state),
+        );
+      }),
+    );
+  }
+
+  // The players column: a name tag, health, and a round portrait ringed by what health is
+  // left, with the team size and the last result. Your row is bigger, in gold. Clicking a
+  // rival's row shows their board (during planning).
+  private renderPlayers(state: HudState): void {
+    const rows: PlayerRow[] = state.table ?? [
+      { name: state.you.name, hp: state.you.hp, you: true, level: state.teamCap, avatar: "anne" },
+      ...state.rivals.map((r, i) => ({ name: r.name, hp: r.hp, next: r.next, out: r.out, level: 3, avatar: ["amca", "bakkalci", "kapici"][i % 3] })),
+    ];
+    this.players.className = "players";
+    const before = this.playerHp;
+    this.playerHp = new Map(rows.map((p) => [p.name, p.hp]));
+    this.players.replaceChildren(
+      ...rows.map((p) => {
+        const ring = Math.max(0, Math.min(100, p.hp));
+        const was = before.get(p.name);
+        const hurt = was !== undefined && p.hp < was;
+        const row = el(
+          p.you || p.out ? "div" : "button",
+          {
+            class: `player ${p.you ? "you" : ""} ${p.out ? "out" : ""} ${p.next ? "next" : ""} ${p.visiting ? "visiting" : ""} ${hurt ? "hurt" : ""}`,
+            "data-tip": p.you ? undefined : p.out ? t("out") : t("visit", { name: p.name }),
+            "aria-label": p.you ? `${p.name}, ${ring}` : `${t("visit", { name: p.name })}, ${ring}`,
+          },
+          el("span", { class: "pl-name" }, p.name),
+          el("span", { class: "pl-hp" }, String(Math.max(0, p.hp)), p.last ? el("span", { class: `pl-last ${p.last}` }, p.last === "win" ? "✓" : "✕") : null),
+          el(
+            "span",
+            // drawn at the health it had, then eased down to what's left (see players.css)
+            { class: "pl-avatar", style: `--hp: ${hurt ? Math.max(0, Math.min(100, was)) : ring}`, "data-hp": String(ring) },
+            el("img", { src: `/assets/portraits/${p.avatar}.webp`, alt: "" }),
+            el("span", { class: "pl-level", "data-tip": t("level", { n: p.level }) }, String(p.level)),
+            p.next ? el("span", { class: "pl-next", "data-tip": t("nextFight") }, "⚔") : null,
+          ),
+        );
+        if (!p.you && !p.out) row.addEventListener("click", () => this.handlers.visit?.(p.name));
+        return row;
+      }),
+    );
+    // the drained rings ease to their new health on the next frame
+    requestAnimationFrame(() => {
+      for (const a of this.players.querySelectorAll<HTMLElement>(".pl-avatar[data-hp]")) a.style.setProperty("--hp", a.dataset.hp!);
+    });
+  }
+  private playerHp = new Map<string, number>();
+
+  // Who you're visiting, with the way back.
+  private renderVisit(name: string | undefined): void {
+    this.visitSign.hidden = !name;
+    if (!name) return;
+    const back = el("button", { class: "visit-back" }, t("back"));
+    back.addEventListener("click", () => this.handlers.back?.());
+    this.visitSign.replaceChildren(el("span", {}, t("visiting", { name })), back);
+  }
+
+  // What your characters did in the fight: damage dealt, taken, and healing, as bars. Called
+  // on its own during a fight, so the shop isn't redrawn under the pointer.
+  updateReport(rows: ReportRow[] | null): void {
+    this.renderReport(rows);
+  }
+
+  private renderReport(rows: ReportRow[] | null): void {
+    this.lastReport = rows;
+    this.report.hidden = !rows || rows.length === 0;
+    if (!rows || !rows.length) return;
+    const tab = this.reportTab;
+    const value = (r: ReportRow) => Math.round(tab === "dealt" ? r.dealt : tab === "taken" ? r.taken : r.healed);
+    const sorted = [...rows].sort((a, b) => value(b) - value(a));
+    const max = Math.max(1, ...sorted.map(value));
+    const tabs = el(
+      "div",
+      { class: "rp-tabs", role: "tablist" },
+      ...(["dealt", "taken", "healed"] as const).map((k) => {
+        const b = el("button", { class: `rp-tab ${k} ${k === tab ? "on" : ""}`, role: "tab", "aria-selected": String(k === tab), "data-tip": t(k) }, reportIcon(k));
+        b.addEventListener("click", () => {
+          this.reportTab = k;
+          this.renderReport(this.lastReport);
+        });
+        return b;
+      }),
+    );
+    this.report.replaceChildren(
+      el("h3", { class: "rp-title" }, el("strong", {}, t("report")), el("span", {}, t(tab))),
+      el(
+        "ol",
+        { class: "rp-rows" },
+        ...sorted.map((r) =>
+          el(
+            "li",
+            { class: "rp-row" },
+            el("span", { class: "rp-face" }, el("img", { src: `/assets/portraits/${r.id}.webp`, alt: "" }), el("span", { class: `rp-stars star-${r.star}` }, "★".repeat(r.star))),
+            el("span", { class: "rp-num" }, value(r).toLocaleString()),
+            el("span", { class: `rp-bar ${tab}` }, el("span", { style: `width: ${(value(r) / max) * 100}%` })),
+          ),
+        ),
+      ),
+      tabs,
+    );
+  }
+
+  // The bakkal: under its striped awning, a counter with the shop's odds, your purse and your
+  // streak along the top, the two buttons on the left (another team spot, new stock), and five
+  // character cards whose art fills the card, traits on the art, name and price on a strip in
+  // the colour of their cost.
+  private renderShop(state: HudState): void {
+    const cards = el("div", { class: "sh-cards" });
+    state.shop.forEach((slot, i) => {
+      const c = slot.def;
+      if (!c) {
+        const fresh = this.lastShop[i] ? "just-sold" : "";
+        cards.append(el("div", { class: `sh-card sold card ${fresh}`, "aria-label": t("sold") }, el("span", { class: "sold-stamp" }, t("sold"))));
+        return;
+      }
+      const affordable = state.gold >= c.cost;
+      const planned = state.planned.includes(c.id);
+      // a card that wasn't in this slot a moment ago is dealt in (new stock, a new round)
+      const dealt = this.lastShop[i] !== c.id;
+      const pips = slot.owned ? el("span", { class: "owned-pips", "aria-hidden": "true" }, ...Array.from({ length: 3 }, (_, k) => el("span", { class: k < slot.owned ? "on" : "" }))) : null;
+      const card = el(
+        "button",
+        {
+          class: `sh-card cost-${c.cost} ${affordable ? "" : "poor"} ${slot.owned ? "owned" : ""} ${planned ? "planned" : ""} ${dealt ? "dealt" : ""}`,
+          style: dealt ? `--deal: ${i * 45}ms` : undefined,
+          "aria-label": t("buy", { name: tx(c.name), n: c.cost }),
+        },
+        el("span", { class: "sh-art" }, el("img", { src: `/assets/cards/${c.id}.webp`, alt: "", draggable: "false" })),
+        roleDots(c),
+        pips,
+        planned ? el("span", { class: "sh-planned", "data-tip": t("inPlan") }, plannerIcon("sh-pin")) : null,
+        el("span", { class: "sh-traits" }, ...c.traits.map((tr) => el("span", { class: "sh-trait" }, traitIcon(tr), tx(TRAITS[tr].name)))),
+        el("span", { class: "sh-foot" }, el("span", { class: "sh-name" }, tx(c.name)), el("span", { class: "sh-cost" }, icon("coin", "icon"), String(c.cost))),
+        el(
+          "span",
+          { class: "card-tip", role: "tooltip" },
+          el("strong", {}, `${tx(c.ability.name)}`),
+          el("span", { class: "card-tip-text" }, tx(c.ability.text)),
+          el("span", { class: "card-tip-attack" }, `${tx(c.attackName)} · ${c.range > 1 ? `${c.range} ⬡` : "⚔"}`),
+          el(
+            "span",
+            { class: "card-tip-stats" },
+            el("span", { "data-tip": t("statHealth") }, statIcon("health"), String(c.hp)),
+            el("span", { "data-tip": t("statDamage") }, statIcon("damage"), String(c.damage)),
+            el("span", { "data-tip": t("statSpeed") }, statIcon("speed"), c.attackSpeed.toFixed(2)),
+            el("span", { "data-tip": t("statMana") }, statIcon("mana"), `${c.startMana}/${c.mana}`),
+          ),
+        ),
+      );
+      card.addEventListener("click", () => this.handlers.buy(i));
+      cards.append(card);
+    });
+
+    const grow = el(
+      "button",
+      { class: "sh-button grow", disabled: state.growCost === null || state.gold < state.growCost, "aria-label": state.growCost === null ? undefined : t("growLabel", { n: state.growCost }), "data-tip": state.growCost === null ? undefined : t("growLabel", { n: state.growCost }) },
+      el("span", { class: "sh-button-text" }, el("strong", {}, t("grow")), state.growCost === null ? null : el("span", { class: "sh-price" }, icon("coin", "icon"), String(state.growCost))),
+      growIcon(),
+    );
+    grow.addEventListener("click", () => this.handlers.grow?.());
+    const reroll = el(
+      "button",
+      { class: "sh-button reroll", disabled: state.gold < state.rerollCost, "aria-label": t("newStockLabel", { n: state.rerollCost }), "data-tip": t("newStockLabel", { n: state.rerollCost }) },
+      el("span", { class: "sh-button-text" }, el("strong", {}, t("newStock")), el("span", { class: "sh-price" }, icon("coin", "icon"), String(state.rerollCost))),
+      icon("reroll", "icon sh-big-icon"),
+    );
+    reroll.addEventListener("click", () => this.handlers.reroll());
+
+    const lock = el(
+      "button",
+      { class: `sh-chip lock ${state.locked ? "on" : ""}`, "aria-pressed": String(state.locked), "aria-label": state.locked ? t("setAsideOn") : t("setAsideOff"), "data-tip": state.locked ? t("setAsideOn") : t("setAsideOff") },
+      icon(state.locked ? "lock" : "unlock"),
+      el("span", {}, t("lock")),
+    );
+    lock.addEventListener("click", () => this.handlers.toggleLock());
+    const plan = el("button", { class: "sh-chip plan", "aria-label": t("planner"), "data-tip": t("plannerHint") }, plannerIcon("icon"), el("span", {}, t("plan")));
+    plan.addEventListener("click", () => this.handlers.planner?.());
+
+    const odds = el(
+      "div",
+      { class: "sh-odds", "data-tip": t("odds") },
+      ...state.odds.map((p, i) => el("span", { class: `sh-odd cost-${i + 1} ${p ? "" : "zero"}` }, el("i", {}), `${p}%`)),
+    );
+    const n = Math.abs(state.streak);
+    const bonus = streakBonus(state.streak);
+    const streak = el(
+      "div",
+      {
+        class: `sh-streak ${state.streak > 0 ? "win" : state.streak < 0 ? "loss" : ""}`,
+        "data-tip": n < 1 ? t("noStreak") : t(state.streak > 0 ? "winStreak" : "lossStreak", { n, g: bonus }),
+      },
+      streakIcon(state.streak),
+      el("strong", {}, String(n)),
+    );
+
+    this.lastShop = state.shop.map((slot) => slot.def?.id ?? null);
+    const goldNow = state.gold;
+    this.bottom.classList.toggle("selling", state.selling !== null);
+    this.bottom.replaceChildren(
+      el("span", { class: "shop-sign", "aria-hidden": "true" }, "BAKKAL"),
+      el("div", { class: "awning", "aria-hidden": "true" }),
+      el(
+        "div",
+        { class: "shop sh-shop" },
+        el(
+          "div",
+          { class: "sh-top" },
+          el("div", { class: "sh-team", "data-tip": t("tipTeam") }, el("span", {}, t("team")), el("strong", {}, `${state.team}/${state.teamCap}`)),
+          odds,
+          el("div", { class: `sh-purse ${this.lastGold !== undefined && state.gold !== this.lastGold ? (state.gold > this.lastGold ? "up" : "down") : ""}`, "aria-label": `${state.gold} lira`, "data-tip": t("tipPurse") }, icon("coin", "icon coin"), el("strong", {}, String(state.gold))),
+          streak,
+          el("div", { class: "sh-top-actions" }, lock, plan),
+        ),
+        el("div", { class: "sh-main" }, el("div", { class: "sh-side" }, grow, reroll), cards),
+        state.selling !== null ? el("div", { class: "sell-zone" }, el("span", {}, t("sellHere", { n: state.selling }))) : null,
+      ),
+    );
+    this.lastGold = goldNow;
+  }
+
+  // Updates only the sell sign while a unit is dragged, so the shop isn't redrawn under the pointer.
+  // "+₺n" rising out of the purse, for money that comes in at the shop (a sale).
+  gain(amount: number): void {
+    const purse = this.bottom.querySelector(".sh-purse");
+    if (!purse || amount <= 0) return;
+    const chip = el("span", { class: "purse-gain", "aria-hidden": "true" }, `+₺${amount}`);
+    chip.addEventListener("animationend", () => chip.remove());
+    purse.append(chip);
+  }
+
+  setSelling(value: number | null, over: boolean): void {
+    let zone = this.bottom.querySelector<HTMLElement>(".sell-zone");
+    if (value === null) {
+      zone?.remove();
+      this.bottom.classList.remove("selling", "sell-over");
+      return;
+    }
+    if (!zone) {
+      zone = el("div", { class: "sell-zone" }, el("span", {}));
+      this.bottom.querySelector(".shop")?.append(zone);
+    }
+    zone.firstElementChild!.textContent = t("sellHere", { n: value });
+    this.bottom.classList.add("selling");
+    this.bottom.classList.toggle("sell-over", over);
+  }
+
+  toast(text: string, kind: "info" | "warn" | "good" = "info"): void {
+    const note = el("div", { class: `toast toast-${kind}` }, text);
+    note.addEventListener("animationend", () => note.remove());
+    this.toasts.append(note);
+    while (this.toasts.children.length > 3) this.toasts.firstElementChild!.remove();
+  }
+
+  // A paper card in the middle: the title, then small notes under it (health lost in coral,
+  // income in gold, anything else plain).
+  showBanner(title: string, notes: { text: string; kind?: "hp" | "gold" }[] = [], kind: "win" | "loss" | "info" = "info"): void {
+    const row = notes.length ? el("div", { class: "banner-notes" }, ...notes.map((n) => el("span", { class: `banner-note ${n.kind ?? ""}` }, n.text))) : null;
+    this.banner.replaceChildren(el("div", { class: `banner-card banner-${kind}` }, el("strong", {}, title), row));
+    this.banner.classList.remove("show");
+    void this.banner.offsetWidth; // restart the animation
+    this.banner.classList.add("show");
+  }
+
+  hide(hidden: boolean): void {
+    this.root.classList.toggle("hud-hidden", hidden);
+  }
+}

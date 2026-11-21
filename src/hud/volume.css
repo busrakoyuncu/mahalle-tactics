@@ -1,0 +1,78 @@
+/* The sound control: a round brass button in the bottom-left corner; hovering or focusing it
+   opens a small dark card above with the music and effects sliders. */
+
+.volume {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 11; /* over the HUD and the welcome screen, under the planner */
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.volume[hidden] {
+  display: none;
+}
+.vol-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(#5b4130, #3e2c21);
+  color: #ffe6a3;
+  box-shadow: inset 0 0 0 1.5px rgb(255 220 150 / 0.4), 0 3px 8px rgb(30 24 36 / 0.35);
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.vol-button:hover {
+  transform: translateY(-1px);
+}
+.vol-button:focus-visible {
+  outline: 3px solid #e3c35a;
+  outline-offset: 2px;
+}
+.volume.muted .vol-button {
+  color: rgb(255 230 163 / 0.55);
+}
+.vol-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.vol-card {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(36 30 44 / 0.92);
+  color: #fffaee;
+  box-shadow: inset 0 0 0 1.5px rgb(199 162 74 / 0.6), 0 10px 24px rgb(20 16 26 / 0.35);
+  font: 600 13px/1 "Grandstander", system-ui, sans-serif;
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.volume:hover .vol-card,
+.volume:focus-within .vol-card {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.vol-row {
+  display: grid;
+  grid-template-columns: 64px 120px;
+  align-items: center;
+  gap: 8px;
+}
+.vol-row input {
+  width: 100%;
+  accent-color: #e3b84a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vol-card, .vol-button { transition: none; }
+}

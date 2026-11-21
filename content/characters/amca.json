@@ -1,7 +1,11 @@
 {
   "id": "amca",
-  "name": "Neighbour (amca)",
-  "synergy": [],
+  "name": "Uncle",
+  "synergy": [
+    "neighbours",
+    "kahvehane",
+    "elder"
+  ],
   "image_prompt": {
     "subject": "An elderly Turkish man, a neighbourhood amca, a little stooped. A kind but slightly grumpy face with a big white moustache and bushy white eyebrows.",
     "hair": "Short grey hair under a dark brown flat cap.",
@@ -13,10 +17,12 @@
       "move": "human_000089",
       "sit": "human_000085",
       "salute": "human_000052",
-      "point": "human_000041"
+      "special": "human_000041"
     }
   },
   "gameplay": {
-    "role": "background: walks the streets, sits outside the kahvehane, chats at the büfe"
+    "role": "ranged",
+    "ability": "In My Day…",
+    "description": "Flicks tavla checkers; with full mana, lectures the enemies around his target until they nod off."
   }
 }

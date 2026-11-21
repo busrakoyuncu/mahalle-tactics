@@ -1,0 +1,29 @@
+{
+  "id": "bakkalci",
+  "name": "Grocer",
+  "synergy": [
+    "esnaf",
+    "unbothered"
+  ],
+  "image_prompt": {
+    "subject": "A middle-aged Turkish grocer, sturdy and broad-shouldered, with a neat grey moustache and small glasses perched on his nose. A calm, shrewd expression.",
+    "hair": "Short grey hair, neatly combed.",
+    "outfit": "A beige grocer's dust coat buttoned over a checked shirt, a pencil behind one ear, dark trousers and black shoes."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000090",
+      "move": "human_000029",
+      "attack": "human_000004",
+      "special": "human_000063",
+      "victory": "human_000039",
+      "attack2": "human_000059",
+      "death": "human_000060"
+    }
+  },
+  "gameplay": {
+    "role": "frontline",
+    "ability": "On the Tab",
+    "description": "Puts nearby enemies on his tab: they have to attack him, he gets a shield and the team one lira."
+  }
+}

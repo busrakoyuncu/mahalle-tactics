@@ -46,7 +46,8 @@
       "attack": "human_000064",
       "hit": "human_000026",
       "death": "human_000081",
-      "victory": "human_000030"
+      "victory": "human_000030",
+      "hit2": "human_000003"
     }
   }
 }

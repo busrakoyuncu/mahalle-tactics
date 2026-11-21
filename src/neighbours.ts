@@ -118,7 +118,7 @@ export function neighbours(group: THREE.Group, gltf: GLTF, plans: Plan[]): (dt: 
         person.update(dt);
         next -= dt;
         if (next <= 0 && person.clip === "idle") {
-          person.play(rand() < 0.6 ? "point" : "salute", true);
+          person.play(rand() < 0.6 ? "special" : "salute", true); // the amca's pointing clip
           next = 6 + rand() * 6;
         }
       };

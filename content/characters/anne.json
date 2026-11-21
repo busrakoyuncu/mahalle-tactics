@@ -1,7 +1,10 @@
 {
   "id": "anne",
   "name": "Mom",
-  "synergy": ["household"],
+  "synergy": [
+    "household",
+    "sharpshooter"
+  ],
   "image_prompt": {
     "subject": "A middle-aged Turkish mother, a bit chubby, with a round, soft face. Her look is warm but clearly fed up, as if saying \"I told you so\": one eyebrow raised high, the other lowered, lips pressed into a small flat line.",
     "hair": "Dark brown hair in a messy bun with a few loose strands.",
@@ -19,12 +22,15 @@
   "rig": {
     "animations": {
       "attack": "human_000064",
-      "victory": "human_000063"
+      "victory": "human_000063",
+      "special": "human_000022",
+      "attack2": "human_000021",
+      "death": "human_000060"
     }
   },
   "gameplay": {
-    "ability": "Slipper Throw",
-    "description": "Throws a slipper at the nearest enemy, stunning them for 1 second",
-    "role": "ranged"
+    "role": "ranged",
+    "ability": "Flying Slipper",
+    "description": "Throws clothes pegs; with full mana, her slipper: big damage and a stun."
   }
 }

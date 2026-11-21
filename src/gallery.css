@@ -1,0 +1,256 @@
+/* The neighbours: a big paper panel like the planner. Portraits by cost on the left, the 3D
+   stage and the character's card on the right. */
+
+.gallery-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: start center;
+  padding: max(16px, calc(50vh - 330px)) 16px 16px;
+  background: rgb(30 24 36 / 0.5);
+}
+.gallery-overlay[hidden] {
+  display: none;
+}
+.gallery {
+  width: min(1000px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 16px 20px 20px;
+  border-radius: 18px 24px 16px 22px / 22px 16px 24px 18px;
+  background: linear-gradient(#fffaee, #f4e9cf);
+  color: #2f2a35;
+  font-family: "Grandstander", system-ui, sans-serif;
+  box-shadow: 0 24px 60px rgb(30 24 36 / 0.45), 0 0 0 1.5px rgb(92 79 98 / 0.14);
+  animation: ga-in 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes ga-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+.ga-head {
+  display: flex;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1.5px dashed rgb(92 79 98 / 0.22);
+}
+.ga-head h2 {
+  margin: 0;
+  font: 400 30px/1 var(--font-hand, "Grandstander"), system-ui, sans-serif;
+}
+.ga-close {
+  margin-left: auto;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(92 79 98 / 0.08);
+  color: #5c4f62;
+  font: 600 24px/1 "Grandstander", system-ui, sans-serif;
+  cursor: pointer;
+}
+.ga-close:hover { background: rgb(92 79 98 / 0.16); }
+.ga-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 18px;
+  padding-top: 14px;
+}
+
+/* the list */
+.ga-list {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.ga-group {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+.ga-cost, .ga-price {
+  --tier: var(--tier-1);
+  margin: 6px 0 0;
+  padding: 3px 0;
+  border-radius: 8px;
+  background: var(--tier);
+  color: #fff;
+  font: 700 13px/1 "Grandstander", system-ui, sans-serif;
+  text-align: center;
+}
+.cost-2.ga-cost, .cost-2.ga-price, .ga-tile.cost-2 { --tier: var(--tier-2); }
+.cost-3.ga-cost, .cost-3.ga-price, .ga-tile.cost-3 { --tier: var(--tier-3); }
+.cost-4.ga-cost, .cost-4.ga-price, .ga-tile.cost-4 { --tier: var(--tier-4); }
+.ga-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.ga-tile {
+  --tier: var(--tier-1);
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 5px 4px 5px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tier) 18%, #fffaee);
+  box-shadow: 0 0 0 2px var(--tier);
+  color: #2f2a35;
+  font: 600 12px/1.1 "Grandstander", system-ui, sans-serif;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.ga-tile img {
+  width: 54px;
+  height: 54px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.ga-tile:hover { transform: translateY(-2px); }
+.ga-tile.on {
+  background: color-mix(in srgb, var(--tier) 35%, #fffaee);
+  box-shadow: 0 0 0 2px var(--tier), 0 0 0 5px #a94f55;
+}
+.ga-tile:focus-visible,
+.ga-close:focus-visible {
+  outline: 3px solid #e3c35a;
+  outline-offset: 3px;
+}
+
+/* the stage and the card */
+.ga-show {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+/* the street from the title poster behind them, soft and warm so the character stands out */
+.ga-stage {
+  position: relative;
+  isolation: isolate;
+  height: 380px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #d9c49b;
+  box-shadow: inset 0 0 0 1.5px rgb(92 79 98 / 0.15);
+}
+.ga-stage::before,
+.ga-stage::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  z-index: -1;
+}
+.ga-stage::before {
+  background: url("/assets/keyart/login.webp") 58% 14% / auto 230% no-repeat;
+  filter: blur(3px) saturate(0.85);
+}
+.ga-stage::after {
+  background: radial-gradient(ellipse at 50% 45%, rgb(255 246 225 / 0.35), rgb(239 224 189 / 0.55) 60%, rgb(120 96 80 / 0.45));
+}
+.ga-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.ga-canvas:active { cursor: grabbing; }
+.ga-hint {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(36 30 44 / 0.55);
+  font-size: 12px;
+  color: #fffaee;
+  pointer-events: none;
+}
+
+.ga-card {
+  display: grid;
+  gap: 10px;
+}
+.ga-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ga-title strong {
+  font: 400 28px/1 var(--font-hand, "Grandstander"), system-ui, sans-serif;
+}
+.ga-price {
+  margin: 0;
+  padding: 3px 8px;
+}
+.ga-traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ga-trait {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px 3px 5px;
+  border-radius: 999px;
+  background: rgb(92 79 98 / 0.1);
+  color: #4a3f50;
+  font: 600 12.5px/1.2 "Grandstander", system-ui, sans-serif;
+}
+.ga-trait .icon { width: 16px; height: 16px; }
+.ga-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.ga-stat {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 6px 2px;
+  border-radius: 10px;
+  background: rgb(92 79 98 / 0.07);
+}
+.ga-stat svg { width: 18px; height: 18px; color: #a94f55; }
+.ga-stat strong { font: 700 15px/1.1 "Grandstander", system-ui, sans-serif; }
+.ga-stat span { font-size: 11px; color: #6f6470; }
+.ga-kicker {
+  display: block;
+  font: 700 11px/1 "Grandstander", system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a7d8c;
+}
+.ga-move-text p,
+.ga-special p {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.ga-special {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f6e4a3;
+}
+.ga-special strong {
+  display: block;
+  margin-top: 3px;
+  font: 400 20px/1.1 var(--font-hand, "Grandstander"), system-ui, sans-serif;
+  color: #8f3f45;
+}
+
+@media (max-width: 900px) {
+  .ga-body { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .ga-show { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery { animation: none; }
+  .ga-tile { transition: none; }
+}

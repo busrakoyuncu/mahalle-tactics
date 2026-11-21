@@ -12,6 +12,8 @@ const BEVEL = 0.05; // how far the top edge rounds over
 const CORNER = 0.08; // corner rounding
 
 const SIDE = 0x96707d;
+const ENEMY_SIDE = 0xa05f68; // the rival's half: a warmer, redder clay
+const ENEMY_TOP = 0xf4cdc4; // and a rose wash over its asphalt
 const HOVER = new THREE.Color(0x2a2730);
 const NO_GLOW = new THREE.Color(0x000000);
 
@@ -176,6 +178,7 @@ export class Board {
   constructor(cols: number, rows: number) {
     const geometry = tileGeometry();
     const side = new THREE.MeshStandardMaterial({ color: SIDE, roughness: 1 });
+    const enemySide = new THREE.MeshStandardMaterial({ color: ENEMY_SIDE, roughness: 1 });
     const tops = [1, 2, 3, 4, 5].map((seed) => paintedTop(seed)); // five paintings, so neighbours differ
     const width = Math.sqrt(3) * HEX_SIZE;
     const offset = new THREE.Vector3((width * (cols - 0.5)) / 2, 0, (1.5 * HEX_SIZE * (rows - 1)) / 2);
@@ -188,8 +191,9 @@ export class Board {
         const map = tops[(col * 3 + row * 2) % tops.length].clone();
         map.center.set(0.5, 0.5);
         map.rotation = ((col * 5 + row * 3) % 6) * (Math.PI / 3);
-        const top = new THREE.MeshStandardMaterial({ map, roughness: 1 });
-        const mesh = new THREE.Mesh(geometry, [top, side]);
+        const theirs = row < rows / 2;
+        const top = new THREE.MeshStandardMaterial({ map, roughness: 1, color: theirs ? ENEMY_TOP : 0xffffff });
+        const mesh = new THREE.Mesh(geometry, [top, theirs ? enemySide : side]);
         const x = width * (col + 0.5 * (row & 1)) - offset.x;
         const z = 1.5 * HEX_SIZE * row - offset.z;
         // Laid by hand: each tile a touch higher or lower, turned and tipped a little.

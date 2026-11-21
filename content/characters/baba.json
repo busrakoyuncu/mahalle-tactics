@@ -1,0 +1,29 @@
+{
+  "id": "baba",
+  "name": "Dad",
+  "synergy": [
+    "household",
+    "kahvehane",
+    "unbothered"
+  ],
+  "image_prompt": {
+    "subject": "A Turkish dad in his fifties with a round belly, a thick black moustache and a receding hairline. A tired but stubborn expression.",
+    "hair": "Short black hair, thinning on top.",
+    "outfit": "A grey knitted sweater vest over a white shirt with rolled sleeves, brown trousers and brown house slippers."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000093",
+      "move": "human_000029",
+      "attack": "human_000004",
+      "special": "human_000041",
+      "victory": "human_000030",
+      "attack2": "human_000059"
+    }
+  },
+  "gameplay": {
+    "role": "frontline",
+    "ability": "Remote Control",
+    "description": "Points the TV remote at the enemy in front of him: damage and a 2 second stun."
+  }
+}

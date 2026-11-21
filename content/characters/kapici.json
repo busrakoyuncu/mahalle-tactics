@@ -1,0 +1,29 @@
+{
+  "id": "kapici",
+  "name": "Caretaker",
+  "synergy": [
+    "neighbours",
+    "unbothered"
+  ],
+  "image_prompt": {
+    "subject": "A big, broad Turkish apartment caretaker (kapıcı) in his forties, heavy and strong, with stubble, a thick moustache and a sleepy, unbothered expression.",
+    "hair": "A dark grey knitted beanie pulled down over short hair.",
+    "outfit": "A navy blue work jacket with big pockets over a mustard wool sweater, baggy grey trousers, worn black shoes and a bunch of keys hanging from his belt."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000090",
+      "move": "human_000089",
+      "attack": "human_000059",
+      "special": "human_000035",
+      "victory": "human_000055",
+      "attack2": "human_000004",
+      "death": "human_000014"
+    }
+  },
+  "gameplay": {
+    "role": "frontline",
+    "ability": "Everybody Out!",
+    "description": "Swings his broom all the way round: damage and a short stun to every enemy next to him."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "cayci",
+  "name": "Tea Boy",
+  "synergy": [
+    "esnaf",
+    "kahvehane"
+  ],
+  "image_prompt": {
+    "subject": "A lanky Turkish tea boy of about eighteen with big ears, a thin first moustache and an eager, cheeky smile.",
+    "hair": "Short black hair with a neat side parting, combed down with water.",
+    "outfit": "A coral red waistcoat over a white shirt with rolled-up sleeves, black trousers, black shoes and a small cream towel over one shoulder."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000092",
+      "move": "human_000024",
+      "attack": "human_000064",
+      "special": "human_000021",
+      "victory": "human_000015",
+      "attack2": "human_000022",
+      "death": "human_000014"
+    }
+  },
+  "gameplay": {
+    "role": "ranged support",
+    "ability": "Tea's on Me",
+    "description": "Tosses fresh tea to the two most hurt allies, healing them."
+  }
+}

@@ -1,0 +1,346 @@
+/* The players column on the right, after TFT's: a name tag, a health box and a round
+   portrait ringed by the health left, with team size and last result; your row bigger and in
+   gold. Below it, the fight report. Brass and enamel rather than TFT's slate. */
+
+.players {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  width: 270px;
+}
+.player {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+}
+button.player {
+  cursor: pointer;
+}
+.pl-name {
+  position: relative;
+  z-index: 0;
+  margin-right: -14px;
+  padding: 6px 24px 7px 14px;
+  border-radius: 999px 0 0 999px;
+  background: rgb(40 30 45 / 0.62);
+  color: #fffaee;
+  font: 600 14px/1 var(--font-display);
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+button.player:hover .pl-name,
+button.player:focus-visible .pl-name {
+  background: rgb(40 30 45 / 0.85);
+}
+button.player:focus-visible {
+  outline: none;
+}
+button.player:focus-visible .pl-avatar {
+  box-shadow: 0 0 0 3px var(--mustard);
+}
+.pl-hp {
+  position: relative;
+  z-index: 1;
+  min-width: 38px;
+  margin-right: -6px;
+  padding: 5px 8px 6px;
+  border-radius: 8px;
+  background: linear-gradient(#3e3346, #2b2331);
+  color: #fffaee;
+  font: 700 15px/1 var(--font-display);
+  text-align: center;
+  box-shadow: inset 0 0 0 1.5px #c7a24a;
+}
+.pl-last {
+  position: absolute;
+  left: 6px;
+  bottom: -13px;
+  font: 700 12px/1 var(--font-display);
+}
+.pl-last.win { color: #6fcf8a; }
+.pl-last.loss { color: #e0787a; }
+.pl-avatar {
+  --ring: #e0787a;
+  position: relative;
+  z-index: 2;
+  width: 54px;
+  height: 54px;
+  padding: 4px;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring) calc(var(--hp, 100) * 1%), rgb(30 24 36 / 0.55) 0);
+  box-shadow: 0 0 0 2px #2b2331, 0 3px 8px rgb(30 24 36 / 0.35);
+}
+.pl-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #efe5cc;
+  box-shadow: 0 0 0 2px #2b2331;
+}
+.pl-level {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #2b2331;
+  color: #fffaee;
+  font: 700 11px/1 var(--font-display);
+  box-shadow: 0 0 0 1.5px #c7a24a;
+}
+.pl-next {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #a94f55;
+  color: #fff;
+  font-size: 11px;
+  box-shadow: 0 0 0 1.5px #fffaee;
+}
+
+/* your row: bigger, gold, with the health box pointing at you */
+.player.you .pl-avatar {
+  --ring: #e3b84a;
+  width: 66px;
+  height: 66px;
+}
+.player.you .pl-name {
+  display: none;
+}
+.player.you .pl-hp {
+  min-width: 56px;
+  padding: 8px 12px 9px 16px;
+  font-size: 24px;
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
+  box-shadow: inset 0 0 0 2px #e3b84a;
+}
+.player.you .pl-last {
+  left: 18px;
+}
+.player.out {
+  opacity: 0.55;
+}
+.player.out .pl-avatar img {
+  filter: grayscale(1);
+}
+.player.visiting .pl-avatar {
+  box-shadow: 0 0 0 3px #fffaee, 0 0 14px rgb(255 240 200 / 0.8);
+}
+.player.visiting .pl-name {
+  background: #1f4f8e;
+}
+
+/* the visiting sign */
+.visit-sign {
+  position: absolute;
+  top: 126px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 16px;
+  border-radius: 999px;
+  background: #1f4f8e;
+  color: #fff;
+  font: 600 14px/1 var(--font-display);
+  box-shadow: inset 0 0 0 1.5px #f4efe4, 0 6px 16px rgb(30 24 36 / 0.3);
+}
+.visit-sign[hidden] {
+  display: none;
+}
+.visit-back {
+  padding: 5px 12px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: #fffaee;
+  color: #1f4f8e !important;
+  font: 700 13px/1 var(--font-display) !important;
+  cursor: pointer;
+}
+
+/* the fight report */
+/* it ends above the shop (--shop-top is set by the game when it frames the board); with many
+   rows, the rows scroll inside it and the tabs stay at the bottom */
+.report {
+  position: absolute;
+  top: 318px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--shop-top, 100vh) - 318px - 14px);
+  width: 232px;
+  padding: 10px 10px 8px;
+  border-radius: 14px 16px 12px 15px;
+  background: rgb(36 30 44 / 0.88);
+  color: #fffaee;
+  box-shadow: inset 0 0 0 1.5px rgb(199 162 74 / 0.7), 0 10px 24px rgb(20 16 26 / 0.35);
+}
+.report[hidden] {
+  display: none;
+}
+.rp-title {
+  display: grid;
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgb(255 250 238 / 0.15);
+}
+.rp-title strong {
+  font: 400 20px/1.1 var(--font-hand, var(--font-display));
+}
+.rp-title span {
+  font: 500 12px/1.2 var(--font-display);
+  color: rgb(255 250 238 / 0.7);
+}
+.rp-rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  margin: 0;
+  padding: 0 2px 2px 0;
+  list-style: none;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+}
+.rp-row {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  grid-template-rows: auto 7px;
+  column-gap: 8px;
+  align-items: center;
+}
+.rp-face {
+  position: relative;
+  grid-row: span 2;
+  width: 36px;
+  height: 36px;
+}
+.rp-face img {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1.5px rgb(199 162 74 / 0.8);
+}
+.rp-stars {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: -1px;
+  color: #d9dbe6;
+  -webkit-text-stroke: 2px #2b2331;
+  paint-order: stroke fill;
+}
+.rp-stars.star-1 { color: #d9a843; }
+.rp-stars.star-3 { color: #f6cd52; }
+.rp-num {
+  font: 700 15px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.rp-bar {
+  height: 7px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.45);
+  overflow: hidden;
+}
+.rp-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease-out;
+}
+.rp-bar.dealt span { background: linear-gradient(90deg, #e8894a, #f2b35c); }
+.rp-bar.taken span { background: linear-gradient(90deg, #6f8fb8, #9fbde0); }
+.rp-bar.healed span { background: linear-gradient(90deg, #4f9d6a, #8fd0a0); }
+.rp-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+}
+.rp-tab {
+  display: grid;
+  place-items: center;
+  padding: 5px 0;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(255 250 238 / 0.08);
+  color: rgb(255 250 238 / 0.7) !important;
+  cursor: pointer;
+}
+.rp-tab .icon {
+  width: 18px;
+  height: 18px;
+}
+.rp-tab.on {
+  background: rgb(255 250 238 / 0.2);
+  color: #fffaee !important;
+  box-shadow: inset 0 0 0 1.5px rgb(199 162 74 / 0.8);
+}
+.rp-tab:focus-visible {
+  outline: 3px solid var(--mustard);
+  outline-offset: 2px;
+}
+
+@media (max-height: 760px) {
+  .report { top: 290px; max-height: calc(var(--shop-top, 100vh) - 290px - 12px); }
+  .rp-row { grid-template-columns: 30px 1fr; }
+  .rp-face { width: 30px; height: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-bar span, .pl-name { transition: none; }
+}
+
+/* health rings ease down when health is lost, and the row gives a short shake */
+@property --hp {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 100;
+}
+.pl-avatar {
+  transition: --hp 0.8s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.player.hurt .pl-avatar {
+  animation: pl-hurt 0.45s ease-out;
+}
+.player.hurt .pl-hp {
+  animation: pl-hp-flash 0.8s ease-out;
+}
+@keyframes pl-hurt {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(-4px) rotate(-3deg); }
+  45% { transform: translateX(3px) rotate(2deg); }
+  70% { transform: translateX(-2px); }
+}
+@keyframes pl-hp-flash {
+  0% { color: #ff9a8a; }
+  100% { color: #fffaee; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-avatar { transition: none; }
+  .player.hurt .pl-avatar, .player.hurt .pl-hp { animation: none; }
+}

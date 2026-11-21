@@ -1,0 +1,29 @@
+{
+  "id": "simitci",
+  "name": "Simit Seller",
+  "synergy": [
+    "esnaf",
+    "sharpshooter"
+  ],
+  "image_prompt": {
+    "subject": "A young, thin Turkish street vendor with a cheerful grin and a little stubble.",
+    "hair": "Short dark hair under a grey flat cap.",
+    "outfit": "A white apron over a red-and-white striped shirt with rolled-up sleeves, dark trousers and worn sneakers."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000025",
+      "move": "human_000024",
+      "attack": "human_000064",
+      "special": "human_000022",
+      "victory": "human_000027",
+      "attack2": "human_000021",
+      "death": "human_000011"
+    }
+  },
+  "gameplay": {
+    "role": "ranged",
+    "ability": "Fresh Simit!",
+    "description": "Rolls a big simit along the street, hitting every enemy in its path."
+  }
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HUD preview</title>
+<!--
+  The HUD on its own, over a stand-in for the 3D board, so it can be styled while the game
+  scene is being worked on. Run the Vite dev server, then open
+  http://localhost:5173/tools/viewer/hud.html
+  Query options: ?lang=tr  ?phase=fight  ?time=4  ?gold=1  ?sold=0,2  ?locked  ?notraits
+  ?sell=3 (a unit dragged over the shop)  ?tick (run the clock)
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Caveat+Brush&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: #2f2a35; font: 14px/1.4 system-ui, sans-serif; }
+  /* A fake board: sage ground lit from above, a paler diamond of tiles in the middle and a
+     few soft blobs standing in for units, so contrast against the scene can be judged. */
+  body {
+    background:
+      radial-gradient(ellipse 9% 6% at 42% 52%, rgb(150 112 125 / 0.85), transparent 70%),
+      radial-gradient(ellipse 7% 5% at 55% 45%, rgb(12 133 175 / 0.7), transparent 70%),
+      radial-gradient(ellipse 8% 5% at 60% 60%, rgb(200 110 111 / 0.75), transparent 70%),
+      conic-gradient(from 45deg at 50% 52%, rgb(255 255 255 / 0.07) 0 25%, rgb(92 79 98 / 0.035) 0 50%, rgb(255 255 255 / 0.07) 0 75%, rgb(92 79 98 / 0.035) 0) 50% 52% / 72px 72px,
+      radial-gradient(ellipse 70% 60% at 50% 40%, #c9d6cb, #a4b5a8 60%, #8a9890);
+  }
+  #hud { position: fixed; inset: 0; }
+</style>
+</head>
+<body>
+  <div id="hud"></div>
+  <script type="module" src="./hud-preview.ts"></script>
+</body>
+</html>

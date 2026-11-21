@@ -8,6 +8,7 @@
   },
   "scripts": {
     "asset": "node --env-file-if-exists=.env tools/assets/cli.ts",
+    "sounds": "node --env-file-if-exists=.env tools/sounds/cli.ts",
     "test": "node --test \"tools/**/*.test.ts\"",
     "typecheck": "tsc",
     "review": "python3 -m http.server 4173 --bind 127.0.0.1",

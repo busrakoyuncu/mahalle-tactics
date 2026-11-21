@@ -1,0 +1,29 @@
+{
+  "id": "cocuk",
+  "name": "Kid",
+  "synergy": [
+    "household",
+    "sharpshooter"
+  ],
+  "image_prompt": {
+    "subject": "A Turkish girl of about nine, small and wiry, with a cheeky gap-toothed grin and a sticking plaster on one knee. A child's proportions: short and slim.",
+    "hair": "Dark brown hair in two uneven pigtails tied with coral hair bands.",
+    "outfit": "A faded teal football shirt that is too big for her, mustard shorts, mismatched cream and coral socks and scuffed white sneakers."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000040",
+      "move": "human_000067",
+      "attack": "human_000076",
+      "special": "human_000032",
+      "victory": "human_000030",
+      "attack2": "human_000084",
+      "death": "human_000054"
+    }
+  },
+  "gameplay": {
+    "role": "ranged",
+    "ability": "Window Breaker",
+    "description": "Kicks her football so hard it bounces between three enemies."
+  }
+}

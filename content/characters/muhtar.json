@@ -1,0 +1,29 @@
+{
+  "id": "muhtar",
+  "name": "Headman",
+  "synergy": [
+    "neighbours",
+    "elder"
+  ],
+  "image_prompt": {
+    "subject": "A portly, bald Turkish neighbourhood headman (muhtar) in his sixties with a grey moustache and a self-important, pleased expression.",
+    "hair": "Bald on top with a fringe of grey hair.",
+    "outfit": "A dark navy suit jacket, a white shirt, a red tie, grey trousers and polished black shoes, a small official pin on the lapel."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000090",
+      "move": "human_000088",
+      "attack": "human_000064",
+      "special": "human_000052",
+      "victory": "human_000030",
+      "attack2": "human_000022",
+      "death": "human_000060"
+    }
+  },
+  "gameplay": {
+    "role": "ranged support",
+    "ability": "Announcement",
+    "description": "Makes an announcement: the whole team attacks faster for a while."
+  }
+}

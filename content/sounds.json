@@ -1,0 +1,58 @@
+{
+  "_note": "Every sound in the game (effects are 0.5 to 30 seconds). `npm run sounds -- --list` prints this with prices; `npm run sounds` makes what's missing. sfx and loop use ElevenLabs Sound Effects V3, music uses ElevenLabs Music (both on fal). takes: how many versions to make, played at random so repeats don't sound identical.",
+  "sounds": [
+    { "id": "punch", "kind": "sfx", "seconds": 0.6, "takes": 3, "prompt": "A light cartoon punch landing on a padded winter coat: a short soft thump with a little slap. Comedic, not violent. No voice." },
+    { "id": "kick", "kind": "sfx", "seconds": 0.6, "takes": 2, "prompt": "A cartoon kick landing on someone's backside: a quick springy thump. Comedic, no voice." },
+    { "id": "swing", "kind": "sfx", "seconds": 0.5, "takes": 2, "prompt": "A quick, light whoosh of an arm swinging through the air. Short and soft." },
+    { "id": "throw", "kind": "sfx", "seconds": 0.5, "takes": 2, "prompt": "A small object tossed through the air: a short airy whoosh." },
+    { "id": "hit-small", "kind": "sfx", "seconds": 0.5, "takes": 2, "prompt": "A small light object bouncing off someone's head: a tiny wooden tock. Cartoonish." },
+    { "id": "hit-soft", "kind": "sfx", "seconds": 0.5, "takes": 2, "prompt": "A soft bread ring bopping someone: a muffled, soft thud with a tiny bounce. Cartoonish." },
+    { "id": "ball-bounce", "kind": "sfx", "seconds": 0.7, "takes": 1, "prompt": "A leather football bouncing off someone and then the cobblestones: a hollow boing and thump. Cartoonish." },
+
+    { "id": "slipper", "kind": "sfx", "seconds": 0.8, "takes": 1, "prompt": "A rubber house slipper smacking someone hard: a loud, flat cartoon thwack." },
+    { "id": "simit-roll", "kind": "sfx", "seconds": 1.5, "takes": 1, "prompt": "A big bread ring rolling fast across cobblestones and knocking into people: a rumbling roll that ends in a soft thump." },
+    { "id": "ball-kick", "kind": "sfx", "seconds": 1, "takes": 1, "prompt": "A boy kicking a football very hard on a street: a hard leather kick, then a whoosh." },
+    { "id": "tea", "kind": "sfx", "seconds": 1, "takes": 1, "prompt": "Small Turkish tea glasses clinking on a little metal tray, then a short sip. Warm and friendly." },
+    { "id": "remote", "kind": "sfx", "seconds": 1.2, "takes": 1, "prompt": "An old TV remote button click, followed by a burst of TV static that cuts off." },
+    { "id": "tab", "kind": "sfx", "seconds": 1.2, "takes": 1, "prompt": "A shopkeeper slamming an old ledger book shut, then the bell of an old cash register: ding." },
+    { "id": "rumour", "kind": "sfx", "seconds": 1.2, "takes": 1, "prompt": "A sly, playful whisper, 'psst psst', short, with no clear words." },
+    { "id": "scissors", "kind": "sfx", "seconds": 0.8, "takes": 1, "prompt": "Barber's scissors snipping quickly three times: crisp metallic snips." },
+    { "id": "yarn", "kind": "sfx", "seconds": 1.2, "takes": 1, "prompt": "A ball of wool flung and unrolling with a stretchy, springy cartoon boing." },
+    { "id": "broom", "kind": "sfx", "seconds": 1, "takes": 1, "prompt": "A stiff straw broom sweeping hard across cobblestones in one big swoosh." },
+    { "id": "lecture", "kind": "sfx", "seconds": 1.2, "takes": 1, "prompt": "A walking cane tapping twice on stone, then an annoyed old man's 'tsk tsk'." },
+    { "id": "megaphone", "kind": "sfx", "seconds": 1.5, "takes": 1, "prompt": "A short blare through a cheap megaphone, a loud voice with no clear words, a little feedback squeal at the start." },
+    { "id": "cast", "kind": "sfx", "seconds": 0.8, "takes": 1, "prompt": "A short, bright shimmer swelling up, a gentle cartoon power-up." },
+    { "id": "heal", "kind": "sfx", "seconds": 0.8, "takes": 1, "prompt": "A soft, warm chime: two gentle notes going up, a little sparkle." },
+    { "id": "fall", "kind": "sfx", "seconds": 0.9, "takes": 2, "prompt": "A cartoon character falling flat onto cobblestones: a soft body thud with a small puff of dust. No voice." },
+    { "id": "land", "kind": "sfx", "seconds": 0.5, "takes": 2, "prompt": "A short, soft thump of someone landing on their feet on stone. Light." },
+    { "id": "coin", "kind": "sfx", "seconds": 0.5, "takes": 1, "prompt": "A single gold coin landing on cobblestone with a small ring." },
+
+    { "id": "bell", "kind": "sfx", "seconds": 1.5, "takes": 1, "prompt": "A brass hand bell rung twice, like an old shop or school bell. Bright." },
+    { "id": "win", "kind": "sfx", "seconds": 2.5, "takes": 1, "prompt": "A short happy jingle played on bağlama and darbuka, celebratory, ending on a bright note. Instrumental." },
+    { "id": "lose", "kind": "sfx", "seconds": 2.5, "takes": 1, "prompt": "A short, comic, sad descending jingle on a Turkish clarinet, 'wah wah'. Instrumental." },
+    { "id": "buy", "kind": "sfx", "seconds": 0.8, "takes": 1, "prompt": "An old shop till drawer opening with a ka-ching and a few coins." },
+    { "id": "sell", "kind": "sfx", "seconds": 0.7, "takes": 1, "prompt": "A few coins dropped into a palm: a light, happy jingle." },
+    { "id": "reroll", "kind": "sfx", "seconds": 0.8, "takes": 1, "prompt": "A handful of paper cards shuffled quickly: a short paper flutter." },
+    { "id": "pick", "kind": "sfx", "seconds": 0.5, "takes": 1, "prompt": "A quick, soft cloth whoosh, like picking up a small figure." },
+    { "id": "place", "kind": "sfx", "seconds": 0.5, "takes": 2, "prompt": "A small wooden thump of a little figure set down on a wooden crate." },
+    { "id": "star-up", "kind": "sfx", "seconds": 1.5, "takes": 1, "prompt": "A rising, sparkling chime with a little whoosh: a bright, short, magical level-up." },
+    { "id": "grow", "kind": "sfx", "seconds": 1, "takes": 1, "prompt": "A wooden chair dragged a little across stone and set down." },
+    { "id": "click", "kind": "sfx", "seconds": 0.5, "takes": 1, "prompt": "A soft, short wooden button click." },
+    { "id": "tick", "kind": "sfx", "seconds": 0.5, "takes": 1, "prompt": "A single crisp tick of an old wind-up clock." },
+
+    { "id": "meow", "kind": "sfx", "seconds": 1, "takes": 1, "prompt": "A lazy, sleepy cat meow. Short." },
+    { "id": "bark", "kind": "sfx", "seconds": 1, "takes": 1, "prompt": "A small street dog barking twice, friendly." },
+    { "id": "street-ball", "kind": "sfx", "seconds": 0.8, "takes": 1, "prompt": "A football kicked softly on a street, then bouncing twice on cobblestones." },
+    { "id": "fountain", "kind": "sfx", "seconds": 2, "takes": 1, "prompt": "Water starting to run from an old stone street fountain spout and splashing into a stone basin." },
+    { "id": "cloth", "kind": "sfx", "seconds": 1, "takes": 1, "prompt": "Laundry on a washing line flapping in a gust of wind." },
+    { "id": "simit-cart", "kind": "sfx", "seconds": 1, "takes": 1, "prompt": "A bread ring sliding off a wooden cart and bouncing once on cobblestones." },
+
+    { "id": "street-day", "kind": "loop", "seconds": 20, "takes": 1, "prompt": "A quiet old Istanbul neighbourhood street in the afternoon: distant chatter, birds, a far-off car, children playing far away. No music." },
+    { "id": "street-night", "kind": "loop", "seconds": 20, "takes": 1, "prompt": "A quiet neighbourhood street at night: crickets, a distant dog now and then, very calm. No music." },
+    { "id": "rain", "kind": "loop", "seconds": 15, "takes": 1, "prompt": "Gentle rain falling on a cobbled street, with drips from the roofs." },
+    { "id": "wind", "kind": "loop", "seconds": 15, "takes": 1, "prompt": "A soft, cold winter wind blowing through a narrow street." },
+
+    { "id": "music-plan", "kind": "music", "seconds": 60, "takes": 1, "prompt": "Instrumental, relaxed and playful Turkish neighbourhood tune: a bağlama melody, light darbuka, a little clarinet. Warm and cosy, 95 bpm, steady from start to end so it can loop, no intro, no big ending, no vocals." },
+    { "id": "music-fight", "kind": "music", "seconds": 60, "takes": 1, "prompt": "Instrumental, upbeat, comic Turkish street-scuffle music: fast darbuka, bağlama riffs, clarinet runs. Playful and energetic, 128 bpm, steady from start to end so it can loop, no intro, no big ending, no vocals." }
+  ]
+}

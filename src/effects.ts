@@ -36,14 +36,20 @@ export class Flight implements Effect {
   }
 }
 
+// Where an effect puts its things: the scene, or a fight that keeps track of them.
+export interface Stage {
+  add(thing: THREE.Object3D): unknown;
+  remove(thing: THREE.Object3D): unknown;
+}
+
 export class StunStars implements Effect {
   private readonly group = new THREE.Group();
   private age = 0;
-  private readonly scene: THREE.Scene;
+  private readonly scene: Stage;
   private readonly unit: Unit;
   private readonly seconds: number;
 
-  constructor(scene: THREE.Scene, unit: Unit, seconds: number) {
+  constructor(scene: Stage, unit: Unit, seconds: number) {
     this.scene = scene;
     this.unit = unit;
     this.seconds = seconds;

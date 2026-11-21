@@ -1,0 +1,29 @@
+{
+  "id": "babaanne",
+  "name": "Grandma",
+  "synergy": [
+    "household",
+    "elder",
+    "gossip"
+  ],
+  "image_prompt": {
+    "subject": "A tiny, very old Turkish grandmother, a little hunched, with a kind wrinkled face and round glasses.",
+    "hair": "Grey hair hidden under a floral headscarf (yazma) tied under the chin.",
+    "outfit": "A long knitted lilac cardigan over a long dark skirt, thick wool socks and slippers."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000013",
+      "move": "human_000028",
+      "attack": "human_000064",
+      "special": "human_000020",
+      "victory": "human_000009",
+      "attack2": "human_000021"
+    }
+  },
+  "gameplay": {
+    "role": "ranged support",
+    "ability": "Ball of Yarn",
+    "description": "Throws a ball of yarn that tangles every enemy around the target: damage and 40% slower for 3 seconds."
+  }
+}

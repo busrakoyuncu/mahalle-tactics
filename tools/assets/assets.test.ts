@@ -144,7 +144,7 @@ test("all stages save numbered work files and publish a rigged GLB with named cl
   assert.equal(calls[2].input.image_url, "https://fal.test/upload/image-001.png");
 
   const unit = await readFile(join(root, "public", "assets", "units", "anne.glb"));
-  assert.deepEqual(animationNames(unit), ["idle", "move", "attack", "hit", "death", "victory"]);
+  assert.deepEqual(animationNames(unit), ["idle", "move", "attack", "hit", "death", "victory", "hit2", "special", "attack2"]);
 
   const licenses = JSON.parse(await readFile(join(root, "assets-licenses.json"), "utf8"));
   assert.deepEqual(licenses[0].made_with, ["fal-ai/nano-banana-pro", "tripo3d/h3.1/image-to-3d", "hyper3d/rigging"]);

@@ -1,5 +1,14 @@
 [
   {
+    "file": "public/assets/keyart/login.webp",
+    "source": "generated on fal.ai as art/keyart/login/image-001.png",
+    "made_with": [
+      "fal-ai/nano-banana-pro"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
     "file": "public/assets/props/terlik.glb",
     "source": "generated on fal.ai from art/props/terlik/model-001.glb",
     "made_with": [
@@ -209,7 +218,7 @@
   },
   {
     "file": "public/assets/units/amca.glb",
-    "source": "generated on fal.ai from art/characters/amca/rigged-001.glb",
+    "source": "generated on fal.ai from art/characters/amca/rigged-002.glb",
     "made_with": [
       "fal-ai/nano-banana-pro",
       "tripo3d/h3.1/image-to-3d",
@@ -220,7 +229,117 @@
   },
   {
     "file": "public/assets/units/anne.glb",
-    "source": "generated on fal.ai from art/characters/anne/rigged-001.glb",
+    "source": "generated on fal.ai from art/characters/anne/rigged-003.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d",
+      "hyper3d/rigging"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/units/baba.glb",
+    "source": "generated on fal.ai from art/characters/baba/rigged-002.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d",
+      "hyper3d/rigging"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/units/babaanne.glb",
+    "source": "generated on fal.ai from art/characters/babaanne/rigged-002.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d",
+      "hyper3d/rigging"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/units/bakkalci.glb",
+    "source": "generated on fal.ai from art/characters/bakkalci/rigged-002.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d",
+      "hyper3d/rigging"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/units/berber.glb",
+    "source": "generated on fal.ai from art/characters/berber/rigged-002.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d",
+      "hyper3d/rigging"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/units/cayci.glb",
+    "source": "generated on fal.ai from art/characters/cayci/rigged-002.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d",
+      "hyper3d/rigging"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/units/cocuk.glb",
+    "source": "generated on fal.ai from art/characters/cocuk/rigged-002.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d",
+      "hyper3d/rigging"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/units/kapici.glb",
+    "source": "generated on fal.ai from art/characters/kapici/rigged-002.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d",
+      "hyper3d/rigging"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/units/muhtar.glb",
+    "source": "generated on fal.ai from art/characters/muhtar/rigged-002.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d",
+      "hyper3d/rigging"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/units/simitci.glb",
+    "source": "generated on fal.ai from art/characters/simitci/rigged-002.glb",
+    "made_with": [
+      "fal-ai/nano-banana-pro",
+      "tripo3d/h3.1/image-to-3d",
+      "hyper3d/rigging"
+    ],
+    "license": "fal.ai lists these models for commercial use",
+    "updated": "2026-11-21"
+  },
+  {
+    "file": "public/assets/units/teyze.glb",
+    "source": "generated on fal.ai from art/characters/teyze/rigged-002.glb",
     "made_with": [
       "fal-ai/nano-banana-pro",
       "tripo3d/h3.1/image-to-3d",

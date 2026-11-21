@@ -1,0 +1,30 @@
+{
+  "id": "teyze",
+  "name": "Auntie",
+  "synergy": [
+    "neighbours",
+    "gossip",
+    "sharpshooter"
+  ],
+  "image_prompt": {
+    "subject": "A plump Turkish auntie in her fifties, the nosy neighbour, with narrowed curious eyes and a knowing smirk, as if she has just heard some juicy gossip.",
+    "hair": "Hennaed reddish-brown hair rolled in pink hair curlers, under a thin sheer lilac scarf tied at the back of her head.",
+    "outfit": "A long quilted pastel pink house coat with big buttons over a flowered nightgown, beige knee socks and fluffy mauve slippers."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000013",
+      "move": "human_000086",
+      "attack": "human_000064",
+      "special": "human_000041",
+      "victory": "human_000066",
+      "attack2": "human_000021",
+      "death": "human_000011"
+    }
+  },
+  "gameplay": {
+    "role": "ranged",
+    "ability": "Did You Hear?",
+    "description": "Spreads a rumour about the target: damage to it and the enemies around it, who take more damage for a while."
+  }
+}

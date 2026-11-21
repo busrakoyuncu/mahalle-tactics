@@ -1,0 +1,29 @@
+{
+  "id": "berber",
+  "name": "Barber",
+  "synergy": [
+    "esnaf",
+    "gossip"
+  ],
+  "image_prompt": {
+    "subject": "A slim Turkish barber in his thirties, very well groomed and a little vain, with a perfectly curled black moustache and a confident smile.",
+    "hair": "Glossy black hair slicked back with a sharp side parting.",
+    "outfit": "A short white barber's tunic buttoned at the side, a teal neck scarf, grey trousers and shiny brown shoes, a black comb in the breast pocket."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000091",
+      "move": "human_000088",
+      "attack": "human_000004",
+      "special": "human_000019",
+      "victory": "human_000079",
+      "attack2": "human_000084",
+      "death": "human_000054"
+    }
+  },
+  "gameplay": {
+    "role": "melee assassin",
+    "ability": "Close Shave",
+    "description": "Leaps to the weakest enemy and gives them a very close shave."
+  }
+}
