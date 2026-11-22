@@ -1,4 +1,4 @@
-// Line icons for the eight traits, on the same 24×24 grid as icons.ts. Static markup only.
+// Line icons for the nine traits, on the same 24×24 grid as icons.ts. Static markup only.
 
 import type { TraitId } from "../game/cast.ts";
 
@@ -19,6 +19,8 @@ const PATHS: Record<TraitId, string> = {
   gossip: '<path d="M4 6.5c0-1.4 1.1-2.5 2.5-2.5h11c1.4 0 2.5 1.1 2.5 2.5v7c0 1.4-1.1 2.5-2.5 2.5H11l-4.5 4v-4h0c-1.4 0-2.5-1.1-2.5-2.5Z"/><path d="M8.5 10h.01M12 10h.01M15.5 10h.01" stroke-width="2.6"/>',
   // a walking cane
   elder: '<path d="M9 21V8.5a4 4 0 0 1 8 0v1"/><path d="M6.5 21h5"/>',
+  // a street vendor's handcart with an awning and a wheel
+  seyyar: '<path d="M4 9.5 5.5 5h11L18 9.5Z"/><path d="M5 9.5V16h12V9.5"/><circle cx="8" cy="18.5" r="2"/><circle cx="14.5" cy="18.5" r="2"/><path d="M17 12.5h3.5l1 -2.5"/>',
 };
 
 export function traitIcon(id: TraitId, className = "icon"): SVGSVGElement {

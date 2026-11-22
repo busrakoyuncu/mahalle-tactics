@@ -281,6 +281,23 @@
   background: var(--mustard);
   box-shadow: 0 0 0 3px rgb(227 195 90 / 0.35);
 }
+/* the threat round at the end of each stage: a coral diamond */
+.round-dot.threat {
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.9);
+  box-shadow: inset 0 0 0 1.5px #f2a49b;
+}
+.round-dot.threat.done {
+  background: #c86e6f;
+  box-shadow: none;
+}
+.round-dot.threat.now {
+  background: #e6857c;
+  box-shadow: 0 0 0 3px rgb(230 133 124 / 0.4);
+}
+.sign-phase.threat {
+  color: #ffc9bf;
+}
 .tea {
   position: relative;
   display: grid;

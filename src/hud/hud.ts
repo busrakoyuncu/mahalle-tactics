@@ -10,11 +10,13 @@ import "./game.css";
 import "./shop.css";
 import "./players.css";
 import "./traits.css";
+import "./chest.css";
 import { CAST, traitAmount, traitLevel } from "../game/cast.ts";
 import { lang, t, tx } from "../game/i18n.ts";
 import { type HudState, type PlayerRow, type ReportRow, TRAITS, type TraitDef, type TraitId } from "./data.ts";
 import { icon, nazar, setTeaLevel, teaGlass } from "./icons.ts";
 import { roleDots } from "./roles.ts";
+import { itemIcon, itemTip } from "./item-icons.ts";
 import { traitIcon } from "./trait-icons.ts";
 import { statIcon } from "../game/infobox.ts";
 
@@ -39,6 +41,7 @@ export interface HudHandlers {
   planner?(): void;
   visit?(name: string): void; // look at a rival's board
   back?(): void;
+  dragItem?(index: number, event: PointerEvent): void; // an item picked up from the chest
 }
 
 function tier(def: TraitDef, count: number): "none" | "bronze" | "gold" {
@@ -109,6 +112,7 @@ export class Hud {
   private readonly toasts = el("div", { class: "toasts", role: "status", "aria-live": "polite" });
   private readonly report = el("aside", { class: "report", hidden: true });
   private readonly visitSign = el("div", { class: "visit-sign", hidden: true });
+  private readonly chest = el("div", { class: "chest" });
   private reportTab: "dealt" | "taken" | "healed" = "dealt";
   private lastReport: ReportRow[] | null = null;
   private readonly banner = el("div", { class: "banner", "aria-live": "assertive" });
@@ -120,7 +124,7 @@ export class Hud {
   constructor(root: HTMLElement, handlers: HudHandlers) {
     this.handlers = handlers;
     this.root = root;
-    root.append(this.top, this.traits, this.players, this.report, this.visitSign, this.bottom, this.toasts, this.banner);
+    root.append(this.top, this.traits, this.players, this.report, this.visitSign, this.chest, this.bottom, this.toasts, this.banner);
   }
 
   // The shop's area on screen: a unit dropped here is sold.
@@ -142,6 +146,7 @@ export class Hud {
       this.renderTraits(state);
       this.renderPlayers(state);
       this.renderShop(state);
+      this.renderChest(state);
     }
     this.renderReport(state.report ?? null);
     this.renderVisit(state.visiting);
@@ -178,8 +183,9 @@ export class Hud {
     const seconds = Math.max(0, Math.ceil(state.timeLeft));
     p.kicker.textContent = t("round");
     p.main.textContent = `${state.stage}-${state.round}`;
-    p.phase.textContent = fight ? t("fight") : state.phase === "Result" ? t("result") : t("planning");
-    p.phase.className = `sign-phase ${fight ? "fight" : ""}`;
+    p.phase.textContent = state.threat && state.phase !== "Result" ? `${state.threat}${fight ? "" : "!"}` : fight ? t("fight") : state.phase === "Result" ? t("result") : t("planning");
+    p.phase.className = `sign-phase ${fight ? "fight" : ""} ${state.threat ? "threat" : ""}`;
+    p.phase.dataset.tip = state.threat ? t("threatRound") : "";
     p.ready.textContent = t("ready");
     p.ready.setAttribute("aria-label", t("readyLabel"));
     p.ready.dataset.tip = t("readyLabel");
@@ -191,7 +197,9 @@ export class Hud {
       p.track.replaceChildren();
       for (let r = 1; r <= 5; r++) {
         const status = r < state.round ? "done" : r === state.round ? "now" : "later";
-        p.track.append(el("li", { class: `round-dot ${status}`, "data-tip": `${t("round")} ${state.stage}-${r}` }));
+        // the last round of every stage is a threat to the mahalle (a diamond)
+        const threat = r === 5;
+        p.track.append(el("li", { class: `round-dot ${status} ${threat ? "threat" : ""}`, "data-tip": `${t("round")} ${state.stage}-${r}${threat ? ` · ${t("threatRound")}` : ""}` }));
       }
     }
     p.tea.setAttribute("aria-label", t("secondsLeft", { n: seconds }));
@@ -521,6 +529,18 @@ export class Hud {
     this.banner.classList.remove("show");
     void this.banner.offsetWidth; // restart the animation
     this.banner.classList.add("show");
+  }
+
+  // The chest: items not given to anyone yet. Drag one onto a character to give it to them.
+  private renderChest(state: HudState): void {
+    const items = state.chest ?? [];
+    const slots: HTMLElement[] = items.map((id, i) => {
+      const slot = el("button", { class: "chest-slot", "data-tip-rich": `item:${id}`, "aria-label": itemTip(id).split("\n")[0] }, itemIcon(id));
+      slot.addEventListener("pointerdown", (event) => this.handlers.dragItem?.(i, event));
+      return slot;
+    });
+    if (!slots.length) slots.push(el("span", { class: "chest-slot empty", "data-tip": t("chestTip") })); // where items will land
+    this.chest.replaceChildren(el("div", { class: "chest-title", "data-tip": t("chestTip") }, t("chest")), el("div", { class: "chest-slots" }, ...slots));
   }
 
   hide(hidden: boolean): void {

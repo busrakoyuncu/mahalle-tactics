@@ -179,6 +179,42 @@ export class Unit {
     if (how.level) this.levelled.push({ prop, turn: rootTurn.clone().invert().multiply(boneTurn).multiply(prop.quaternion) });
   }
 
+  // Something carried on a shoulder (the Gas Man's cylinder on his leather pad): set on the top
+  // of the shoulder, found from the skin around the upper arm's joint, and fixed to the
+  // collarbone so it rides with the shoulder through every clip. The prop's origin is where it
+  // touches the shoulder; its own axes are the character's (x to their left, y up, z forward).
+  carryOnShoulder(prop: THREE.Object3D, side: "Left" | "Right", label: string): void {
+    const collar = this.bone(`${side}Shoulder`);
+    const arm = this.bone(`${side}Arm`);
+    if (!collar || !arm) return;
+    prop.userData.label = label;
+    this.own(prop);
+    this.settle();
+    this.root.updateMatrixWorld(true);
+    const joint = arm.getWorldPosition(new THREE.Vector3());
+    // the highest skin over the joint, so it sits on the shoulder rather than in it
+    let top = joint.y;
+    const v = new THREE.Vector3();
+    this.model.traverse((o) => {
+      const mesh = o as THREE.SkinnedMesh;
+      if (!mesh.isSkinnedMesh) return;
+      const count = mesh.geometry.getAttribute("position").count;
+      for (let i = 0; i < count; i++) {
+        mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
+        if (Math.hypot(v.x - joint.x, v.z - joint.z) < 0.05 && v.y > top) top = v.y;
+      }
+    });
+    const point = new THREE.Vector3(joint.x, top, joint.z);
+    const rootTurn = this.root.getWorldQuaternion(new THREE.Quaternion());
+    const boneTurn = collar.getWorldQuaternion(new THREE.Quaternion());
+    const scale = collar.getWorldScale(new THREE.Vector3());
+    prop.quaternion.premultiply(rootTurn).premultiply(boneTurn.clone().invert());
+    prop.position.copy(collar.worldToLocal(point));
+    prop.scale.divide(scale);
+    prop.userData.held = `${side}Shoulder`;
+    collar.add(prop);
+  }
+
   // Something set down beside them rather than held (the Kid's football at her right foot):
   // it moves and turns with the character. `at` is in their own frame (x to their left, y up,
   // z forward), in board units at ★1.

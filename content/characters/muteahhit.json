@@ -1,0 +1,26 @@
+{
+  "id": "muteahhit",
+  "name": "Developer",
+  "synergy": [
+    "threat"
+  ],
+  "image_prompt": {
+    "subject": "A smug, heavy-set Turkish property developer of about fifty-five with a satisfied grin, a thick grey moustache and small sly eyes, the villain who wants to tear the old street down.",
+    "hair": "Short grey hair under a bright mustard yellow hard hat.",
+    "outfit": "A plum grey suit with wide lapels over a coral red shirt with no tie, a gold watch, polished black shoes and a rolled-up building plan tucked in the jacket pocket. No logos or writing."
+  },
+  "props": [
+    {
+      "id": "kepce",
+      "use": "held",
+      "image_prompt": {
+        "subject": "One small yellow bulldozer, chunky and toy-like but sturdy: dark rubber tracks, a boxy mustard yellow body, a small cab with windows and a coral red roof, a short exhaust pipe, and a wide scoop raised a little at the front. No logos or writing."
+      }
+    }
+  ],
+  "gameplay": {
+    "role": "threat",
+    "ability": "Demolition Order",
+    "description": "The boss of the late stages, with his bulldozer."
+  }
+}

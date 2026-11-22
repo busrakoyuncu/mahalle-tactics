@@ -137,6 +137,31 @@
 .ib-stars.star-2 { color: #d9dbe6; -webkit-text-stroke-color: #6c7084; }
 .ib-stars.star-3 { color: #f6cd52; }
 
+/* the items it holds: three places, empty ones dashed */
+.ib-items {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ib-items .ib-kicker {
+  margin-right: 4px;
+}
+.ib-item {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+.ib-item .item-icon {
+  width: 34px;
+  height: 34px;
+}
+.ib-item.empty {
+  box-shadow: inset 0 0 0 1.5px rgb(92 79 98 / 0.22);
+  background: rgb(92 79 98 / 0.05);
+}
+
 /* traits */
 .ib-traits {
   display: flex;

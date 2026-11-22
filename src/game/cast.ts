@@ -1,6 +1,8 @@
-// The cast: twelve neighbours, eight traits. Every character has two or three traits, so a
+// The cast: twenty neighbours, nine traits. Every character has two or three traits, so a
 // team can be built several ways: a Household of Mom, Kid, Dad and Grandma; the Shopkeepers
 // who also pay the rent; the Elders who start every fight with half their mana; and so on.
+// Three traits go up to six: the Street Vendors (Seyyar), the Gossips and the Neighbours, each
+// with seven members, so a team can be built around one of them.
 //
 // Who they are decides how they fight. Mom throws clothes pegs and, when her mana is full,
 // her slipper. The Grocer puts enemies on his tab so they have to hit him. The Uncle
@@ -8,7 +10,7 @@
 
 import type { Text } from "./i18n.ts";
 
-export type TraitId = "household" | "esnaf" | "neighbours" | "kahvehane" | "sharpshooter" | "unbothered" | "gossip" | "elder";
+export type TraitId = "household" | "esnaf" | "neighbours" | "kahvehane" | "sharpshooter" | "unbothered" | "gossip" | "elder" | "seyyar";
 
 export interface TraitDef {
   id: TraitId;
@@ -58,11 +60,11 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   neighbours: {
     id: "neighbours",
     name: { en: "Neighbours", tr: "Komşular" },
-    breakpoints: [2, 4],
-    values: [0.12, 0.3],
+    breakpoints: [2, 4, 6],
+    values: [0.12, 0.3, 0.5],
     bonus: {
-      en: "Everyone looks out for everyone: your whole team gets {12% / 30%} more health.",
-      tr: "Komşu komşunun külüne muhtaç: bütün takımın canı {%12 / %30} artar.",
+      en: "Everyone looks out for everyone: your whole team gets {12% / 30% / 50%} more health.",
+      tr: "Komşu komşunun külüne muhtaç: bütün takımın canı {%12 / %30 / %50} artar.",
     },
     unit: "%",
     effect: { en: "Your whole team gets {v} more health", tr: "Bütün takımın canı {v} artar" },
@@ -71,11 +73,11 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   kahvehane: {
     id: "kahvehane",
     name: { en: "Kahvehane", tr: "Kahvehane" },
-    breakpoints: [2, 3],
-    values: [0.07, 0.1],
+    breakpoints: [2, 4],
+    values: [0.07, 0.12],
     bonus: {
-      en: "Tea break: every 3 seconds, Kahvehane regulars sip their tea and heal {7% / 10%} of their health.",
-      tr: "Çay molası: Kahvehane müdavimleri her 3 saniyede bir çaylarından yudumlar ve canlarının {%7 / %10} kadarını geri kazanır.",
+      en: "Tea break: every 3 seconds, Kahvehane regulars sip their tea and heal {7% / 12%} of their health.",
+      tr: "Çay molası: Kahvehane müdavimleri her 3 saniyede bir çaylarından yudumlar ve canlarının {%7 / %12} kadarını geri kazanır.",
     },
     unit: "%",
     effect: { en: "Every 3 seconds, regulars heal {v} of their health", tr: "Müdavimler her 3 saniyede canlarının {v} kadarını geri kazanır" },
@@ -110,11 +112,11 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   gossip: {
     id: "gossip",
     name: { en: "Gossips", tr: "Dedikoducular" },
-    breakpoints: [2, 3],
-    values: [0.12, 0.25],
+    breakpoints: [2, 4, 6],
+    values: [0.12, 0.25, 0.4],
     bonus: {
-      en: "Word gets around: whoever a Gossip hits takes {12% / 25%} more damage from everyone for 3 seconds.",
-      tr: "Laf çabuk yayılır: Dedikoducunun vurduğu kişi 3 saniye boyunca herkesten {%12 / %25} daha fazla hasar alır.",
+      en: "Word gets around: whoever a Gossip hits takes {12% / 25% / 40%} more damage from everyone for 3 seconds.",
+      tr: "Laf çabuk yayılır: Dedikoducunun vurduğu kişi 3 saniye boyunca herkesten {%12 / %25 / %40} daha fazla hasar alır.",
     },
     unit: "%",
     effect: { en: "Whoever a Gossip hits takes {v} more damage for 3 seconds", tr: "Dedikoducunun vurduğu kişi 3 saniye boyunca {v} daha fazla hasar alır" },
@@ -123,20 +125,53 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   elder: {
     id: "elder",
     name: { en: "Elders", tr: "Büyükler" },
-    breakpoints: [2, 3],
-    values: [25, 40],
+    breakpoints: [2, 4],
+    values: [25, 50],
     bonus: {
-      en: "Respect your elders: Elders start every fight with {25 / 40} mana.",
-      tr: "Büyüklere saygı: Büyükler her kavgaya {25 / 40} mana ile başlar.",
+      en: "Respect your elders: Elders start every fight with {25 / 50} mana.",
+      tr: "Büyüklere saygı: Büyükler her kavgaya {25 / 50} mana ile başlar.",
     },
     unit: "",
     effect: { en: "Elders start every fight with {v} mana", tr: "Büyükler her kavgaya {v} mana ile başlar" },
     flavor: { en: "Respect your elders.", tr: "Büyüklere saygı." },
   },
+  seyyar: {
+    id: "seyyar",
+    name: { en: "Street Vendors", tr: "Seyyar" },
+    breakpoints: [2, 4, 6],
+    values: [15, 22, 35],
+    bonus: {
+      en: "Shouting over each other: when a Street Vendor uses its special, the other Street Vendors gain {15 / 22 / 35} mana.",
+      tr: "Birbirinden yüksek bağırırlar: bir Seyyar özelini kullanınca diğer Seyyarlar {15 / 22 / 35} mana kazanır.",
+    },
+    unit: "",
+    effect: { en: "When one uses its special, the others gain {v} mana", tr: "Biri özelini kullanınca diğerleri {v} mana kazanır" },
+    flavor: { en: "Simiiit! Tüüüpçüüü! Boozaaa!", tr: "Simiiit! Tüüüpçüüü! Boozaaa!" },
+  },
 };
 
-export type Projectile = "peg" | "simit" | "ball" | "sugar" | "seed" | "candy" | "checker" | "stamp";
-export type AbilityKind = "slipper" | "simit" | "ball" | "tea" | "remote" | "tab" | "rumour" | "shave" | "yarn" | "sweep" | "lecture" | "announce";
+export type Projectile = "peg" | "simit" | "ball" | "sugar" | "seed" | "candy" | "checker" | "stamp" | "mussel" | "chestnut" | "nut" | "leblebi";
+export type AbilityKind =
+  | "slipper"
+  | "simit"
+  | "ball"
+  | "tea"
+  | "remote"
+  | "tab"
+  | "rumour"
+  | "shave"
+  | "yarn"
+  | "sweep"
+  | "lecture"
+  | "announce"
+  | "lemon"
+  | "water"
+  | "coals"
+  | "tomato"
+  | "slam"
+  | "loudspeaker"
+  | "boza"
+  | "twirl";
 
 // What a character is for, shown on every card next to melee or ranged. Set from the balance
 // sims (tools/balance/sim.ts roles): tanks take by far the most damage for their team; for
@@ -185,7 +220,7 @@ export const CAST: UnitDef[] = [
     ability: { kind: "slipper", value: 190, name: { en: "Flying Slipper", tr: "Uçan Terlik" }, text: { en: "Her slipper: 190 damage and a 1.5 second stun.", tr: "Terliği: 190 hasar ve 1,5 saniye sersemletme." } },
   },
   {
-    id: "simitci", name: { en: "Simit Seller", tr: "Simitçi" }, cost: 1, traits: ["esnaf", "sharpshooter"], role: "attack",
+    id: "simitci", name: { en: "Simit Seller", tr: "Simitçi" }, cost: 1, traits: ["esnaf", "sharpshooter", "seyyar"], role: "attack",
     hp: 530, damage: 44, attackSpeed: 0.75, range: 3, mana: 70, startMana: 10, height: 1.14, projectile: "simit",
     attackName: { en: "Tosses small simits", tr: "Küçük simit atar" },
     ability: { kind: "simit", value: 190, name: { en: "Fresh Simit!", tr: "Taze Simit!" }, text: { en: "Rolls a giant simit down the street: 190 damage to every enemy in its path.", tr: "Dev bir simidi sokaktan yuvarlar: yolundaki her düşmana 190 hasar." } },
@@ -252,6 +287,56 @@ export const CAST: UnitDef[] = [
     attackName: { en: "Throws his official stamp", tr: "Mührünü fırlatır" },
     ability: { kind: "announce", value: 0.45, name: { en: "Announcement", tr: "Anons" }, text: { en: "\"Attention, neighbours!\" The whole team attacks 45% faster for 5 seconds.", tr: "\"Sayın komşularımız!\" Bütün takım 5 saniye boyunca %45 daha hızlı saldırır." } },
   },
+  // ---- the street vendors and the delivery men -----------------------------------------
+  {
+    id: "midyeci", name: { en: "Mussel Seller", tr: "Midyeci" }, cost: 1, traits: ["seyyar", "sharpshooter"], role: "skill",
+    hp: 500, damage: 42, attackSpeed: 0.78, range: 3, mana: 60, startMana: 0, height: 1.12, projectile: "mussel",
+    attackName: { en: "Flicks stuffed mussels", tr: "Midye dolması fırlatır" },
+    ability: { kind: "lemon", value: 150, name: { en: "With Lemon!", tr: "Limonlu!" }, text: { en: "A lemon that bursts over the target and everyone next to it: 150 damage, 30% slower for 2.5 seconds.", tr: "Hedefin ve yanındakilerin üstünde patlayan bir limon: 150 hasar, 2,5 saniye %30 yavaşlık." } },
+  },
+  {
+    id: "sucu", name: { en: "Water Man", tr: "Sucu" }, cost: 1, traits: ["gossip", "neighbours"], role: "tank",
+    hp: 640, damage: 40, attackSpeed: 0.65, range: 1, mana: 80, startMana: 20, toughness: 0.08, height: 1.14,
+    attackName: { en: "Shoves with his shoulder", tr: "Omzuyla iter" },
+    ability: { kind: "water", value: 120, name: { en: "Water's Here!", tr: "Su Geldi!" }, text: { en: "Splashes water over the allies within 2 hexes: each heals 120 and gains 15 mana. Allies next to him always gain mana a little faster.", tr: "2 kare içindeki arkadaşlarına su serper: her biri 120 can ve 15 mana kazanır. Yanındaki arkadaşları hep biraz daha hızlı mana toplar." } },
+  },
+  {
+    id: "misirci", name: { en: "Corn Seller", tr: "Mısırcı" }, cost: 2, traits: ["seyyar", "kahvehane"], role: "skill",
+    hp: 700, damage: 48, attackSpeed: 0.7, range: 3, mana: 60, startMana: 10, height: 1.1, projectile: "chestnut",
+    attackName: { en: "Throws roast chestnuts", tr: "Kestane fırlatır" },
+    ability: { kind: "coals", value: 100, name: { en: "Piping Hot!", tr: "Sıcak Sıcak!" }, text: { en: "Hot coals over the target and the tiles around it: enemies on them burn for 100 damage a second for 3 seconds.", tr: "Hedefin ve çevresindeki karelerin üstüne kor saçar: üstündeki düşmanlar 3 saniye boyunca saniyede 100 hasar alır." } },
+  },
+  {
+    id: "pazarci", name: { en: "Market Woman", tr: "Pazarcı" }, cost: 2, traits: ["esnaf", "gossip"], role: "skill",
+    hp: 860, damage: 60, attackSpeed: 0.7, range: 1, mana: 70, startMana: 10, toughness: 0.05, height: 1.12,
+    attackName: { en: "Swats with her strong arms", tr: "Güçlü kollarıyla vurur" },
+    ability: { kind: "tomato", value: 190, name: { en: "Fresh Ones!", tr: "Taze Bunlar!" }, text: { en: "A crate of tomatoes bursts over the target and everyone next to it: 190 damage, and they hit 25% weaker for 3 seconds.", tr: "Bir kasa domates hedefin ve yanındakilerin üstünde patlar: 190 hasar, 3 saniye boyunca %25 daha zayıf vururlar." } },
+  },
+  {
+    id: "tupcu", name: { en: "Gas Man", tr: "Tüpçü" }, cost: 3, traits: ["seyyar", "neighbours"], role: "tank",
+    hp: 1000, damage: 58, attackSpeed: 0.6, range: 1, mana: 90, startMana: 30, toughness: 0.12, height: 1.24,
+    attackBone: "RightFoot", specialBone: "RightFoot",
+    attackName: { en: "Kicks like a mule", tr: "Katır gibi tekmeler" },
+    ability: { kind: "slam", value: 160, name: { en: "Gaaas!", tr: "Tüüüpçüüü!" }, text: { en: "Slams his gas cylinder down: 160 damage and a 1.5 second stun to every enemy next to him.", tr: "Tüpünü yere çarpar: yanındaki her düşmana 160 hasar ve 1,5 saniye sersemletme." } },
+  },
+  {
+    id: "hurdaci", name: { en: "Junk Man", tr: "Hurdacı" }, cost: 3, traits: ["seyyar", "gossip"], role: "skill",
+    hp: 840, damage: 58, attackSpeed: 0.65, range: 2, mana: 70, startMana: 20, height: 1.12, projectile: "nut",
+    attackName: { en: "Throws old nuts and bolts", tr: "Eski vida somun atar" },
+    ability: { kind: "loudspeaker", value: 230, name: { en: "Junk Buyer!", tr: "Hurdacııı!" }, text: { en: "Shouts through his loudspeaker: 230 damage to every enemy in a cone 3 hexes long, who also lose 30 mana.", tr: "Hoparlöründen bağırır: 3 kare uzunluğundaki bir koninin içindeki her düşmana 230 hasar; 30 manaları da gider." } },
+  },
+  {
+    id: "bozaci", name: { en: "Boza Seller", tr: "Bozacı" }, cost: 4, traits: ["seyyar", "elder", "neighbours"], role: "skill",
+    hp: 1050, damage: 66, attackSpeed: 0.7, range: 3, mana: 90, startMana: 30, height: 1.16, projectile: "leblebi",
+    attackName: { en: "Flicks roasted chickpeas", tr: "Leblebi fırlatır" },
+    ability: { kind: "boza", value: 300, name: { en: "Boozaa!", tr: "Boozaaa!" }, text: { en: "His night call: a warm lantern light heals the allies within 2 hexes for 300 over 4 seconds; half as much again on a night round.", tr: "Gece seslenişi: fenerinin ılık ışığı 2 kare içindeki arkadaşlarını 4 saniyede 300 iyileştirir; gece turlarında bunun bir buçuk katı." } },
+  },
+  {
+    id: "dondurmaci", name: { en: "Ice Cream Man", tr: "Dondurmacı" }, cost: 4, traits: ["seyyar", "gossip"], role: "attack",
+    hp: 1080, damage: 72, attackSpeed: 0.78, range: 1, mana: 70, startMana: 10, toughness: 0.08, height: 1.16,
+    attackName: { en: "Jabs with his ice cream paddle", tr: "Dondurma küreğiyle dürter" },
+    ability: { kind: "twirl", value: 190, name: { en: "Maraş Trick", tr: "Maraş Numarası" }, text: { en: "Twirls his ice cream paddle: 190 damage to every enemy next to him, 40% slower for 2.5 seconds, and he steals 25 mana from each. The first attack on him each fight misses.", tr: "Dondurma küreğini çevirir: yanındaki her düşmana 190 hasar, 2,5 saniye %40 yavaşlık, her birinden 25 mana çalar. Her kavgada ona yapılan ilk saldırı boşa gider." } },
+  },
 ];
 
 export const UNIT = Object.fromEntries(CAST.map((u) => [u.id, u])) as Record<string, UnitDef>;
@@ -278,10 +363,11 @@ export const SHOP_ODDS: Record<number, number[]> = {
   9: [10, 25, 40, 25],
 };
 
-// Distinct characters per trait: copies of one character count once.
+// Distinct characters per trait: copies of one character count once. Anyone not in the cast (a
+// threat to the mahalle) counts for nothing.
 export function traitCounts(ids: Iterable<string>): Partial<Record<TraitId, number>> {
   const counts: Partial<Record<TraitId, number>> = {};
-  for (const id of new Set(ids)) for (const trait of UNIT[id].traits) counts[trait] = (counts[trait] ?? 0) + 1;
+  for (const id of new Set(ids)) for (const trait of UNIT[id]?.traits ?? []) counts[trait] = (counts[trait] ?? 0) + 1;
   return counts;
 }
 

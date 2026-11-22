@@ -1,0 +1,76 @@
+/* The chest: items waiting to be given out, in one row just above the shop's left end, under
+   the traits list and clear of the bench. Drag an item onto a character. */
+.chest {
+  position: absolute;
+  left: 12px;
+  bottom: calc(100% - var(--shop-top, 100%) + 8px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+.chest-title {
+  justify-self: start;
+  padding: 2px 9px 3px;
+  border-radius: 999px;
+  background: rgb(30 24 36 / 0.72);
+  color: #f1e6c8;
+  font: 700 12px/1.2 "Grandstander", system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  cursor: help;
+}
+.chest-slots {
+  display: flex;
+  flex-wrap: wrap; /* a sold character's items can take it past ten: a second row */
+  max-width: calc(10 * 34px + 9 * 4px);
+  gap: 4px;
+}
+.chest-slot {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 0.1s;
+}
+.chest-slot .item-icon {
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgb(30 24 36 / 0.4));
+}
+.chest-slot:hover {
+  transform: translateY(-2px);
+}
+.chest-slot.empty {
+  background: rgb(30 24 36 / 0.32);
+  box-shadow: inset 0 0 0 1.5px rgb(255 250 238 / 0.18);
+  cursor: default;
+}
+.chest-slot.empty:hover {
+  transform: none;
+}
+
+/* the item on its way to a character */
+.item-ghost {
+  position: fixed;
+  z-index: 50;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgb(30 24 36 / 0.45));
+  transition: transform 0.1s;
+}
+.item-ghost.over {
+  transform: scale(1.2);
+}
+.item-ghost .item-icon {
+  width: 100%;
+  height: 100%;
+}

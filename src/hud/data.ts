@@ -2,6 +2,7 @@
 // initialState() is a sample for the standalone HUD preview page.
 
 import { CAST, TRAITS, type TraitDef, type TraitId, type UnitDef, UNIT } from "../game/cast.ts";
+import type { ItemId } from "../game/items.ts";
 
 export { CAST, TRAITS };
 export type { TraitDef, TraitId, UnitDef };
@@ -64,6 +65,8 @@ export interface HudState {
   table?: PlayerRow[]; // the players column; built from you and rivals when missing
   report?: ReportRow[] | null; // this fight's numbers, while it's on and just after
   visiting?: string; // the rival whose board is on show, if not your next opponent
+  chest?: ItemId[]; // items not given to anyone yet
+  threat?: string; // this round is a threat to the mahalle: what it is called
 }
 
 export function initialState(): HudState {

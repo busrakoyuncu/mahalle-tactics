@@ -1,0 +1,30 @@
+{
+  "id": "dondurmaci",
+  "name": "Ice Cream Man",
+  "synergy": [
+    "seyyar",
+    "gossip"
+  ],
+  "image_prompt": {
+    "subject": "A lively Turkish ice cream seller of about thirty with a mischievous grin, a neat moustache and one raised eyebrow, as if about to play a trick.",
+    "hair": "Short black hair under a small round coral red fez with a black tassel.",
+    "outfit": "A traditional coral red waistcoat with pale mustard embroidery over a white shirt with full sleeves, a wide cream sash at the waist, black trousers and black shoes."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000091",
+      "move": "human_000088",
+      "attack": "human_000004",
+      "special": "human_000019",
+      "victory": "human_000079",
+      "attack2": "human_000084",
+      "death": "human_000054"
+    }
+  },
+  "gameplay": {
+    "cost": 4,
+    "role": "melee carry",
+    "ability": "Maraş Numarası",
+    "description": "Twirls his ice cream stick: hits and slows everyone around him and steals their mana (frost swirl, snowflakes)."
+  }
+}

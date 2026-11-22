@@ -213,6 +213,28 @@
 }
 .w-extra strong { font-size: 16px; line-height: 1.15; }
 .w-extra span { font-size: 12px; color: #6f6470; }
+/* the items guide: across both columns, with the six basic items on it */
+.w-extra.w-items {
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  justify-items: stretch;
+  gap: 10px;
+}
+.w-items-text {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+}
+.w-extra .w-items-text span { font-size: 12px; color: #6f6470; }
+.w-items-row {
+  display: flex;
+  gap: 3px;
+}
+.w-items-row .item-icon {
+  width: 24px;
+  height: 24px;
+}
 .w-extra:hover {
   transform: translateY(-2px) rotate(-0.4deg);
   box-shadow: 0 5px 0 rgb(92 79 98 / 0.15), 0 8px 14px rgb(47 42 53 / 0.1);

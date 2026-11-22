@@ -186,3 +186,19 @@
   .float, .shout { animation-duration: 1.2s; animation-timing-function: linear; }
   @keyframes rise { 0%, 100% { transform: translate(-50%, -100%); } 0% { opacity: 0; } 20%, 80% { opacity: 1; } 100% { opacity: 0; } }
 }
+
+/* items a character holds: small icons under its bar (also on the bench and in planning) */
+.ub-items {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 2px;
+}
+.ub-items:empty {
+  display: none;
+}
+.ub-items .item-icon {
+  width: 19px;
+  height: 19px;
+  filter: drop-shadow(0 1px 1.5px rgb(30 24 36 / 0.45));
+}

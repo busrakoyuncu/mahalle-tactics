@@ -1,11 +1,13 @@
 // The card that opens when you click a character, yours or the enemy's: portrait, name and
-// stars, traits (lit when active on that side), stats, the basic attack and the special.
-// During a fight its health and mana follow the unit.
+// stars, traits (lit when active on that side), the items it holds, stats (with what the items
+// add), the basic attack and the special. During a fight its health and mana follow the unit.
 
+import { itemIcon } from "../hud/item-icons.ts";
 import { roleChips } from "../hud/roles.ts";
 import { traitIcon } from "../hud/trait-icons.ts";
 import { STAR_DAMAGE, STAR_HEALTH, TRAITS, type TraitId, traitLevel, type UnitDef } from "./cast.ts";
 import { tx } from "./i18n.ts";
+import { type ItemId, itemStats, MAX_ITEMS } from "./items.ts";
 import "./infobox.css";
 
 type Child = Node | string | null | undefined | false;
@@ -22,6 +24,7 @@ export interface InfoSubject {
   star: 1 | 2 | 3;
   side: 0 | 1;
   traits: Partial<Record<TraitId, number>>; // that side's trait counts
+  items?: readonly ItemId[]; // what it holds
   live?: () => { hp: number; maxHp: number; mana: number; maxMana: number; shield: number } | undefined;
 }
 
@@ -36,6 +39,7 @@ const LABELS = {
   attack: { en: "Attack", tr: "Saldırı" },
   special: { en: "Special", tr: "Özel" },
   yours: { en: "Yours", tr: "Senin" },
+  items: { en: "Items", tr: "Eşyalar" },
   rival: { en: "Rival", tr: "Rakip" },
   close: { en: "Close", tr: "Kapat" },
 };
@@ -91,14 +95,18 @@ export class InfoBox {
     const s = this.subject!;
     const { def, star } = s;
     const live = s.live?.();
-    const maxHp = live?.maxHp ?? Math.round(def.hp * STAR_HEALTH[star]);
+    const items = s.items ?? [];
+    const boost = itemStats(items);
+    const maxHp = live?.maxHp ?? Math.round(def.hp * STAR_HEALTH[star] + (boost.health ?? 0));
     const close = el("button", "ib-close", "×");
     close.setAttribute("aria-label", tx(LABELS.close));
     close.addEventListener("click", () => this.close());
 
     const img = el("img", "ib-portrait");
-    img.src = `/assets/portraits/${def.id}.webp`;
+    const threat = def.id.startsWith("threat-"); // a threat to the mahalle: no portrait, no price
+    if (!threat) img.src = `/assets/portraits/${def.id}.webp`;
     img.alt = "";
+    img.hidden = threat;
 
     this.hpText = el("span", "ib-bar-text");
     this.hpFill = el("span", "ib-bar-fill hp");
@@ -112,6 +120,15 @@ export class InfoBox {
       traits.append(el("span", `ib-trait ${active ? "on" : ""}`, traitIcon(id), `${tx(TRAITS[id].name)} ${count}/${TRAITS[id].breakpoints[0]}`));
     }
 
+    // what it holds, in its three places; each item shows its card on hover
+    const held = el("div", "ib-items", el("span", "ib-kicker", tx(LABELS.items)));
+    for (let i = 0; i < MAX_ITEMS; i++) {
+      const id = items[i];
+      const slot = el("span", `ib-item ${id ? "" : "empty"}`, id ? itemIcon(id) : null);
+      if (id) slot.dataset.tipRich = `item:${id}`;
+      held.append(slot);
+    }
+
     const stat = (icon: SVGSVGElement, label: string, value: string) => el("div", "ib-stat", icon, el("span", "ib-stat-text", el("strong", "", value), el("span", "", label)));
     this.root.className = `infobox side-${s.side} cost-${def.cost}`;
     this.root.replaceChildren(
@@ -119,7 +136,7 @@ export class InfoBox {
       el(
         "div",
         "ib-head",
-        el("div", "ib-frame", img, el("span", "ib-cost", `₺${def.cost}`)),
+        el("div", "ib-frame", img, threat ? null : el("span", "ib-cost", `₺${def.cost}`)),
         el(
           "div",
           "ib-title",
@@ -130,13 +147,14 @@ export class InfoBox {
       ),
       roleChips(def),
       traits,
+      held,
       el("div", "ib-bars", el("div", "ib-bar", this.hpFill, this.hpText), el("div", "ib-bar mana", this.manaFill, this.manaText)),
       el(
         "div",
         "ib-stats",
         stat(statIcon("health"), tx(LABELS.health), String(maxHp)),
-        stat(statIcon("damage"), tx(LABELS.damage), String(Math.round(def.damage * STAR_DAMAGE[star]))),
-        stat(statIcon("speed"), tx(LABELS.speed), def.attackSpeed.toFixed(2)),
+        stat(statIcon("damage"), tx(LABELS.damage), String(Math.round(def.damage * STAR_DAMAGE[star] * (1 + (boost.damage ?? 0))))),
+        stat(statIcon("speed"), tx(LABELS.speed), (def.attackSpeed * (1 + (boost.attackSpeed ?? 0))).toFixed(2)),
         stat(statIcon("mana"), tx(LABELS.mana), `${def.startMana}/${def.mana}`),
         stat(statIcon("range"), tx(LABELS.range), def.range > 1 ? `${def.range}` : tx(LABELS.melee)),
       ),

@@ -91,6 +91,8 @@ export interface Member {
   id: string;
   star: 1 | 2 | 3;
   hex?: Hex;
+  items?: string[]; // item ids (src/game/items.ts)
+  def?: UnitDef; // a unit from outside the cast (a threat, src/game/threats.ts)
 }
 
 // Front row for melee, back rows for range, filled from the middle out, as a player would.
@@ -107,7 +109,7 @@ function place(team: Member[]): (Member & { hex: Hex })[] {
         }
     throw new Error("board full");
   };
-  return team.map((m) => ({ ...m, hex: m.hex ?? take(UNIT[m.id].range === 1 ? [3, 4, 5] : [5, 4, 3]) }));
+  return team.map((m) => ({ ...m, hex: m.hex ?? take((m.def ?? UNIT[m.id]).range === 1 ? [3, 4, 5] : [5, 4, 3]) }));
 }
 
 export interface Result {
@@ -119,8 +121,8 @@ export interface Result {
 
 export function fight(a: Member[], b: Member[], limit = 60): Result {
   const specs = [
-    ...place(a).map((m) => ({ def: UNIT[m.id], star: m.star, side: 0 as const, hex: m.hex, unit: new FakeUnit(UNIT[m.id].height), release: RELEASE })),
-    ...place(b).map((m) => ({ def: UNIT[m.id], star: m.star, side: 1 as const, hex: mirror(m.hex), unit: new FakeUnit(UNIT[m.id].height), release: RELEASE })),
+    ...place(a).map((m) => ({ def: m.def ?? UNIT[m.id], star: m.star, side: 0 as const, hex: m.hex, unit: new FakeUnit((m.def ?? UNIT[m.id]).height), release: RELEASE, items: m.items })),
+    ...place(b).map((m) => ({ def: m.def ?? UNIT[m.id], star: m.star, side: 1 as const, hex: mirror(m.hex), unit: new FakeUnit((m.def ?? UNIT[m.id]).height), release: RELEASE, items: m.items })),
   ];
   // biome-ignore lint: the stand-ins only have what the fight uses
   const combat = new Combat(specs as never, context() as never);
@@ -309,8 +311,8 @@ export function roles(fights = 1500): void {
 // One fight, with what every fighter did.
 function fightDetail(a: Member[], b: Member[]): { id: string; dealt: number; special: number; taken: number; healed: number }[] {
   const specs = [
-    ...place(a).map((m) => ({ def: UNIT[m.id], star: m.star, side: 0 as const, hex: m.hex, unit: new FakeUnit(UNIT[m.id].height), release: RELEASE })),
-    ...place(b).map((m) => ({ def: UNIT[m.id], star: m.star, side: 1 as const, hex: mirror(m.hex), unit: new FakeUnit(UNIT[m.id].height), release: RELEASE })),
+    ...place(a).map((m) => ({ def: m.def ?? UNIT[m.id], star: m.star, side: 0 as const, hex: m.hex, unit: new FakeUnit((m.def ?? UNIT[m.id]).height), release: RELEASE, items: m.items })),
+    ...place(b).map((m) => ({ def: m.def ?? UNIT[m.id], star: m.star, side: 1 as const, hex: mirror(m.hex), unit: new FakeUnit((m.def ?? UNIT[m.id]).height), release: RELEASE, items: m.items })),
   ];
   const combat = new Combat(specs as never, context() as never);
   for (let i = 0; i < 60 * 30 && combat.winner === undefined; i++) combat.update(1 / 30);

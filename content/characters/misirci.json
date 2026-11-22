@@ -1,0 +1,30 @@
+{
+  "id": "misirci",
+  "name": "Corn Seller",
+  "synergy": [
+    "seyyar",
+    "kahvehane"
+  ],
+  "image_prompt": {
+    "subject": "A round, cheerful Turkish street cook of about fifty with a bushy salt-and-pepper moustache and laugh lines around his eyes.",
+    "hair": "Short grey hair under a small cream paper cap.",
+    "outfit": "A sage green padded vest over a cream knitted sweater, a short brown apron with a coin pocket, brown trousers and black shoes."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000092",
+      "move": "human_000024",
+      "attack": "human_000064",
+      "special": "human_000021",
+      "victory": "human_000015",
+      "attack2": "human_000022",
+      "death": "human_000014"
+    }
+  },
+  "gameplay": {
+    "cost": 2,
+    "role": "ranged",
+    "ability": "Sıcak sıcak!",
+    "description": "Throws hot coals that leave a glowing patch over three tiles, burning enemies on it for 3 seconds (embers, smoke)."
+  }
+}

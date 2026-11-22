@@ -1,9 +1,11 @@
 // The welcome screen over the slowly turning street: first the language (English or
 // Türkçe), then the menu. "Play vs bots" starts a game; online play and co-op are marked as
 // coming soon.
-// Under them, the neighbours (every character in 3D) and the team planner.
+// Under them, the neighbours (every character in 3D), the team planner and the items guide.
 
 import { type Lang, lang, t } from "./game/i18n.ts";
+import { COMPONENTS } from "./game/items.ts";
+import { itemIcon } from "./hud/item-icons.ts";
 import "./welcome.css";
 
 type Child = Node | string | null | undefined | false;
@@ -29,6 +31,7 @@ export interface WelcomeHandlers {
   play(): void;
   characters(): void;
   planner(): void;
+  items(): void;
 }
 
 export class Welcome {
@@ -128,6 +131,13 @@ export class Welcome {
     characters.addEventListener("click", () => !this.loading && this.handlers.characters());
     const plan = el("button", { class: "w-extra" }, el("strong", {}, t("planner")), el("span", {}, t("plannerSub")));
     plan.addEventListener("click", () => this.handlers.planner());
+    const items = el(
+      "button",
+      { class: "w-extra w-items" },
+      el("span", { class: "w-items-text" }, el("strong", {}, t("items")), el("span", {}, t("itemsSub"))),
+      el("span", { class: "w-items-row", "aria-hidden": "true" }, ...COMPONENTS.map((c) => itemIcon(c))),
+    );
+    items.addEventListener("click", () => this.handlers.items());
 
     const switcher = el("div", { class: "w-switch", role: "group", "aria-label": t("language") });
     for (const [code, label] of [["en", "EN"], ["tr", "TR"]] as const) {
@@ -143,8 +153,8 @@ export class Welcome {
         this.sign(),
         el("p", { class: "w-tagline" }, t("tagline")),
         el("p", { class: "w-small-note" }, t("smallScreen")),
-        el("nav", { class: "w-options" }, play, online, coop, el("div", { class: "w-extras" }, characters, plan)),
-        el("div", { class: "w-foot" }, el("details", { class: "w-how" }, el("summary", {}, t("howTitle")), el("ol", {}, el("li", {}, t("how1")), el("li", {}, t("how2")), el("li", {}, t("how3")))), switcher),
+        el("nav", { class: "w-options" }, play, online, coop, el("div", { class: "w-extras" }, characters, plan, items)),
+        el("div", { class: "w-foot" }, el("details", { class: "w-how" }, el("summary", {}, t("howTitle")), el("ol", {}, el("li", {}, t("how1")), el("li", {}, t("how2")), el("li", {}, t("how3")), el("li", {}, t("how4")))), switcher),
       ),
     );
   }

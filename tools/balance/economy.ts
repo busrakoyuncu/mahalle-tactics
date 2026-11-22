@@ -22,6 +22,7 @@ interface Totals {
   cap: number[]; // team size, by round
   streaks: number[]; // how often a streak of n in either direction pays
   outRound: number[];
+  threats: Record<number, [number, number]>; // by stage: your [wins, losses] against the threat
 }
 
 function play(t: Totals): void {
@@ -32,13 +33,17 @@ function play(t: Totals): void {
     if (alive.length <= 1 || m.you.out) break;
     for (const p of alive) m.botTurn(p);
     const before = new Map(m.players.map((p) => [p, p.gold]));
-    const opponent = m.opponent();
-    if (!opponent) break;
-    const team = (p: typeof opponent): Member[] =>
-      m.onBoard(p).map((x) => ({ id: x.id, star: x.star, hex: (x.place as { hex: { col: number; row: number } }).hex }));
-    const r = fight(team(m.you), team(opponent));
+    // the last round of a stage is a threat: a real fight against it, no rival
+    const threat = m.threatNow();
+    const opponent = threat ? undefined : m.opponent();
+    if (!threat && !opponent) break;
+    const team = (p: NonNullable<typeof opponent>): Member[] =>
+      m.onBoard(p).map((x) => ({ id: x.id, star: x.star, hex: (x.place as { hex: { col: number; row: number } }).hex, items: x.items }));
+    const foes: Member[] = threat ? threat.units.map((u) => ({ id: u.def.id, def: u.def, star: 1, hex: u.hex })) : team(opponent!);
+    const r = fight(team(m.you), foes);
     const won = r.winner === 0 ? true : r.winner === 1 ? false : ("draw" as const);
-    const survivors = (side: 0 | 1) => (side === 0 ? m.onBoard(m.you) : m.onBoard(opponent)).slice(0, r.alive[side]).reduce((s, x) => s + x.star, 0);
+    const survivors = (side: 0 | 1) => (side === 0 ? m.onBoard(m.you) : opponent ? m.onBoard(opponent) : []).slice(0, r.alive[side]).reduce((s, x) => s + x.star, 0);
+    if (threat) (t.threats[m.stage] ??= [0, 0])[won === true ? 0 : 1]++;
     m.endRound(opponent, won, { you: survivors(0), them: survivors(1) });
     for (const p of m.players) {
       if (p.out && p.outRound === m.roundsPlayed) t.outRound.push(m.roundsPlayed);
@@ -59,7 +64,7 @@ function play(t: Totals): void {
 }
 
 const games = Number(process.argv[2] ?? 60);
-const t: Totals = { games: 0, rounds: 0, base: 0, interest: 0, win: 0, streak: 0, esnaf: 0, banked: [], cap: [], streaks: Array(10).fill(0), outRound: [] };
+const t: Totals = { games: 0, rounds: 0, base: 0, interest: 0, win: 0, streak: 0, esnaf: 0, banked: [], cap: [], streaks: Array(10).fill(0), outRound: [], threats: {} };
 const started = Date.now();
 for (let i = 0; i < games; i++) play(t);
 const income = t.base + t.interest + t.win + t.streak + t.esnaf;
@@ -72,5 +77,6 @@ const at = (k: number) => (t.banked[k] !== undefined ? `round ${k + 1}: ₺${(t.
 console.log([0, 4, 9, 14, 19].map(at).filter(Boolean).join(" · "));
 const streakRounds = t.streaks.reduce((s, x) => s + x, 0);
 console.log(`streak lengths (share of player-rounds): ${t.streaks.map((x, n) => `${n}:${Math.round((x / streakRounds) * 100)}%`).join(" ")}`);
+console.log(`threats, your wins by stage: ${Object.entries(t.threats).map(([stage, [w, l]]) => `${stage}: ${Math.round((w / (w + l)) * 100)}% of ${w + l}`).join(" · ")}`);
 void UNIT;
 console.log(`(${((Date.now() - started) / 1000).toFixed(0)} s)`);

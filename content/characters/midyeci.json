@@ -1,0 +1,30 @@
+{
+  "id": "midyeci",
+  "name": "Mussel Seller",
+  "synergy": [
+    "seyyar",
+    "sharpshooter"
+  ],
+  "image_prompt": {
+    "subject": "A slim young Turkish seaside street seller of about twenty-five with a big, confident smile and a short light beard.",
+    "hair": "Short curly black hair.",
+    "outfit": "A white short-sleeved shirt with thin teal blue stripes and the top button open, a white waist apron, dark jeans rolled up at the ankles and plastic slippers with socks."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000025",
+      "move": "human_000024",
+      "attack": "human_000064",
+      "special": "human_000022",
+      "victory": "human_000027",
+      "attack2": "human_000021",
+      "death": "human_000011"
+    }
+  },
+  "gameplay": {
+    "cost": 1,
+    "role": "ranged attack",
+    "ability": "Limonlu!",
+    "description": "Throws a lemon that bursts on the target and its neighbours, hurting and slowing them (a yellow splash)."
+  }
+}

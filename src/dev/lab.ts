@@ -145,3 +145,56 @@ export async function clash(unit: Unit, moments = 12): Promise<ClashRow[]> {
   }
   return rows;
 }
+
+// Pictures of characters at given moments of given clips, with what they hold, on a sheet over
+// the page (dev only): `game.lab.shots([["tupcu", "idle", 0.5], ["tupcu", "hit2", 0.25, "side"]])`.
+// Views: front (three-quarter), side, back, game (from above, as the board camera sees them),
+// and close up at the shoulders (high) or the hands (low).
+export async function shots(make: (id: string) => Unit, list: [string, string, number, string?][], width = 195, height = 260): Promise<number> {
+  const host = document.createElement("div");
+  host.id = "lab-shots";
+  host.style.cssText = "position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start;overflow:auto";
+  document.getElementById("lab-shots")?.remove();
+  document.body.append(host);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(width, height);
+  const views: Record<string, THREE.Vector3> = {
+    front: new THREE.Vector3(1.1, 0.9, 2.4),
+    side: new THREE.Vector3(2.6, 0.9, 0.6),
+    back: new THREE.Vector3(1.2, 1.0, -2.4),
+    game: new THREE.Vector3(0.3, 2.2, 2.0),
+    high: new THREE.Vector3(0.5, 0.95, 1.1),
+    low: new THREE.Vector3(0.7, 0.55, 1.1),
+  };
+  const looks: Record<string, number> = { high: 0.82, low: 0.45 };
+  for (const [id, clip, at, view = "front"] of list) {
+    const unit = make(id);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdfe6dc);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x667766, 2.4));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+    sun.position.set(2, 4, 3);
+    scene.add(sun, unit.root);
+    unit.root.position.set(0, 0, 0);
+    unit.root.rotation.y = 0;
+    unit.play(clip, 1);
+    for (let t = 0; t < at; t += 1 / 60) unit.update(1 / 60);
+    unit.update(0);
+    const h = unit.height;
+    const camera = new THREE.PerspectiveCamera(30, width / height, 0.05, 30);
+    camera.position.copy((views[view] ?? views.front).clone().multiplyScalar(h * 0.95));
+    camera.lookAt(0, h * (looks[view] ?? 0.5), 0);
+    renderer.render(scene, camera);
+    const figure = document.createElement("figure");
+    figure.style.cssText = "margin:0;font:11px system-ui";
+    const img = new Image();
+    img.src = renderer.domElement.toDataURL();
+    figure.append(img, document.createElement("br"), `${id} ${clip}@${at} ${view}`);
+    host.append(figure);
+    unit.dispose();
+  }
+  renderer.dispose();
+  scrollTo(0, 1);
+  scrollTo(0, 0);
+  return list.length;
+}

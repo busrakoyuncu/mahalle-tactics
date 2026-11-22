@@ -1,0 +1,30 @@
+{
+  "id": "pazarci",
+  "name": "Market Woman",
+  "synergy": [
+    "esnaf",
+    "gossip"
+  ],
+  "image_prompt": {
+    "subject": "A sturdy, loud and warm Turkish market woman of about fifty, laughing mid-shout, with strong arms and one gold tooth.",
+    "hair": "Dark hair under a coral red headscarf tied at the back of the neck.",
+    "outfit": "A pale mustard knitted cardigan over a cream dress with small coral flowers, loose teal blue şalvar trousers, a dark plum apron with a coin pouch and black plastic shoes."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000013",
+      "move": "human_000086",
+      "attack": "human_000004",
+      "special": "human_000041",
+      "victory": "human_000066",
+      "attack2": "human_000059",
+      "death": "human_000011"
+    }
+  },
+  "gameplay": {
+    "cost": 2,
+    "role": "melee bruiser",
+    "ability": "Taze bunlar!",
+    "description": "Hurls a crate of tomatoes that bursts over the target and its neighbours; they hit 25% weaker for 3 seconds (red splats)."
+  }
+}

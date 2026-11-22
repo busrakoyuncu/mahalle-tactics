@@ -1,6 +1,8 @@
 // Small things the characters throw, made in code in the game's matte pastel look: clothes
 // pegs, simits, a football, sugar cubes, sunflower seeds, hard candies, tavla checkers, the
-// muhtar's stamp, tea glasses, the slipper, a ball of yarn. Plus a few effect shapes.
+// muhtar's stamp, stuffed mussels, roast chestnuts, nuts and bolts, roasted chickpeas, tea
+// glasses, the slipper, a ball of yarn, a lemon, a crate of tomatoes, hot coals. What the
+// characters carry. Plus a few effect shapes.
 
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -145,7 +147,75 @@ export function projectile(kind: Projectile): THREE.Group {
       const base = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.025, 12), M.teal, 0, 0, 0);
       return group(handle, neck, base);
     }
+    case "mussel": {
+      // a dark shell, half open, the rice and a lemon slice showing
+      const shell = mesh(new THREE.SphereGeometry(0.05, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), matte(0x3d3a4a, { side: THREE.DoubleSide }));
+      shell.scale.set(1, 0.5, 0.62);
+      shell.rotation.x = Math.PI;
+      const rice = mesh(new THREE.SphereGeometry(0.044, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), matte(0xd9a066));
+      rice.scale.set(1, 0.38, 0.56);
+      const lemon = mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.006, 10), matte(0xf2d33c), 0.012, 0.016, 0);
+      return group(shell, rice, lemon);
+    }
+    case "chestnut": {
+      const nut = mesh(new THREE.SphereGeometry(0.035, 8, 6), matte(0x7a4428));
+      nut.scale.set(1, 0.85, 0.8);
+      const cut = mesh(new THREE.BoxGeometry(0.05, 0.008, 0.012), matte(0xe8c48a), 0, 0.028, 0);
+      return group(nut, cut);
+    }
+    case "nut": {
+      const nut = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.022, 6), matte(0x8a8794, { roughness: 0.5, metalness: 0.3 }));
+      const bolt = mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.09, 6), matte(0x9d97a3, { roughness: 0.5, metalness: 0.3 }), 0, 0.02, 0);
+      nut.rotation.x = 0.4;
+      return group(nut, bolt);
+    }
+    case "leblebi": {
+      const g = new THREE.Group();
+      for (let i = 0; i < 3; i++) g.add(mesh(new THREE.SphereGeometry(0.018, 6, 5), matte(0xe9cf8e), (i - 1) * 0.026, (i % 2) * 0.016, 0));
+      return group(g);
+    }
   }
+}
+
+// One fat tomato, shown off in the Market Woman's fingers.
+export function tomato(radius = 0.05): THREE.Group {
+  const body = mesh(new THREE.SphereGeometry(radius, 12, 9), matte(0xd0473a));
+  body.scale.set(1, 0.85, 1);
+  const leaves = mesh(new THREE.ConeGeometry(radius * 0.55, radius * 0.25, 5), matte(0x6f9a5a), 0, radius * 0.9, 0);
+  return group(body, leaves);
+}
+
+// The Mussel Seller's lemon, thrown whole.
+export function lemon(): THREE.Group {
+  const body = mesh(new THREE.SphereGeometry(0.075, 12, 9), matte(0xf2d33c));
+  body.scale.set(1.25, 1, 1);
+  const tip = mesh(new THREE.ConeGeometry(0.02, 0.03, 6), matte(0xe3c032), 0.1, 0, 0);
+  tip.rotation.z = -Math.PI / 2;
+  const leaf = mesh(new THREE.SphereGeometry(0.03, 6, 4), matte(0x7fa86a), -0.08, 0.04, 0);
+  leaf.scale.set(1.4, 0.3, 0.7);
+  return group(body, tip, leaf);
+}
+
+// The Market Woman's crate of tomatoes, thrown at a group.
+export function tomatoCrate(): THREE.Group {
+  const slat = matte(0xc89a60);
+  const parts: THREE.Object3D[] = [mesh(new THREE.BoxGeometry(0.26, 0.02, 0.18), slat, 0, -0.06, 0)];
+  for (const [x, z, w, d] of [[0, 0.09, 0.26, 0.015], [0, -0.09, 0.26, 0.015], [0.13, 0, 0.015, 0.18], [-0.13, 0, 0.015, 0.18]]) {
+    parts.push(mesh(new THREE.BoxGeometry(w, 0.1, d), slat, x, -0.02, z));
+  }
+  const red = matte(0xd0473a);
+  for (let i = 0; i < 6; i++) parts.push(mesh(new THREE.SphereGeometry(0.045, 8, 6), red, ((i % 3) - 1) * 0.075, 0.03 + (i % 2) * 0.015, (Math.floor(i / 3) - 0.5) * 0.075));
+  return group(...parts);
+}
+
+// A handful of the Corn Seller's hot coals, glowing.
+export function coals(): THREE.Group {
+  const g = new THREE.Group();
+  for (let i = 0; i < 5; i++) {
+    const c = mesh(new THREE.DodecahedronGeometry(0.03 + (i % 3) * 0.008, 0), matte(0xe0662e, { emissive: 0xc0401c, emissiveIntensity: 0.8 }), ((i % 3) - 1) * 0.04, (i % 2) * 0.03, (Math.floor(i / 3) - 0.5) * 0.04);
+    g.add(c);
+  }
+  return group(g);
 }
 
 export const bigSimit = () => simit(0.24);
@@ -443,6 +513,157 @@ export function rollingPin(): THREE.Group {
       M.wood,
     ),
   );
+}
+
+// The Gas Man's household tüp: a fat 12 kg cylinder with a domed top and bottom, a collar with
+// two handle cut-outs round the valve, and a foot ring. Upright, its foot at the origin.
+export function gasCylinder(): THREE.Group {
+  const r = 0.1;
+  const paint = matte(0x3f8fb0);
+  const body = merge(
+    [
+      at(new THREE.CylinderGeometry(r, r, 0.15, 18), 0, 0.12, 0),
+      at(new THREE.SphereGeometry(r, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1), 0, 0.195, 0),
+      at(new THREE.SphereGeometry(r, 18, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1, 0.45, 1), 0, 0.045, 0),
+    ],
+    paint,
+  );
+  const band = merge([at(new THREE.CylinderGeometry(r * 1.01, r * 1.01, 0.025, 18), 0, 0.15, 0)], matte(0xf2ead8));
+  const steel = matte(0xb9b4ad, { roughness: 0.45, metalness: 0.3, side: THREE.DoubleSide });
+  // the collar: a short open ring with two windows for the hands, and the foot ring
+  const collar: THREE.BufferGeometry[] = [];
+  for (const [from, to] of [[0.25, 1.3], [1.85, 2.9], [3.4, 4.45], [4.95, 6.0]]) {
+    collar.push(at(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 8, 1, true, from, to - from), 0, 0.27, 0));
+  }
+  collar.push(at(new THREE.TorusGeometry(0.06, 0.006, 4, 18), 0, 0.3, 0, Math.PI / 2));
+  const foot = merge([at(new THREE.CylinderGeometry(0.085, 0.085, 0.035, 16, 1, true), 0, 0.0175, 0)], matte(0x3a7a95, { side: THREE.DoubleSide }));
+  const valve = merge([at(new THREE.CylinderGeometry(0.014, 0.018, 0.045, 8), 0, 0.27, 0), at(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 8), 0, 0.29, 0)], matte(0xd6b24a, { roughness: 0.4, metalness: 0.4 }));
+  return group(body, band, merge(collar, steel), foot, valve);
+}
+
+// The tüp lying across a shoulder, front to back, the valve forward (the origin is where it rests
+// on the shoulder; see Unit.carryOnShoulder).
+export function gasCylinderOnShoulder(): THREE.Group {
+  const cylinder = gasCylinder();
+  cylinder.rotation.x = Math.PI / 2; // lying down, its foot to the back, the valve forward
+  cylinder.position.set(-0.035, 0.1, -0.15);
+  return group(cylinder);
+}
+
+// The Water Man's 19-litre demijohn: a ridged cylinder of blue water with a short neck and a blue
+// cap, lying across his shoulder, the neck forward (the origin is where it rests on the shoulder).
+export function waterJug(): THREE.Group {
+  const r = 0.1;
+  const water = new THREE.MeshStandardMaterial({ color: 0x6ec3e6, roughness: 0.2, transparent: true, opacity: 0.82 });
+  const jug = merge(
+    [
+      at(new THREE.CylinderGeometry(r, r, 0.24, 20), 0, 0, 0),
+      at(new THREE.SphereGeometry(r, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1), 0, 0.12, 0),
+      at(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 12), 0, 0.185, 0),
+      at(new THREE.SphereGeometry(r, 20, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1, 0.15, 1), 0, -0.12, 0),
+    ],
+    water,
+  );
+  const ridges = merge([-0.08, 0, 0.08].map((y) => at(new THREE.TorusGeometry(r * 1.005, 0.006, 4, 24), 0, y, 0, Math.PI / 2)), new THREE.MeshStandardMaterial({ color: 0x9ad6ee, roughness: 0.2, transparent: true, opacity: 0.9 }));
+  const cap = merge([at(new THREE.CylinderGeometry(0.036, 0.036, 0.03, 12), 0, 0.22, 0)], matte(0x0c85af));
+  const lying = group(jug, ridges, cap);
+  lying.rotation.x = Math.PI / 2 - 0.15; // its length along z, the neck forward and a little down
+  lying.position.set(0.035, r + 0.005, 0);
+  return group(lying);
+}
+
+// The Ice Cream Man's long metal paddle, held at the grip; on its tip two scoops with a wafer cone
+// upside down on them, as in the Maraş trick.
+export function iceCreamPaddle(): THREE.Group {
+  const steel = matte(0xc9c6cf, { roughness: 0.35, metalness: 0.4 });
+  const rod = merge([at(new THREE.CylinderGeometry(0.01, 0.01, 0.46, 6), 0, 0.2, 0)], steel);
+  const grip = merge([at(new THREE.CylinderGeometry(0.018, 0.018, 0.1, 8), 0, -0.01, 0)], matte(0xc86e6f));
+  const cream = merge([at(new THREE.SphereGeometry(0.046, 12, 9), 0, 0.455, 0)], matte(0xf6eedc));
+  const pink = merge([at(new THREE.SphereGeometry(0.042, 12, 9), 0, 0.51, 0)], matte(0xeaa3b4));
+  const wafer = merge([at(new THREE.ConeGeometry(0.044, 0.12, 12), 0, 0.6, 0)], matte(0xd9a55c));
+  const lines = merge(
+    [0.56, 0.6, 0.64].map((y) => at(new THREE.TorusGeometry(0.044 * (1 - (y - 0.54) / 0.12) + 0.002, 0.003, 3, 14), 0, y, 0, Math.PI / 2)),
+    matte(0xb5823f),
+  );
+  return group(rod, grip, cream, pink, wafer, lines);
+}
+
+// The Mussel Seller's round tray of stuffed mussels, held by its rim: the tray reaches out from
+// the hand (x, away from his leg), level, just under the fingers.
+export function musselTray(out = 0.1): THREE.Group {
+  const tray = merge([at(new THREE.CylinderGeometry(0.11, 0.1, 0.014, 18), out, -0.03, 0), at(new THREE.TorusGeometry(0.108, 0.007, 4, 22), out, -0.022, 0, Math.PI / 2)], matte(0xd8d2c4, { roughness: 0.4, metalness: 0.2 }));
+  const shells: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const g = new THREE.SphereGeometry(0.03, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2);
+    g.scale(1, 0.4, 0.6);
+    shells.push(at(g, out + Math.cos(a) * 0.065, -0.022, Math.sin(a) * 0.065, 0, a, 0));
+  }
+  const lemons = merge([at(new THREE.SphereGeometry(0.022, 8, 6), out, -0.015, 0)], matte(0xf2d33c));
+  return group(tray, merge(shells, matte(0x3d3a4a)), lemons);
+}
+
+// Rows of corn kernels, drawn once: rounded yellow cells, a few darker from the grill.
+let kernels: THREE.CanvasTexture | undefined;
+function kernelTexture(): THREE.CanvasTexture {
+  if (kernels) return kernels;
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 256;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#b8862e";
+  ctx.fillRect(0, 0, 128, 256);
+  const cols = 10;
+  const rows = 22;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const x = (col + (row % 2) * 0.5) * (128 / cols);
+      const y = row * (256 / rows);
+      const burnt = (row * 7 + col * 3) % 11 === 0 || (row * 5 + col) % 13 === 0;
+      ctx.fillStyle = burnt ? "#9a5a24" : (row + col) % 3 === 0 ? "#f3cf55" : "#eebd3e";
+      ctx.beginPath();
+      ctx.roundRect?.(x + 1, y + 1, 128 / cols - 2, 256 / rows - 2, 3);
+      ctx.fill();
+    }
+  }
+  kernels = new THREE.CanvasTexture(c);
+  kernels.colorSpace = THREE.SRGBColorSpace;
+  kernels.wrapS = kernels.wrapT = THREE.RepeatWrapping;
+  return kernels;
+}
+
+// The Corn Seller's roast corn on its stick, held upright by the stick: the cob with its rows of
+// kernels, grill marks, and the husk peeled back round its foot.
+export function cornCob(): THREE.Group {
+  const stick = merge([at(new THREE.CylinderGeometry(0.007, 0.007, 0.13, 5), 0, 0.02, 0)], matte(0xd9b98a));
+  const cob = new THREE.Mesh(new THREE.CapsuleGeometry(0.033, 0.13, 6, 14), new THREE.MeshStandardMaterial({ map: kernelTexture(), roughness: 0.7 }));
+  cob.position.y = 0.17;
+  const husk = matte(0xc9cf8e, { side: THREE.DoubleSide });
+  const leaves = [0, 1, 2].map((i) => {
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.12, 4, 1, true, 0, Math.PI * 0.7), husk);
+    leaf.rotation.set(Math.PI + 0.7, (i / 3) * Math.PI * 2, 0);
+    leaf.position.set(Math.sin((i / 3) * Math.PI * 2) * 0.03, 0.09, Math.cos((i / 3) * Math.PI * 2) * 0.03);
+    return leaf;
+  });
+  return group(stick, cob, ...leaves);
+}
+
+// The Boza Seller's lantern, held by its ring, glowing warm.
+export function lantern(): THREE.Group {
+  const brass = matte(0xc79a4a, { roughness: 0.45, metalness: 0.3 });
+  const frame = merge(
+    [
+      at(new THREE.TorusGeometry(0.022, 0.005, 4, 10), 0, 0, 0),
+      at(new THREE.ConeGeometry(0.055, 0.04, 8), 0, -0.045, 0),
+      at(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 8), 0, -0.165, 0),
+      ...[0, 1, 2, 3].map((i) => at(new THREE.CylinderGeometry(0.004, 0.004, 0.1, 4), Math.cos((i * Math.PI) / 2 + Math.PI / 4) * 0.045, -0.115, Math.sin((i * Math.PI) / 2 + Math.PI / 4) * 0.045)),
+    ],
+    brass,
+  );
+  const glow = merge([at(new THREE.CylinderGeometry(0.042, 0.042, 0.1, 8), 0, -0.115, 0)], new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffb347, emissiveIntensity: 1.4, roughness: 0.6, transparent: true, opacity: 0.92 }));
+  const lamp = group(frame, glow);
+  lamp.scale.setScalar(1.4); // big enough to read from the board camera
+  return lamp;
 }
 
 // Things whose grip isn't at their own middle, moved so it is (see Unit.grasp's "hand" frame:

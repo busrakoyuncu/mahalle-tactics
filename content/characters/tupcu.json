@@ -1,0 +1,30 @@
+{
+  "id": "tupcu",
+  "name": "Gas Man",
+  "synergy": [
+    "seyyar",
+    "neighbours"
+  ],
+  "image_prompt": {
+    "subject": "A big, broad-shouldered Turkish gas cylinder delivery man of about forty with a proud, tough look. A thick, bushy black moustache is the first thing you notice, under heavy eyebrows.",
+    "hair": "Very short black hair, a little grey at the sides.",
+    "outfit": "One-piece work overalls in one plain pale mustard colour from chest to ankles, over a grey t-shirt with the sleeves rolled up, a thick leather pad on the right shoulder and sturdy brown work boots. No logos or writing."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000090",
+      "move": "human_000089",
+      "attack": "human_000059",
+      "special": "human_000035",
+      "victory": "human_000055",
+      "attack2": "human_000004",
+      "death": "human_000014"
+    }
+  },
+  "gameplay": {
+    "cost": 3,
+    "role": "tank",
+    "ability": "Tüüüpçüüü!",
+    "description": "Slams his gas cylinder down: a shockwave stuns everyone around him for 1.5 seconds (ground ring, dust)."
+  }
+}

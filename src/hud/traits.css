@@ -4,7 +4,7 @@
 
 .traits-list {
   position: absolute;
-  top: calc(var(--shop-top, 100vh) / 2);
+  top: calc((var(--shop-top, 100vh) - 44px) / 2); /* centred in the band above the chest row */
   transform: translateY(-50%);
   left: 12px;
   display: grid;

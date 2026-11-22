@@ -2,8 +2,10 @@
 // stars (three copies make a ★2, three ★2 a ★3), money and health. No Three.js here: this
 // is the rules; main.ts draws them.
 
-import { CAST, POOL_SIZE, SHOP_ODDS, STAR_POWER, traitCounts, traitLevel, type TraitId, traitValue, UNIT } from "./cast.ts";
+import { CAST, POOL_SIZE, SHOP_ODDS, STAR_POWER, traitCounts, traitLevel, type TraitId, traitValue, TRAITS, UNIT } from "./cast.ts";
 import { distance, type Hex, key, PLAYER_ROWS } from "./hex.ts";
+import { CHEST_SIZE, equipResult, isComponent, type ItemId, MAX_ITEMS, randomComponent, START_ITEMS } from "./items.ts";
+import { type Threat, THREAT_ROUND, threatFor } from "./threats.ts";
 
 export const BENCH_SIZE = 8;
 export const SHOP_SIZE = 5;
@@ -18,6 +20,7 @@ export interface Piece {
   id: string;
   star: 1 | 2 | 3;
   place: Place;
+  items: ItemId[]; // at most MAX_ITEMS
 }
 
 export interface Player {
@@ -32,6 +35,8 @@ export interface Player {
   out: boolean;
   outRound?: number;
   streak: number; // wins in a row (positive) or losses in a row (negative)
+  items: ItemId[]; // the chest: items not given to anyone yet
+  focus?: TraitId; // a bot's trait it is building toward
 }
 
 let nextUid = 1;
@@ -65,9 +70,11 @@ export class Match {
 
   constructor(you: string, rivals: string[]) {
     for (const u of CAST) this.pool.set(u.id, POOL_SIZE[u.cost]);
-    const make = (name: string, bot: boolean): Player => ({ name, bot, hp: START_HP, gold: 4, teamCap: 3, pieces: [], shop: [], locked: false, out: false, streak: 0 });
+    const make = (name: string, bot: boolean): Player => ({ name, bot, hp: START_HP, gold: 4, teamCap: 3, pieces: [], shop: [], locked: false, out: false, streak: 0, items: [] });
     this.players = [make(you, false), ...rivals.map((r) => make(r, true))];
     for (const p of this.players) this.roll(p);
+    // everyone starts with a couple of basic items, so items are part of the game from the first round
+    for (const p of this.players) this.loot(p, Array.from({ length: START_ITEMS }, randomComponent));
   }
 
   get you(): Player {
@@ -139,7 +146,7 @@ export class Match {
     if (bench === undefined && owned.length < 2) return { ok: false, reason: "bench" };
     p.gold -= cost;
     p.shop[slot] = null;
-    const piece: Piece = { uid: nextUid++, id, star: 1, place: bench === undefined ? owned[0].place : { kind: "bench", slot: bench } };
+    const piece: Piece = { uid: nextUid++, id, star: 1, place: bench === undefined ? owned[0].place : { kind: "bench", slot: bench }, items: [] };
     // With no room it stands with the first copy for a moment and goes into a set with the
     // first two (sets are taken in order), so it is never left sharing a slot.
     if (bench === undefined) p.pieces.splice(p.pieces.indexOf(owned[1]) + 1, 0, piece);
@@ -166,7 +173,11 @@ export class Match {
         if (fighting && !now && p.pieces.some((x) => x.place.kind === "board" && `${x.id}:${x.star}` === kind)) continue;
         const three = set.sort((a, b) => (a.place.kind === "board" ? 0 : 1) - (b.place.kind === "board" ? 0 : 1)).slice(0, 3);
         const keep = three[0];
-        for (const gone of three.slice(1)) p.pieces.splice(p.pieces.indexOf(gone), 1);
+        for (const gone of three.slice(1)) {
+          p.pieces.splice(p.pieces.indexOf(gone), 1);
+          // what the copies held goes to the one that stays, as far as it has room; the rest to the chest
+          for (const item of gone.items) if (!this.give(p, keep, item)) p.items.push(item);
+        }
         keep.star = (keep.star + 1) as 2 | 3;
         if (!result.includes(keep)) result.push(keep);
       }
@@ -181,7 +192,38 @@ export class Match {
     p.gold += value;
     p.pieces.splice(at, 1);
     this.pool.set(piece.id, (this.pool.get(piece.id) ?? 0) + copies(piece.star));
+    p.items.push(...piece.items); // what it held goes back to the chest
+    piece.items = [];
     return value;
+  }
+
+  // ---- items --------------------------------------------------------------------------
+
+  // Puts an item on a piece: a basic item joins a basic item it already holds into a finished
+  // one; otherwise it takes a free hand (three at most). Returns whether it fit.
+  private give(p: Player, piece: Piece, item: ItemId): boolean {
+    const next = equipResult(piece.items, item);
+    if (!next) return false;
+    piece.items = next;
+    return true;
+  }
+
+  // Gives the chest's item at `index` to a piece; false if it has no room for it. During a
+  // fight only the bench can be handed things.
+  equip(p: Player, piece: Piece, index: number, fighting = false): boolean {
+    const item = p.items.at(index);
+    if (!item || !p.pieces.includes(piece) || (fighting && piece.place.kind === "board")) return false;
+    if (!this.give(p, piece, item)) return false;
+    p.items.splice(index, 1);
+    return true;
+  }
+
+  // Adds dropped items to a chest, as many as fit (selling a character always gives its items back,
+  // even past CHEST_SIZE; the chest then shows a second row, and drops wait until there's room).
+  loot(p: Player, items: ItemId[]): ItemId[] {
+    const got = items.slice(0, Math.max(0, CHEST_SIZE - p.items.length));
+    p.items.push(...got);
+    return got;
   }
 
   onBoard(p: Player): Piece[] {
@@ -254,32 +296,59 @@ export class Match {
   // next round's shops are dealt.
   // `left` is the stars still standing on each side at the end: the loser takes damage for the
   // winner's, and in a draw each side for the other's.
-  endRound(opponent: Player, youWon: boolean | "draw", left: { you: number; them: number }): { damage: number; income: number } {
+  // The last round of a stage brings a threat to the mahalle instead of a rival (threats.ts).
+  threatNow(): Threat | undefined {
+    return this.round === THREAT_ROUND ? threatFor(this.stage) : undefined;
+  }
+
+  // What a threat takes from those who couldn't stop it: a little, so nobody falls far behind.
+  threatDamage(): number {
+    return 2 + this.stage;
+  }
+
+  // `opponent` is the rival you fought, or none in a threat round. `loot` is what your chest got.
+  endRound(opponent: Player | undefined, youWon: boolean | "draw", left: { you: number; them: number }): { damage: number; income: number; loot: ItemId[] } {
     const you = this.you;
     let damage = 0;
-    const results = new Map<Player, boolean>([
-      [you, youWon === true],
-      [opponent, youWon === false],
-    ]);
-    if (youWon === true) opponent.hp -= this.damageFor(left.you);
-    else {
-      damage = this.damageFor(left.them);
-      you.hp -= damage;
-      if (youWon === "draw") opponent.hp -= this.damageFor(left.you);
+    const loot: ItemId[] = [];
+    const results = new Map<Player, boolean>();
+    if (!opponent) {
+      // Everyone meets the threat (the bots in the quick estimate): two items for beating it,
+      // one for trying. Win and loss streaks run on through it.
+      const threat = threatFor(this.stage);
+      const drops = (p: Player, won: boolean) => this.loot(p, Array.from({ length: won ? 2 : 1 }, randomComponent));
+      results.set(you, youWon === true);
+      loot.push(...drops(you, youWon === true));
+      if (youWon !== true) you.hp -= damage = this.threatDamage();
+      for (const p of this.alive().filter((x) => x.bot)) {
+        const ours = power(this, p) ** 2;
+        const won = Math.random() < ours / (ours + threat.power ** 2);
+        results.set(p, won);
+        drops(p, won);
+        if (!won) p.hp -= this.threatDamage();
+      }
+    } else {
+      results.set(you, youWon === true).set(opponent, youWon === false);
+      if (youWon === true) opponent.hp -= this.damageFor(left.you);
+      else {
+        damage = this.damageFor(left.them);
+        you.hp -= damage;
+        if (youWon === "draw") opponent.hp -= this.damageFor(left.you);
+      }
+      const others = this.players.filter((p) => p.bot && !p.out && p !== opponent);
+      for (let i = 0; i + 1 < others.length; i += 2) {
+        const aWon = this.virtualFight(others[i], others[i + 1]);
+        results.set(others[i], aWon);
+        results.set(others[i + 1], !aWon);
+      }
+      if (others.length % 2 === 1 && others.length > 0) {
+        // the odd one out fights a ghost of the strongest other team
+        const odd = others[others.length - 1];
+        const ghost = this.players.filter((p) => !p.out && p !== odd).sort((a, b) => power(this, b) - power(this, a))[0];
+        if (ghost) results.set(odd, this.virtualFight(odd, ghost, true));
+      }
+      for (const [p, won] of results) p.streak = won ? Math.max(0, p.streak) + 1 : Math.min(0, p.streak) - 1;
     }
-    const others = this.players.filter((p) => p.bot && !p.out && p !== opponent);
-    for (let i = 0; i + 1 < others.length; i += 2) {
-      const aWon = this.virtualFight(others[i], others[i + 1]);
-      results.set(others[i], aWon);
-      results.set(others[i + 1], !aWon);
-    }
-    if (others.length % 2 === 1 && others.length > 0) {
-      // the odd one out fights a ghost of the strongest other team
-      const odd = others[others.length - 1];
-      const ghost = this.players.filter((p) => !p.out && p !== odd).sort((a, b) => power(this, b) - power(this, a))[0];
-      if (ghost) results.set(odd, this.virtualFight(odd, ghost, true));
-    }
-    for (const [p, won] of results) p.streak = won ? Math.max(0, p.streak) + 1 : Math.min(0, p.streak) - 1;
 
     let income = 0;
     for (const p of this.players) {
@@ -308,7 +377,7 @@ export class Match {
       if (!p.locked) this.roll(p);
       p.locked = false;
     }
-    return { damage, income };
+    return { damage, income, loot };
   }
 
   // Returns whether `a` won.
@@ -339,15 +408,42 @@ export class Match {
       this.reroll(p);
     }
     this.botPlace(p);
+    this.botEquip(p);
+  }
+
+  // A bot hands out its chest to its strongest characters on the board: a basic item first
+  // to someone who holds one already (making a finished item), else to the strongest with room.
+  private botEquip(p: Player): void {
+    const board = this.onBoard(p).sort((a, b) => value(b) - value(a));
+    for (let i = p.items.length - 1; i >= 0; i--) {
+      const item = p.items[i];
+      const pairs = isComponent(item) ? board.find((x) => x.items.some(isComponent)) : undefined;
+      const to = pairs ?? board.find((x) => x.items.length < MAX_ITEMS);
+      if (to) this.equip(p, to, i);
+    }
+  }
+
+  // The trait a bot builds toward, like a player would: the one it has the most different
+  // members of (with room to grow past its next level), kept until another is clearly ahead.
+  private botFocus(p: Player): TraitId | undefined {
+    const counts = traitCounts(p.pieces.map((x) => x.id));
+    const room = (t: TraitId) => (counts[t] ?? 0) < TRAITS[t].breakpoints[TRAITS[t].breakpoints.length - 1];
+    const score = (t: TraitId) => (counts[t] ?? 0) + (t === p.focus ? 1.5 : 0) + Math.random() * 0.5;
+    const options = (Object.keys(counts) as TraitId[]).filter((t) => room(t) && TRAITS[t].breakpoints.length > 1);
+    if (p.focus && !room(p.focus)) return p.focus; // done: keep it on the board
+    return options.sort((a, b) => score(b) - score(a))[0] ?? p.focus;
   }
 
   private botBuy(p: Player): void {
     const team = traitCounts(p.pieces.map((x) => x.id));
+    p.focus = this.botFocus(p);
     const wants = (id: string) => {
       const owned = p.pieces.filter((x) => x.id === id).length;
       const shared = UNIT[id].traits.reduce((sum, t) => sum + (team[t] ? 1 : 0), 0);
-      return owned * 6 + shared * 3 + UNIT[id].cost * 1.5 + Math.random();
+      const focus = p.focus && UNIT[id].traits.includes(p.focus) ? (owned ? 2 : 5) : 0; // a new member raises the count
+      return owned * 6 + shared * 2 + focus + UNIT[id].cost * 1.5 + Math.random();
     };
+    const keep = (x: Piece) => value(x) + (p.focus && UNIT[x.id].traits.includes(p.focus) ? UNIT[x.id].cost * 2 : 0);
     const wanted = new Map(p.shop.filter((id): id is string => !!id).map((id) => [id, wants(id)]));
     const want = (id: string) => wanted.get(id) ?? 0;
     const order = p.shop.map((id, slot) => ({ id, slot })).filter((s) => s.id).sort((a, b) => want(b.id!) - want(a.id!));
@@ -355,7 +451,7 @@ export class Match {
       const cost = UNIT[id!].cost;
       if (p.gold < cost) continue;
       if (this.freeBenchSlot(p) === undefined) {
-        const worst = p.pieces.filter((x) => x.place.kind === "bench").sort((a, b) => value(a) - value(b))[0];
+        const worst = p.pieces.filter((x) => x.place.kind === "bench").sort((a, b) => keep(a) - keep(b))[0];
         if (!worst || value(worst) >= cost * 1.2 || want(id!) < 8) continue;
         this.sell(p, worst);
       }
@@ -364,25 +460,51 @@ export class Match {
     }
   }
 
+  // The board a bot fields: its strongest pieces, then swaps with the bench while a swap makes
+  // the team stronger counting its traits (the same estimate its fights among bots use), so it
+  // plays a trait's members to wake the trait the way a player would.
   botPlace(p: Player): void {
     for (const x of p.pieces) x.place = { kind: "bench", slot: -1 };
     const best = [...p.pieces].sort((a, b) => value(b) - value(a));
+    let board = best.slice(0, p.teamCap);
+    let bench = best.slice(p.teamCap);
+    for (let pass = 0; pass < 12 && bench.length; pass++) {
+      let gain = 0;
+      let swap: [number, number] | undefined;
+      const now = strength(board);
+      board.forEach((_, i) =>
+        bench.forEach((b, j) => {
+          const next = strength(board.map((x, k) => (k === i ? b : x))) - now;
+          if (next > gain + 1e-9) (gain = next), (swap = [i, j]);
+        }),
+      );
+      if (!swap) break;
+      const [i, j] = swap;
+      [board, bench] = [board.map((x, k) => (k === i ? bench[j] : x)), bench.map((x, k) => (k === j ? board[i] : x))];
+    }
     const free = freeHexes(p);
-    best.slice(0, p.teamCap).forEach((x) => (x.place = { kind: "board", hex: pickHex(free, UNIT[x.id].range) }));
+    board.forEach((x) => (x.place = { kind: "board", hex: pickHex(free, UNIT[x.id].range) }));
     let slot = 0;
-    for (const x of best.slice(p.teamCap)) x.place = { kind: "bench", slot: slot++ };
+    for (const x of bench) x.place = { kind: "bench", slot: slot++ };
   }
 }
 
+// A piece's strength for the bots' choices and their fights among themselves: its cost by
+// its stars, a little more for each basic item, more for a finished one.
 function value(x: Piece): number {
-  return UNIT[x.id].cost * STAR_POWER[x.star];
+  const items = x.items.reduce((sum, id) => sum + (isComponent(id) ? 0.08 : 0.2), 0);
+  return UNIT[x.id].cost * STAR_POWER[x.star] * (1 + items);
 }
 
 function power(match: Match, p: Player): number {
-  const board = match.onBoard(p);
+  return strength(match.onBoard(p)) + 0.5;
+}
+
+// A board's strength in the bots' estimate: its pieces, and 8% more for every trait level awake.
+function strength(board: Piece[]): number {
   const traits = traitCounts(board.map((x) => x.id));
   const levels = Object.entries(traits).reduce((sum, [t, n]) => sum + traitLevel(t as TraitId, n ?? 0), 0);
-  return board.reduce((sum, x) => sum + value(x), 0) * (1 + 0.08 * levels) + 0.5;
+  return board.reduce((sum, x) => sum + value(x), 0) * (1 + 0.08 * levels);
 }
 
 function freeHexes(p: Player): Hex[] {

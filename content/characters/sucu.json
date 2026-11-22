@@ -1,0 +1,30 @@
+{
+  "id": "sucu",
+  "name": "Water Man",
+  "synergy": [
+    "gossip",
+    "neighbours"
+  ],
+  "image_prompt": {
+    "subject": "A strong, quiet young Turkish water delivery man of about twenty-two with broad shoulders and a shy smile. He has big, friendly eyes with whites and dark brown irises.",
+    "hair": "Buzz-cut black hair.",
+    "outfit": "A teal blue t-shirt with no writing, a black back-support belt around the waist, dark grey work trousers and grey sneakers."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000090",
+      "move": "human_000029",
+      "attack": "human_000004",
+      "special": "human_000063",
+      "victory": "human_000039",
+      "attack2": "human_000059",
+      "death": "human_000060"
+    }
+  },
+  "gameplay": {
+    "cost": 1,
+    "role": "melee tank",
+    "ability": "Su geldi!",
+    "description": "Splashes water over the allies around him: they heal and gain mana (blue droplets, ripples). Aura: allies next to him gain mana faster."
+  }
+}

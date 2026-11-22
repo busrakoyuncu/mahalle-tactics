@@ -1,0 +1,30 @@
+{
+  "id": "hurdaci",
+  "name": "Junk Man",
+  "synergy": [
+    "seyyar",
+    "gossip"
+  ],
+  "image_prompt": {
+    "subject": "A wiry, sun-tanned Turkish junk collector of about sixty with grey stubble, a crooked friendly grin and squinting eyes.",
+    "hair": "Thin grey hair under a worn dusty mauve flat cap.",
+    "outfit": "A patched brown corduroy jacket over a faded sage green sweater, baggy grey trousers held up with a rope belt and old rubber boots."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000090",
+      "move": "human_000088",
+      "attack": "human_000064",
+      "special": "human_000052",
+      "victory": "human_000030",
+      "attack2": "human_000022",
+      "death": "human_000060"
+    }
+  },
+  "gameplay": {
+    "cost": 3,
+    "role": "ranged",
+    "ability": "Hurdacııı!",
+    "description": "Shouts through his loudspeaker: sound waves in a cone hurt every enemy in it and drain their mana (spreading arcs)."
+  }
+}

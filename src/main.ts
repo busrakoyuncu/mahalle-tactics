@@ -15,7 +15,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Atmosphere, nightForRound, SEASONS } from "./atmosphere.ts";
 import { Board, type Tile } from "./board.ts";
-import { CAST, type Projectile, SHOP_ODDS, traitCounts, type TraitId, UNIT } from "./game/cast.ts";
+import { CAST, type Projectile, SHOP_ODDS, traitCounts, type TraitId, UNIT, type UnitDef } from "./game/cast.ts";
 import { CoinRow } from "./game/coins.ts";
 import { ABILITY_COLOR, Combat, type Fighter, type FighterSpec } from "./game/combat.ts";
 import { type Hex, key, mirror, PLAYER_ROWS } from "./game/hex.ts";
@@ -26,6 +26,7 @@ import { type BarSource, Overlay } from "./game/overlay.ts";
 import * as props from "./game/props.ts";
 import type { HudState, PlayerRow, ReportRow } from "./hud/data.ts";
 import { Hud } from "./hud/hud.ts";
+import { ItemsGuide } from "./hud/items-guide.ts";
 import { Planner } from "./hud/planner.ts";
 import { buildStreet, type Season, STREET_Y } from "./street.ts";
 import { Gallery } from "./gallery.ts";
@@ -35,6 +36,10 @@ import { sound } from "./sound.ts";
 import { contactTime, easeArm, pinRootMotion, releaseTime, strikeTime, Unit } from "./unit.ts";
 import { Welcome } from "./welcome.ts";
 import { fatal } from "./fatal.ts";
+import { type Threat, type ThreatUnit } from "./game/threats.ts";
+import { animateThreat, facingForward, type ThreatLooks, threatUnit } from "./threat-models.ts";
+import { isComponent, ITEMS, randomComponent } from "./game/items.ts";
+import { itemIcon } from "./hud/item-icons.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 const STAR_SCALE = [1, 1, 1.12, 1.25];
@@ -232,6 +237,7 @@ const welcome = new Welcome(document.body, {
   play: () => newGame(),
   characters: () => gallery.show(),
   planner: () => planner.show(),
+  items: () => itemsGuide.show(),
 });
 const hud = new Hud(hudRoot, {
   buy: (slot) => buy(slot),
@@ -255,6 +261,7 @@ const hud = new Hud(hudRoot, {
   ready: () => {
     if (phase === "planning") startFight();
   },
+  dragItem: (index, event) => startItemDrag(index, event),
   planner: () => {
     sound.play("click");
     planner.show();
@@ -276,7 +283,7 @@ new VolumeControl(document.body);
 installTooltips(); // any element with a data-tip, anywhere on screen
 void sound.load();
 // a soft click for the menus' and the planner's buttons (the shop's have their own sounds)
-const CLICKY = ".w-option, .w-extra, .w-lang, .w-switch button, .w-link, .pl-tile, .pl-slot, .pl-button, .pl-close, .rp-tab, .ga-tile, .ga-close";
+const CLICKY = ".w-option, .w-extra, .w-lang, .w-switch button, .w-link, .pl-tile, .pl-slot, .pl-button, .pl-close, .rp-tab, .ga-tile, .ga-close, .ig-cell, .ig-make";
 addEventListener("click", (event) => (event.target as Element | null)?.closest?.(CLICKY) && sound.play("click"), { capture: true });
 // Browsers let sound start only from a user's gesture; on touch screens that's the release, not
 // the press, so every kind is tried.
@@ -292,6 +299,7 @@ function streetSound(night: number): void {
   sound.street({ "street-day": 1 - night, "street-night": night, rain: season === "spring" ? 1 : 0, wind: season === "winter" ? 1 : 0 });
 }
 const planner = new Planner(document.body, () => renderHud());
+const itemsGuide = new ItemsGuide(document.body); // from the menu: how items work, every recipe
 // the neighbours in 3D, from the menu (each shown character is made fresh, with what they hold)
 const gallery = new Gallery(document.body, (id) => (assets ? makeUnit(id, 1) : undefined));
 hud.hide(true);
@@ -430,13 +438,15 @@ function showFreeSlots(): void {
 // ---- loading ------------------------------------------------------------------------
 
 const ready = (async () => {
-  const [street, gltfs] = await Promise.all([
+  const [street, gltfs, developer, bulldozer] = await Promise.all([
     buildStreet(loader, textures),
     Promise.all(CAST.map(async (def) => [def.id, await loader.loadAsync(`/assets/units/${def.id}.glb`)] as const)),
+    loader.loadAsync("/assets/units/muteahhit.glb"), // the threats' boss, rigged like the cast
+    loader.loadAsync("/assets/props/kepce.glb"),
   ]);
   scene.add(street.group);
   const models = Object.fromEntries(gltfs) as Record<string, GLTF>;
-  for (const gltf of Object.values(models)) pinRootMotion(gltf); // everyone stays on their hex
+  for (const gltf of [...Object.values(models), developer]) pinRootMotion(gltf); // everyone stays on their hex
   // Teyze and Babaanne share an idle whose hand goes up to the chin and into the face; their
   // arm does a little less of it, just enough that no finger is inside the head (measured).
   easeArm(models.teyze, "idle", 0.88);
@@ -444,24 +454,22 @@ const ready = (async () => {
   // When each attack lands: a throw when the hand is fastest (letting go), a punch or kick
   // at full reach (contact). The second attack's striking limb is found from the clip.
   const landing = (gltf: GLTF, clip: string, bone: string, thrown: boolean) => (thrown ? releaseTime(gltf, clip, bone) : contactTime(gltf, clip, bone));
-  const release = Object.fromEntries(
-    CAST.map((def) => {
-      const m = models[def.id];
-      const thrown = !!def.projectile;
-      const has2 = m.animations.some((c) => c.name === "attack2");
-      return [
-        def.id,
-        {
-          attack: landing(m, "attack", def.attackBone ?? "RightHand", thrown),
-          ...(has2 ? (thrown ? { attack2: releaseTime(m, "attack2", "RightHand"), attack2Bone: "RightHand" } : (({ at, bone }) => ({ attack2: at, attack2Bone: bone }))(strikeTime(m, "attack2"))) : {}),
-          special: releaseTime(m, m.animations.some((c) => c.name === "special") ? "special" : "point", def.specialBone ?? "RightHand"),
-        },
-      ];
-    }),
-  ) as Record<string, { attack: number; attack2?: number; attack2Bone?: string; special: number }>;
-  return { street, models, release };
+  const timing = (m: GLTF, def: Pick<UnitDef, "projectile" | "attackBone" | "specialBone">): Release => {
+    const thrown = !!def.projectile;
+    const has2 = m.animations.some((c) => c.name === "attack2");
+    return {
+      attack: landing(m, "attack", def.attackBone ?? "RightHand", thrown),
+      ...(has2 ? (thrown ? { attack2: releaseTime(m, "attack2", "RightHand"), attack2Bone: "RightHand" } : (({ at, bone }) => ({ attack2: at, attack2Bone: bone }))(strikeTime(m, "attack2"))) : {}),
+      special: releaseTime(m, m.animations.some((c) => c.name === "special") ? "special" : "point", def.specialBone ?? "RightHand"),
+    };
+  };
+  const release = Object.fromEntries(CAST.map((def) => [def.id, timing(models[def.id], def)])) as Record<string, Release>;
+  release.muteahhit = timing(developer, { projectile: "stamp" }); // he throws his papers
+  const looks: ThreatLooks = { cast: models, developer, bulldozer: facingForward(bulldozer) };
+  return { street, models, release, looks };
 })();
 
+type Release = { attack: number; attack2?: number; attack2Bone?: string; special: number };
 let assets: Awaited<typeof ready> | undefined;
 // The season turns every two matches, in order (spring, summer, autumn, winter), counted in
 // this browser; the first one is picked at random.
@@ -507,14 +515,15 @@ ready.then(async (a) => {
 async function warmUp(): Promise<void> {
   const shelf = new THREE.Group(); // in front of the camera for one compile, never on screen
   for (const id of Object.keys(assets!.models)) shelf.add(makeUnit(id, 1).root);
+  for (const kind of ["gull", "dog", "snatcher", "bulldozer", "developer"] as const) shelf.add(threatUnit(kind, 1, assets!.looks).root);
   const maps = [props.impactTexture(), props.streakTexture(), props.plusTexture(), props.puffTexture(), props.dotTexture(), goldStar()];
   for (const color of new Set(Object.values(ABILITY_COLOR))) maps.push(props.impactTexture(color), props.twinkleTexture(color));
   for (const map of maps) shelf.add(new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })));
   // what gets thrown in a fight (each made only when thrown) and the effect meshes: a ring and
   // a ribbon trail with per-vertex colour
-  const thrown: Projectile[] = ["peg", "simit", "ball", "sugar", "seed", "candy", "checker", "stamp"];
+  const thrown: Projectile[] = ["peg", "simit", "ball", "sugar", "seed", "candy", "checker", "stamp", "mussel", "chestnut", "nut", "leblebi"];
   for (const kind of thrown) shelf.add(props.projectile(kind));
-  shelf.add(props.slipper(), props.yarnBall(), props.bigBall(), props.bigSimit(), props.tea());
+  shelf.add(props.slipper(), props.yarnBall(), props.bigBall(), props.bigSimit(), props.tea(), props.lemon(), props.tomatoCrate(), props.coals());
   shelf.add(props.ring(0xffffff));
   const ribbon = new THREE.BufferGeometry();
   ribbon.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
@@ -621,6 +630,30 @@ function makeUnit(id: string, star: number): Unit {
     case "simitci": // balanced on his cap, level, following his head (see Unit.carryOnHead)
       unit.carryOnHead(props.simitTray(), "tray");
       break;
+    case "tupcu": // the gas cylinder on his right shoulder, on the leather pad; his right foot kicks
+      unit.carryOnShoulder(props.gasCylinderOnShoulder(), "Right", "cylinder");
+      break;
+    case "sucu": // the demijohn on his left shoulder, as water men carry it; his right hand shoves
+      unit.carryOnShoulder(props.waterJug(), "Left", "jug");
+      break;
+    case "pazarci": // a fat tomato in her left fingers, shown off; the right hand swats and throws
+      unit.grasp(props.gripAt(props.tomato(0.05), 0, -0.065, 0.015), "LeftHand", { frame: "aim", aim: ahead(0.1, 0.5), grip: "cup", label: "tomato" });
+      break;
+    case "dondurmaci": // the long paddle he jabs with, forward and a little up out of the fist
+      unit.grasp(props.gripAt(props.iceCreamPaddle(), 0, 0, 0, Math.PI), "RightHand", { frame: "aim", aim: ahead(-0.3), grip: "fist", level: true, label: "paddle" });
+      break;
+    case "midyeci": // the tray of mussels by its rim, level and out from his leg; the right hand throws
+      unit.grasp(props.musselTray(0.1), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "tray" });
+      break;
+    case "misirci": // a roast corn upright on its stick in his left fist, like a torch
+      unit.grasp(props.cornCob(), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "corn" });
+      break;
+    case "hurdaci": // his loudspeaker, held like the muhtar's megaphone
+      unit.grasp(props.gripAt(props.megaphone(0.9), 0, 0.048, 0.008, Math.PI / 2), "LeftHand", { frame: "aim", aim: ahead(0.6, 1.5), grip: "fist", label: "loudspeaker" });
+      break;
+    case "bozaci": // the lantern hangs from his left fist by its ring
+      unit.grasp(props.lantern(), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "lantern" });
+      break;
   }
   scene.add(unit.root);
   return unit;
@@ -656,6 +689,9 @@ function viewFor(piece: Piece): View {
       side: 0,
       visible: true,
       barsHidden: true,
+      get items() {
+        return piece.items;
+      },
     };
     views.set(piece.uid, view);
     overlay.track(view);
@@ -922,6 +958,9 @@ function addEnemyView(uid: number, id: string, star: 1 | 2 | 3, place: Place, pi
     side: 1,
     visible: true,
     barsHidden: true,
+    get items() {
+      return e.piece?.items ?? [];
+    },
   };
   overlay.track(e);
   enemyViews.push(e);
@@ -1096,6 +1135,7 @@ function abandonFight(): void {
   if (!combat) return;
   combat.dispose();
   combat = undefined;
+  if (threatUnits.length) dismissThreat();
   fightingUnits.clear();
   overlay.clearFloats();
   fightIntro = 0;
@@ -1129,12 +1169,14 @@ function newGame(): void {
   resize(); // the shop is on screen now: frame the board above it
   hud.toast(t(season as StringId), "info");
   hud.toast(t("hintDrag"), "info");
+  hud.toast(t("startItems", { n: match.you.items.length }), "info");
 }
 
 function startPlanning(first = false): void {
   if (!match) return;
   withMerges(() => match!.combine(match!.you)); // a set bought during the fight comes together now
-  const nextRival = match.players.filter((p) => p.bot && !p.out)[match.peekOpponent()];
+  // the rival you'll meet next (none when the next round is a threat), to watch them shop
+  const nextRival = match.threatNow() ? undefined : match.players.filter((p) => p.bot && !p.out)[match.peekOpponent()];
   const rivalBefore = nextRival ? snapshot(nextRival) : undefined;
   for (const bot of match.players) if (bot.bot) match.botTurn(bot);
   phase = "planning";
@@ -1161,24 +1203,36 @@ function startFight(): void {
   if (visiting) visitRival(undefined);
   match.autoFill(match.you);
   syncViews();
-  opponent = match.opponent();
-  if (!opponent) return;
+  const threat = match.threatNow();
+  opponent = threat ? undefined : match.opponent();
+  if (!threat && !opponent) return;
+  fightThreat = threat;
   const specs: FighterSpec[] = [];
   for (const piece of match.onBoard(match.you)) {
     const view = viewFor(piece);
     view.visible = false; // the fighter's own bar takes over
     fightingUnits.add(view.unit);
-    specs.push({ def: UNIT[piece.id], star: piece.star, side: 0, hex: (piece.place as { hex: Hex }).hex, unit: view.unit, release: assets.release[piece.id] });
+    specs.push({ def: UNIT[piece.id], star: piece.star, side: 0, hex: (piece.place as { hex: Hex }).hex, unit: view.unit, release: assets.release[piece.id], items: piece.items });
   }
   visiting = undefined;
   pendingShop = undefined;
-  showRival(undefined, opponent);
-  dropIn(enemyViews.map((e) => e.unit));
-  for (const e of enemyViews) {
-    if (!e.piece || e.piece.place.kind !== "board") continue;
-    e.visible = false;
-    fightingUnits.add(e.unit);
-    specs.push({ def: UNIT[e.piece.id], star: e.piece.star, side: 1, hex: mirror(e.piece.place.hex), unit: e.unit, release: assets.release[e.piece.id] });
+  if (threat) {
+    // the threat lands on the far half
+    threatUnits = threat.units.map((u) => placeThreat(u));
+    dropIn(threatUnits.map((t) => t.unit));
+    for (const t of threatUnits) {
+      fightingUnits.add(t.unit);
+      specs.push({ def: t.spec.def, star: 1, side: 1, hex: mirror(t.spec.hex), unit: t.unit, release: threatRelease(t.spec) });
+    }
+  } else {
+    showRival(undefined, opponent);
+    dropIn(enemyViews.map((e) => e.unit));
+    for (const e of enemyViews) {
+      if (!e.piece || e.piece.place.kind !== "board") continue;
+      e.visible = false;
+      fightingUnits.add(e.unit);
+      specs.push({ def: UNIT[e.piece.id], star: e.piece.star, side: 1, hex: mirror(e.piece.place.hex), unit: e.unit, release: assets.release[e.piece.id], items: e.piece.items });
+    }
   }
   combat = new Combat(specs, {
     scene,
@@ -1187,19 +1241,21 @@ function startFight(): void {
     center: (h) => board.tile(h.col, h.row).center.clone(),
     shake: (amount) => (cameraShake = Math.max(cameraShake, amount)),
     sound: (id, at) => sound.play(id, { at }),
+    night: nightForRound(match.roundsPlayed) > 0.5,
     gold: (side, amount, at) => {
       sound.play("coin", { at });
       if (side === 0) {
         match!.you.gold += amount;
         renderHud();
-      } else opponent!.gold += amount;
+      } else if (opponent) opponent.gold += amount;
       overlay.float(at, `+₺${amount}`, "gold");
     },
   });
   phase = "fight";
   roundOutcome = undefined;
   timeTotal = timeLeft = 40;
-  hud.showBanner(t("fight"), [{ text: t("versus", { name: opponent.name }) }], "info");
+  if (threat) hud.showBanner(tx(threat.arrive), [{ text: tx(threat.name) }], "info");
+  else if (opponent) hud.showBanner(t("fight"), [{ text: t("versus", { name: opponent.name }) }], "info");
   sound.play("bell");
   sound.music("music-fight");
   renderHud();
@@ -1281,7 +1337,7 @@ function dust(at: THREE.Vector3): void {
 
 // Called every frame during a fight: settles the round when someone wins, cleans up after.
 function updateFight(dt: number): void {
-  if (!combat || !match || !opponent) return;
+  if (!combat || !match || (!opponent && !fightThreat)) return;
   if (fightIntro > 0) {
     fightIntro -= dt; // the rival's team is still landing
     for (const f of combat.fighters) f.unit.update(dt);
@@ -1294,11 +1350,16 @@ function updateFight(dt: number): void {
     roundOutcome = { won };
     const stars = (side: 0 | 1) => combat!.survivors(side).reduce((sum, f) => sum + f.star, 0);
     playedRound = { stage: match.stage, round: match.round }; // the card keeps showing this round until planning
-    const { damage, income } = match.endRound(opponent, won, { you: stars(0), them: stars(1) });
+    const { damage, income, loot } = match.endRound(opponent, won, { you: stars(0), them: stars(1) });
     const gain = { text: t("income", { n: income }), kind: "gold" as const };
     const hurt = { text: t("hpLost", { n: damage }), kind: "hp" as const };
     sound.play(won === true ? "win" : "lose");
-    if (won === true) hud.showBanner(t("won"), [gain], "win");
+    if (fightThreat) {
+      // a threat: what it left behind for the chest
+      const items = { text: loot.length ? t("itemsWon", { n: loot.length }) : t("chestFull"), kind: "gold" as const };
+      if (won === true) hud.showBanner(tx(fightThreat.won), [items, gain], "win");
+      else hud.showBanner(tx(fightThreat.lost), [hurt, items, gain], "loss");
+    } else if (won === true) hud.showBanner(t("won"), [gain], "win");
     else hud.showBanner(t(won === "draw" ? "draw" : "lost"), [hurt, gain], "loss");
     phase = "result";
     renderHud();
@@ -1311,6 +1372,7 @@ function endFight(): void {
   combat.dispose();
   combat = undefined;
   dismissRival();
+  dismissThreat();
   fightingUnits.clear();
   info.close();
   overlay.clearFloats();
@@ -1374,6 +1436,51 @@ function homecoming(ended: Map<View, { at: THREE.Vector3; yaw: number; fallen: b
       },
     );
   }
+}
+
+// ---- threats to the mahalle (src/game/threats.ts) ------------------------------------------
+
+let fightThreat: Threat | undefined; // what this fight is against, if not a rival
+let threatUnits: { unit: Unit; spec: ThreatUnit }[] = [];
+
+// A threat's unit on the far half, facing you.
+function placeThreat(spec: ThreatUnit): { unit: Unit; spec: ThreatUnit } {
+  const unit = threatUnit(spec.model, spec.def.height, assets!.looks);
+  const hex = mirror(spec.hex);
+  unit.root.position.copy(board.tile(hex.col, hex.row).center);
+  unit.root.rotation.y = 0;
+  unit.play("idle");
+  scene.add(unit.root);
+  return { unit, spec };
+}
+
+// When its blows land: the snatchers move like the tea boy whose model they wear, the developer
+// by his own clips; the seagulls, dogs and the bulldozer strike a moment into their lunge.
+function threatRelease(spec: ThreatUnit): Release {
+  if (spec.model === "snatcher") return assets!.release.cayci;
+  if (spec.model === "developer") return assets!.release.muteahhit;
+  return { attack: 0.25, special: 0.4 };
+}
+
+// After the fight the threat leaves the way a rival's team does: the ones standing fade out.
+function dismissThreat(): void {
+  for (const { unit } of threatUnits) {
+    if (!unit.root.visible || unit.dead) {
+      retire(unit);
+      continue;
+    }
+    leaving.push(unit);
+    tween(
+      0.4,
+      (k) => unit.fade(1 - ease(k)),
+      () => {
+        leaving = leaving.filter((u) => u !== unit);
+        retire(unit);
+      },
+    );
+  }
+  threatUnits = [];
+  fightThreat = undefined;
 }
 
 // The rival's team leaves after a fight: the ones still standing fade out where they are, still
@@ -1455,7 +1562,9 @@ function hudState(): HudState {
   const m = match!;
   const you = m.you;
   const bots = m.players.filter((p) => p.bot);
-  const next = phase === "planning" ? bots.filter((b) => !b.out)[m.peekOpponent()] : opponent;
+  // in a threat round there's no rival to mark; the round card names the threat instead
+  const threat = phase === "planning" ? m.threatNow() : fightThreat;
+  const next = phase === "planning" ? (threat ? undefined : bots.filter((b) => !b.out)[m.peekOpponent()]) : opponent;
   return {
     stage: phase === "result" && playedRound ? playedRound.stage : m.stage,
     round: phase === "result" && playedRound ? playedRound.round : m.round,
@@ -1478,6 +1587,8 @@ function hudState(): HudState {
     planned: planner.planned,
     table: playerTable(m, next),
     report: reportRows(),
+    chest: [...you.items],
+    threat: threat ? tx(threat.short) : undefined,
     visiting,
     boardIds: m.onBoard(you).map((p) => p.id),
     ownedIds: you.pieces.map((p) => p.id),
@@ -1768,7 +1879,71 @@ canvas.addEventListener("lostpointercapture", (event) => {
 addEventListener("blur", () => {
   dropPress();
   endDrag(false);
+  endItemDrag();
 });
+
+// ---- items: from the chest onto a character ---------------------------------------------
+
+// An item picked up from the chest follows the pointer and grows over someone who can take it;
+// let go over a character to give it to them (three items each; during a fight, the bench only).
+let itemDrag: { index: number; ghost: HTMLElement } | undefined;
+
+function startItemDrag(index: number, event: PointerEvent): void {
+  if (!match || event.button !== 0 || visiting || phase === "menu" || phase === "over") return;
+  const id = match.you.items.at(index);
+  if (!id) return;
+  event.preventDefault();
+  endItemDrag();
+  const ghost = document.createElement("div");
+  ghost.className = "item-ghost";
+  ghost.append(itemIcon(id));
+  document.body.append(ghost);
+  itemDrag = { index, ghost };
+  moveItem(event);
+  sound.play("pick");
+  addEventListener("pointermove", moveItem);
+  addEventListener("pointerup", dropItem);
+  addEventListener("pointercancel", endItemDrag);
+}
+
+function itemTarget(event: PointerEvent): View | undefined {
+  const view = viewUnder(event);
+  return view?.visible ? view : undefined;
+}
+
+function moveItem(event: PointerEvent): void {
+  if (!itemDrag) return;
+  itemDrag.ghost.style.left = `${event.clientX}px`;
+  itemDrag.ghost.style.top = `${event.clientY}px`;
+  itemDrag.ghost.classList.toggle("over", !!itemTarget(event));
+}
+
+function endItemDrag(): void {
+  removeEventListener("pointermove", moveItem);
+  removeEventListener("pointerup", dropItem);
+  removeEventListener("pointercancel", endItemDrag);
+  itemDrag?.ghost.remove();
+  itemDrag = undefined;
+}
+
+function dropItem(event: PointerEvent): void {
+  const drag = itemDrag;
+  const view = drag ? itemTarget(event) : undefined;
+  endItemDrag();
+  if (!drag || !view || !match) return;
+  const piece = view.piece;
+  const fighting = phase !== "planning";
+  if (fighting && piece.place.kind === "board") return hud.toast(t("itemNotInFight"), "warn");
+  const before = [...piece.items];
+  if (!match.equip(match.you, piece, drag.index, fighting)) return hud.toast(t("itemFull"), "warn");
+  sound.play("place", { at: view.unit.root.position });
+  const made = piece.items.find((id, i) => !isComponent(id) && before.at(i) !== id);
+  if (made) {
+    hud.toast(t("itemMade", { name: tx(ITEMS[made].name) }), "good");
+    view.unit.flash(0xffe6a3, 0.6);
+  }
+  renderHud();
+}
 
 // ---- clicks: character cards and the lively street ------------------------------------
 
@@ -1790,17 +1965,17 @@ function pickables(): Pickable[] {
   const you = match.you;
   for (const view of views.values()) {
     if (fightingUnits.has(view.unit) || !view.unit.root.visible) continue;
-    out.push({ unit: view.unit, subject: () => ({ def: UNIT[view.piece.id], star: view.piece.star, side: 0, traits: match!.traits(you) }) });
+    out.push({ unit: view.unit, subject: () => ({ def: UNIT[view.piece.id], star: view.piece.star, side: 0, traits: match!.traits(you), items: view.piece.items }) });
   }
   for (const e of enemyViews) {
     if (fightingUnits.has(e.unit)) continue;
-    out.push({ unit: e.unit, subject: () => ({ def: UNIT[e.id], star: e.star as 1 | 2 | 3, side: 1, traits: rival ? match!.traits(rival) : {} }) });
+    out.push({ unit: e.unit, subject: () => ({ def: UNIT[e.id], star: e.star as 1 | 2 | 3, side: 1, traits: rival ? match!.traits(rival) : {}, items: e.piece?.items }) });
   }
   if (combat) {
     const sides = [0, 1].map((side) => sideTraits(combat!.fighters.filter((f) => f.side === side).map((f) => f.def.id)));
     for (const f of combat.fighters) {
       if (f.dead) continue;
-      out.push({ unit: f.unit, subject: () => ({ def: f.def, star: f.star, side: f.side, traits: sides[f.side], live: () => liveOf(f) }) });
+      out.push({ unit: f.unit, subject: () => ({ def: f.def, star: f.star, side: f.side, traits: sides[f.side], items: f.items, live: () => liveOf(f) }) });
     }
   }
   return out;
@@ -1925,6 +2100,10 @@ renderer.setAnimationLoop((time) => {
   for (const view of views.values()) if (!fightingUnits.has(view.unit)) view.unit.update(dt);
   for (const e of enemyViews) if (!fightingUnits.has(e.unit)) e.unit.update(dt);
   for (const unit of leaving) unit.update(dt);
+  for (const { unit, spec } of threatUnits) {
+    if (!fightingUnits.has(unit)) unit.update(dt);
+    animateThreat(unit, spec.model, elapsed);
+  }
   updateRival(dt);
   if (drag) {
     // a carried piece: a slow dangle and a small bob, plus the lean from moving it
@@ -1966,7 +2145,7 @@ renderer.setAnimationLoop((time) => {
 });
 
 // For poking at the game from the browser console (development only).
-if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return match; }, get combat() { return combat; }, board, camera, controls, debug, renderer, scene, views, startFight, newGame, atmosphere, dust, gallery, sync: () => (syncViews(), renderHud()) } });
+if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return match; }, get combat() { return combat; }, board, camera, controls, debug, renderer, scene, views, startFight, newGame, atmosphere, dust, gallery, sync: () => (syncViews(), renderHud()), give: (n = 4) => (match?.loot(match.you, Array.from({ length: n }, randomComponent)), renderHud()) } });
 // dev only: the grip lab (see src/dev/lab.ts), e.g. `await game.lab.clash("anne")`
 if (import.meta.env.DEV) {
   void import("./dev/lab.ts").then((lab) => {
@@ -1980,6 +2159,7 @@ if (import.meta.env.DEV) {
       scene.remove(unit.root);
       return unit;
     };
-    Object.assign((window as unknown as { game: object }).game, { lab: { clash, make, THREE } });
+    const shots = (list: [string, string, number, string?][], width?: number, height?: number) => lab.shots(make, list, width, height);
+    Object.assign((window as unknown as { game: object }).game, { lab: { clash, make, shots, THREE } });
   });
 }

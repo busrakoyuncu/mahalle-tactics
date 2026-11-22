@@ -103,7 +103,17 @@ load); the Tea Boy a hanging tea tray, kept level and a hand's width out from hi
 a ball of yarn in her fingers; Dad a rolled newspaper and the TV remote; the Barber his
 scissors; the Auntie an oklava by one handle; the Headman his megaphone, hanging out from his
 side; the Doorman his broom and the Uncle his cane, standing to the ground; and the Kid's
-football rests at her right foot and rolls along as she moves. Each sits in the palm (worked
+football rests at her right foot and rolls along as she moves. The street vendors: the Gas Man
+carries a household tüp (a fat 12 kg cylinder with its collar and foot ring) on his leather
+shoulder pad, and the Water Man a ridged 19-litre demijohn on his other shoulder
+(`Unit.carryOnShoulder`, set on the top of the shoulder found from the skin and fixed to the
+collarbone); the Boza Seller a glowing lantern, hanging from the fist; the Ice Cream Man his long
+paddle with two scoops and an upside-down cone on its tip; the Mussel Seller a tray of mussels
+held by its rim, out from his leg; the Corn Seller a roast corn cob (rows of kernels, grill
+marks, the husk peeled back) upright on its stick; the Junk Man a loudspeaker; the Market Woman
+one fat tomato in her fingers (her hand comes to her body in her clips, so a basket would go
+through her). Her head was lowered onto her shoulders as in her picture
+(`tools/assets/shorten_bone.py --bone Head --by 0.7`: the neck the model came with was too long). Each sits in the palm (worked
 out from the wrist and knuckle joints in one fixed moment of the idle, so every copy holds it
 the same way), points where it's aimed in the character's own frame (rigs turn their hands very
 differently), and the fingers close round it (a fist, or cupped for a ball) on top of whatever
@@ -177,23 +187,112 @@ the shop (the view's centre is shifted up into that band), so on a short or wide
 bench is never hidden behind the shop. In the console, `game.debug.speed = 0.2`
 gives slow motion and `game.debug.orbit = true` lifts the camera limits.
 
+### Threats to the mahalle (boss rounds)
+
+The last round of every stage (1-5, 2-5, …) is a **threat** instead of a rival
+(`src/game/threats.ts`); on the round card that round's dot is a coral diamond, and the card
+names the threat. Everyone meets it, the bots in their quick estimate. Beat it and your chest
+gets **two items**; lose and it still gets **one**, for only 2 + stage health. Win and loss
+streaks run on through it.
+
+| Stage | Threat | How it fights |
+|---|---|---|
+| 1 | **Simit-Stealing Seagulls** (*Simit Hırsızı Martılar*) | six fast birds that dive at your team |
+| 2 | **Stray Dog Pack** (*Sokak Köpekleri*) | four tough, hard-biting strays |
+| 3 | **Snatchers** (*Kapkaççılar*) | three who dart at your weakest for 1000 damage |
+| 4 | **The Developer's Bulldozer** (*Müteahhidin Kepçesi*) | one huge machine whose scoop hits everyone around it and stuns |
+| 5+ | **The Developer** (*Müteahhit*) with his bulldozer | papers that stun a group, 10% stronger every stage |
+
+The seagull and the stray dog (with the ear tag Istanbul's strays wear) are built in code
+(`src/threat-models.ts`): the gull beats its wings and the dog trots. The snatchers are the Tea
+Boy's model in hoodie dark. The developer and his bulldozer are generated like the cast
+(`content/characters/muteahhit.json`, with the bulldozer as its prop `kepce`, $1.10 for both):
+the developer is rigged with the cast's clips, and his special and second attack are the
+Headman's, copied onto his skeleton for free (below); the bulldozer is a still model.
+
+Their numbers were set with the fight simulator against the boards bots build in simulated
+matches, items included: a board of the time beats the gulls about 85–90% of the time, the dogs
+about 80%, the snatchers 70–80%, the bulldozer about 60% and the developer about 50%. Their
+strength in the bots' quick estimate was set to give the bots the same odds. `node
+tools/balance/economy.ts` plays threat rounds with real fights and prints your win rate per stage.
+
+### Items
+
+Items work as in TFT, kept small (`src/game/items.ts`). There are four basic items, each one stat:
+**Tea Glass** (attack speed), **Slipper** (attack damage), **Quilt** (health) and **Lemon
+Cologne** (special power). Any two on one character combine into one of 10 finished items, which
+keeps both stats and adds an effect: the **Samovar** speeds up with every attack, the
+**Mother-in-Law's Slipper** stuns every third hit, the **Teapot** heals for some of the damage it
+deals, the **80° Cologne** splashes specials onto the target's neighbours, and so on (every one is
+listed, with its numbers, in both languages in that file). A character holds at most three. There
+were six basic items and 21 finished ones at first; that was too much to keep in your head for a
+casual game, so the Evil Eye Bead and the Sunflower Seeds went, with the 11 items made from them.
+
+Everyone starts a game with two random basic items (`START_ITEMS`), so items are part of the game
+from the first round; a toast points the player to them.
+
+Items wait in the **chest** (*Çeyiz sandığı*), one row just above the shop's left end. Drag one
+onto a character to give it to them; a basic item dropped on someone who holds one becomes a
+finished item, with a toast naming it. During a fight only the bench can be handed items. Selling
+a character puts its items back in the chest, and a star-up passes the copies' items on to the
+one that stays. Small icons under each health bar show who holds what, and every item has a
+tooltip with its stats, its effect and its recipe (a basic item lists all six things it can
+become). Bots give their items to their strongest characters, finishing a basic item first.
+
+The icons are painted: all fourteen items on one Nano Banana Pro sheet ($0.15, so they share
+one look; `tools/assets/item-sheet.ts` shows the prompt and price and renders it with `--yes`),
+cut into `public/assets/items/<id>.webp` by `tools/assets/item_icons.py` (the paper flooded away
+from each cell's edges, flecks dropped, each item trimmed and centred). In the game each sits on
+a solid tile of its own colour with a dark rim, chosen so the picture stands out on it, so it
+reads on the board as well as in the HUD; a finished item's tile also has a gold ring
+(`src/hud/item-icons.ts`).
+
+The welcome screen has an **Items** card (`src/hud/items-guide.ts`): how items are won and handed
+out, and every recipe in one table, the four basic items along the top and down the side and what
+each pair makes where they meet. Pointing at an item shows its stats, effect and recipe beside
+it. "How to play" there has a line about the threats and items too.
+
+Anywhere an item shows (the chest, a character's card) its tooltip is a card of its own
+(`itemCard`, through `richTip` in `src/hud/tooltip.ts`): its picture, what it adds and does, its
+recipe, and for a basic item each thing it makes with the others and what that does. A
+character's card shows the three items it holds (empty places dashed), and its health, attack and
+speed include what they add.
+
+How strong items are was set with the fight simulator (`Member.items` in `tools/balance/sim.ts`):
+in mirror fights of four against four, one character with one finished item takes its team from
+about 52% to 73%, two items to about 85%. Each of the 10 finished items alone lands between about
+68% and 76% (within the simulator's noise of each other), after passes that took health and
+shields down and damage up, and nudged the Simit Tray, the Grocer's Scales and the Teapot. Items drop in the threat rounds
+(above); in development, `game.give(4)` in the console fills the chest.
+
 ### Balance
 
 The numbers come from simulated fights (`tools/balance/`), run on the game's own fight code
 with stand-in characters (no models, nothing drawn; a fight takes a few milliseconds):
 
 - `node tools/balance/sim.ts teams 8000`: random teams of equal gold value (4 to 7 a side, a
-  third of them ★2s): each character's share of wins on the teams it's in. Every character is
-  between 47% and 53%, so each is worth its price. `early` does the same with 2 or 3 a side,
+  third of them ★2s): each character's share of wins on the teams it's in. With twenty
+  characters every one is between 46% and 57%, so each is worth its price (the street vendors
+  were tuned in here: the Corn Seller's coals and the Junk Man's loudspeaker up, the Ice Cream
+  Man down). `early` does the same with 2 or 3 a side,
   as in the first rounds: the Barber is an early-game character (59%) and the Auntie grows
   into the game (43% early, 54% later).
 - `duels` and `mirrors`: one on one, and three copies against three, every pair. Ranged
   characters lose one on one to melee, as they should in a team game.
 - `traits`: each trait level switched on and off for the same kinds of teams; a first step
-  adds about +5 to +12 points of win share, a second step about +20 to +30.
+  adds about +5 to +12 points of win share, a trait's top step about +26 to +41 (the three
+  six-member levels: Neighbours +36, Street Vendors +33, Gossips +31).
 - `node tools/balance/economy.ts 100`: whole matches with four bots on the real shop, pool,
   income and damage. A match lasts about 20 rounds, the first player is out around round 20;
   income is about two thirds base, a seventh streaks, the rest interest, wins and Esnaf.
+
+Bots build like players: each picks a trait to build toward (the one it has the most different
+members of, kept until another is clearly ahead), buys its members first, sells others first
+when the bench is full, and fields the board that is strongest counting its traits (swapping
+pieces in from the bench while that helps) rather than just its strongest pieces. With twenty
+characters a player who goes all in reaches six of a trait by round 10 to 15; bots get one to
+six on about one board in ten by round 20. A bigger cast thins the shop: about 3 ★2s on a board
+at round 10 (4.3 with twelve characters), and ★3s are rare.
 
 Stars follow the usual rule: health ×1.8 at ★2 and ×3.24 at ★3, attack damage and specials
 ×1.5 and ×2.25 (with both at ×1.8, a ★2 one-cost beat a ★1 three-cost of the same gold by far).
@@ -202,12 +301,12 @@ Stars follow the usual rule: health ×1.8 at ★2 and ×3.24 at ★3, attack dam
 
 ### The cast
 
-Twelve neighbours, each with two or three of eight traits, so a team can be built several ways:
+Twenty neighbours, each with two or three of nine traits, so a team can be built several ways:
 
 | Cost | Character | Traits | Basic attack | Special (full mana) |
 |---|---|---|---|---|
 | 1 | Mom | Household, Sharpshooter | clothes pegs | Flying Slipper: 190 and a 1.5 s stun |
-| 1 | Simit Seller | Shopkeeper, Sharpshooter | small simits | Fresh Simit!: a giant simit rolls through a line of enemies |
+| 1 | Simit Seller | Shopkeeper, Sharpshooter, Street Vendor | small simits | Fresh Simit!: a giant simit rolls through a line of enemies |
 | 1 | Kid | Household, Sharpshooter | kicks her football | Window Breaker: the ball bounces between 3 enemies |
 | 1 | Tea Boy | Shopkeeper, Kahvehane | sugar cubes | Tea's on Me: heals the two most hurt allies |
 | 2 | Dad | Household, Kahvehane, Unbothered | newspaper swat | Remote Control: 160 and a 2 s stun |
@@ -218,21 +317,33 @@ Twelve neighbours, each with two or three of eight traits, so a team can be buil
 | 3 | Caretaker | Neighbours, Unbothered | a shoo with his foot | Everybody Out!: stuns every enemy next to him |
 | 3 | Uncle | Neighbours, Kahvehane, Elder | tavla checkers | In My Day…: the enemies around his target nod off |
 | 4 | Headman | Neighbours, Elder | his rubber stamp | Announcement: the whole team attacks 45% faster |
+| 1 | Mussel Seller | Street Vendor, Sharpshooter | stuffed mussels | With Lemon!: a lemon bursts over a group, 30% slower |
+| 1 | Water Man | Gossip, Neighbours | a shove | Water's Here!: heals and gives mana to allies within 2; allies next to him always gain mana faster |
+| 2 | Corn Seller | Street Vendor, Kahvehane | roast chestnuts | Piping Hot!: hot coals burn seven tiles for 3 s |
+| 2 | Market Woman | Shopkeeper, Gossip | a swat | Fresh Ones!: a crate of tomatoes bursts over a group; they hit 25% weaker |
+| 3 | Gas Man | Street Vendor, Neighbours | a kick | Gaaas!: slams his cylinder down, stunning everyone next to him |
+| 3 | Junk Man | Street Vendor, Gossip | nuts and bolts | Junk Buyer!: a loudspeaker blast down a cone; they lose mana |
+| 4 | Boza Seller | Street Vendor, Elder, Neighbours | roasted chickpeas | Boozaa!: a lantern light heals allies within 2 over 4 s, more on night rounds |
+| 4 | Ice Cream Man | Street Vendor, Gossip | paddle jabs | Maraş Trick: twirls, hitting, slowing and stealing mana from everyone next to him; the first attack on him misses |
 
 Every card shows two badges, explained in a tooltip: **melee** or **ranged** (with the reach in
-hexes), and a role. **Tank** (Dad, Grocer, Caretaker) takes the hits for the team: in the sims
-they take by far the most damage, 990 to 1,360 a fight against 470 to 750 for most others.
-**Skill** (Kid, Tea Boy, Barber, Grandma, Uncle, Headman): the special does the work, half their
-damage or more, or their healing (the Tea Boy) or help (the Headman's announcement). **Attack**
-(Mom, Simit Seller, Auntie): most of their damage comes from basic attacks. `node
+hexes), and a role. **Tank** (Dad, Grocer, Caretaker, Water Man, Gas Man) takes the hits for
+the team: in the sims they take by far the most damage. **Skill** (Kid, Tea Boy, Barber,
+Grandma, Uncle, Headman, Mussel Seller, Corn Seller, Market Woman, Junk Man, Boza Seller): the
+special does the work, half their damage or more, or their healing (the Tea Boy, the Boza
+Seller) or help (the Headman's announcement). **Attack** (Mom, Simit Seller, Auntie, Ice Cream
+Man): most of their damage comes from basic attacks. `node
 tools/balance/sim.ts roles` measures it. On shop cards and planner tiles they're two dots in
 the top-right corner; on the character card and in the gallery, labelled chips.
 
 Traits (counting different characters on the board): **Household** (2/4: the family attacks
 faster, twice as fast once anyone on the team falls), **Shopkeepers** (2/4: extra lira after every fight),
-**Neighbours** (2/4: more health for the whole team), **Kahvehane** (2/3: tea breaks heal),
+**Neighbours** (2/4/6: more health for the whole team), **Kahvehane** (2/4: tea breaks heal),
 **Sharpshooters** (2/4: more damage), **Unbothered** (2/3: less damage taken), **Gossips**
-(2/3: whoever they hit takes more damage for a while) and **Elders** (2/3: start with mana).
+(2/4/6: whoever they hit takes more damage for a while), **Elders** (2/4: start with mana) and
+**Street Vendors** (*Seyyar*, 2/4/6: when one uses its special, the others gain mana, so with
+six of them the specials chain). Neighbours, Gossips and Street Vendors have seven members
+each, so a team can be built around reaching six.
 All numbers live in `src/game/cast.ts`; English and Turkish text sit side by side there and
 in `src/game/i18n.ts`.
 
@@ -351,6 +462,29 @@ npm run optimize -- --max 1024 public/assets/units/anne.glb
 npm run optimize -- --max 2048 public/assets/scenery/apartman.glb
 npm run optimize -- --max 1024 public/assets/textures/parke.png   # → parke.webp
 ```
+
+A character rigged without some clip can take it from another one rigged on the same skeleton,
+instead of paying for a new rig: `tools/assets/borrow_clips.py` copies each bone's turn from its
+rest pose onto the other's rest pose, and the hips' movement (the other bones keep their own
+lengths). Hyper3D fits its own clips to each body, so a copied clip is close, not exact: look at
+it in the review page before using it. Run it before `npm run optimize`.
+
+With `--replace` it swaps a clip the character already has: the Ice Cream Man's second attack
+folded his arm (and his long paddle) behind his back, so he has the Water Man's kick instead,
+and the Boza Seller calls out with the Headman's announcement pose, which keeps his lantern hand
+clear of his coat. `game.lab.clash(id)` measures held props against the body through every
+clip and `game.lab.shots([[id, clip, seconds, view], …])` draws those moments (dev only).
+
+```bash
+python3 tools/assets/borrow_clips.py --source art/characters/muhtar/rigged-002.glb \
+  public/assets/units/muteahhit.glb --clips special attack2
+python3 tools/assets/borrow_clips.py --replace --source art/characters/sucu/rigged-001.glb \
+  public/assets/units/dondurmaci.glb --clips attack2
+```
+
+Shop cards and portraits come from the character's image with `tools/assets/cards.py <id>…`:
+a square from just above the head for the portrait, the upper body cut out for the card (the
+background taken away by flooding in from the edges, so a white shirt stays).
 
 ## Character assets
 
@@ -483,3 +617,22 @@ in the built game with the production headers turned up and fixed:
 - **Smaller things:** bench pieces don't hop after every fight, a resize keeps your zoom and
   pan, quality only steps down below 27 fps (a browser holding pages to 30 isn't a slow
   computer), and the console handle `window.game` exists only in development.
+
+Before the twenty-character version (street vendors, items, threats), again a review and
+playthroughs:
+
+- **Played through:** a whole game in the browser, 23 rounds to the champion screen, with the
+  gulls, dogs, snatchers and bulldozer, items dropped, combined and held, ★3s, and no errors.
+  Every new special was watched as it went off; every held prop was checked against its owner's
+  body through every clip (`game.lab.clash`) and drawn (`game.lab.shots`).
+- **Probes:** 1,500 random fights (all twenty, random stars and items, every threat): mana always
+  between 0 and full, never two on one hex, every fight over by 43 s, nothing left in the scene.
+  300 matches of random buys, sells, moves and items: no piece or item lost or doubled.
+- **Fixed:** pointing at the board during a threat round threw on every move (a threat isn't in
+  the cast, and the trait count looked it up); threat cards no longer ask for a portrait.
+  80° Cologne splashed again from every enemy an area special hit, and splashes counted the
+  Grocer's Scales and the tomatoes twice. Heals stopped once a fight is decided. A sold
+  character's items always come back, even past ten (the chest shows a second row), and a
+  threat won with a full chest says so.
+- **Size:** a first visit downloads about 26 MB (43 MB before compression), most of it the
+  twenty characters; everything is cached after. The offline zip is 25 MB.

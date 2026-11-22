@@ -10,6 +10,7 @@ import type { Unit } from "../unit.ts";
 import { STAR_DAMAGE, STAR_HEALTH, type TraitId, traitCounts, traitValue, type UnitDef } from "./cast.ts";
 import { distance, type Hex, key, neighbours } from "./hex.ts";
 import { lang, tx } from "./i18n.ts";
+import { type ItemId, itemStats } from "./items.ts";
 import type { BarSource, Overlay } from "./overlay.ts";
 import * as props from "./props.ts";
 
@@ -33,7 +34,16 @@ export const ABILITY_COLOR: Record<string, number> = {
   sweep: 0xe6cf9a,
   lecture: 0xc9c2e0,
   announce: 0x4fb3d9,
+  lemon: 0xf2d33c,
+  water: 0x7fc4e0,
+  coals: 0xf08a3c,
+  tomato: 0xd0473a,
+  slam: 0xe6cf9a,
+  loudspeaker: 0xe3c35a,
+  boza: 0xffc874,
+  twirl: 0xcfe8f5,
 };
+const SEYYAR = 0xe3c35a; // the vendors' mana passing between them
 
 interface Timed {
   amount: number;
@@ -47,6 +57,7 @@ export interface FighterSpec {
   hex: Hex;
   unit: Unit;
   release: { attack: number; attack2?: number; attack2Bone?: string; special: number }; // seconds into each clip
+  items?: readonly ItemId[];
 }
 
 export class Fighter implements BarSource {
@@ -74,6 +85,8 @@ export class Fighter implements BarSource {
   slow: Timed = { amount: 0, until: 0 };
   exposed: Timed = { amount: 0, until: 0 };
   rumour: Timed = { amount: 0, until: 0 };
+  weak: Timed = { amount: 0, until: 0 }; // hits this much weaker (the Market Woman's tomatoes)
+  dodges = 0; // basic attacks on it that still miss (the Ice Cream Man's first)
   taunt?: { by: Fighter; until: number };
   target?: Fighter;
   cooldown = 0.25 + Math.random() * 0.9; // nobody opens on the same beat
@@ -100,6 +113,13 @@ export class Fighter implements BarSource {
   healed = 0;
   visible = true;
   tabPaid = false;
+  // items (see items.ts): what they hold, and what their effects keep count of
+  readonly items: readonly ItemId[];
+  speedBonus = 0; // attack speed from items, as a share
+  abilityMult = 1; // what a special does, from items
+  semaver = 0; // attacks so far, each a little faster (Samovar)
+  splashAt = -1; // when 80° Cologne last splashed (once per special, however many it hits)
+  strikes = 0; // basic attacks landed (Mother-in-Law's Slipper stuns every third)
 
   constructor(spec: FighterSpec) {
     this.def = spec.def;
@@ -114,6 +134,17 @@ export class Fighter implements BarSource {
     this.toughness = spec.def.toughness ?? 0;
     this.maxMana = spec.def.mana;
     this.mana = spec.def.startMana;
+    this.items = spec.items ?? [];
+    const st = itemStats(this.items);
+    this.maxHp = this.hp = this.maxHp + (st.health ?? 0);
+    this.damage *= 1 + (st.damage ?? 0);
+    this.speedBonus = st.attackSpeed ?? 0;
+    this.abilityMult = 1 + (st.power ?? 0);
+    if (spec.def.ability.kind === "twirl") this.dodges = 1;
+  }
+
+  holds(item: ItemId): boolean {
+    return this.items.includes(item);
   }
 
   get root(): THREE.Object3D {
@@ -141,6 +172,7 @@ export interface CombatContext {
   gold(side: 0 | 1, amount: number, at: THREE.Vector3): void;
   shake?(amount: number): void; // nudges the camera on big hits
   sound?(id: string, at?: THREE.Vector3): void; // a sound effect, panned by where it happens
+  night?: boolean; // a night round (the Boza Seller's call is stronger)
 }
 
 // What each special sounds like as it goes off (the slipper's smack waits for it to land).
@@ -157,9 +189,17 @@ const ABILITY_SOUND: Record<string, string> = {
   sweep: "broom",
   lecture: "lecture",
   announce: "megaphone",
+  lemon: "throw",
+  water: "tea",
+  coals: "throw",
+  tomato: "throw",
+  slam: "land",
+  loudspeaker: "megaphone",
+  boza: "tea",
+  twirl: "broom",
 };
 // Specials that throw what the character was holding: it leaves the hand for a while.
-const ABILITY_LENDS: Record<string, string> = { slipper: "slipper", yarn: "yarn", ball: "ball" };
+const ABILITY_LENDS: Record<string, string> = { slipper: "slipper", yarn: "yarn", ball: "ball", tomato: "tomato" };
 // What a thrown basic attack sounds like when it lands.
 const THROWN_SOUND: Record<string, string> = { simit: "hit-soft", stamp: "hit-soft", ball: "ball-bounce" };
 
@@ -180,6 +220,14 @@ const IMPACT: Record<string, { en: string[]; tr: string[] }> = {
   shave: { en: ["SNIP!"], tr: ["ÇAT!"] },
   yarn: { en: ["BOING!"], tr: ["HOP!"] },
   sweep: { en: ["SWOOSH!"], tr: ["HOOP!"] },
+  mussel: { en: ["Plop!"], tr: ["Cup!"] },
+  chestnut: { en: ["Tok!"], tr: ["Tok!"] },
+  nut: { en: ["Clank!"], tr: ["Tın!"] },
+  leblebi: { en: ["Tik!"], tr: ["Tık!"] },
+  lemon: { en: ["SQUIRT!"], tr: ["FIŞŞ!"] },
+  tomato: { en: ["SPLAT!"], tr: ["ŞLAP!"] },
+  slam: { en: ["CLANG!"], tr: ["GÜMM!"] },
+  twirl: { en: ["WHIRR!"], tr: ["VIZZ!"] },
 };
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
@@ -200,12 +248,25 @@ export class Combat {
   private readonly later: { at: number; fn: () => void }[] = [];
   private readonly sideTraits: [Partial<Record<TraitId, number>>, Partial<Record<TraitId, number>>];
   private nextTea = 3;
+  private nextItemTick = 1;
   ended = false;
 
   constructor(specs: FighterSpec[], ctx: CombatContext) {
     this.ctx = ctx;
     this.fighters = specs.map((s) => new Fighter(s));
-    this.sideTraits = [0, 1].map((side) => traitCounts(this.fighters.filter((f) => f.side === side).map((f) => f.def.id))) as [Partial<Record<TraitId, number>>, Partial<Record<TraitId, number>>];
+    // each different character on a side counts once towards its traits (read from the fighters'
+    // own definitions, so a threat, which isn't in the cast, counts for nothing)
+    const sideTraits = (side: 0 | 1) => {
+      const out: Partial<Record<TraitId, number>> = {};
+      const seen = new Set<string>();
+      for (const f of this.fighters) {
+        if (f.side !== side || seen.has(f.def.id)) continue;
+        seen.add(f.def.id);
+        for (const trait of f.def.traits) out[trait] = (out[trait] ?? 0) + 1;
+      }
+      return out;
+    };
+    this.sideTraits = [sideTraits(0), sideTraits(1)];
     for (const f of this.fighters) {
       this.occupied.set(key(f.hex), f);
       const v = (trait: TraitId) => traitValue(trait, this.sideTraits[f.side][trait] ?? 0);
@@ -220,6 +281,7 @@ export class Combat {
       ctx.overlay.track(f);
     }
     for (const f of this.fighters) this.faceNearest(f);
+    for (const f of this.fighters) if (f.def.ability.kind === "water") this.auraRing(f, ABILITY_COLOR.water);
   }
 
   private trait(side: 0 | 1, trait: TraitId): number {
@@ -252,7 +314,8 @@ export class Combat {
   private attackSpeed(f: Fighter): number {
     const buffs = f.buffs.filter((b) => b.until > this.time).reduce((sum, b) => sum + b.amount, 0);
     const slow = f.slow.until > this.time ? 1 - f.slow.amount : 1;
-    return f.def.attackSpeed * (1 + f.angry + buffs) * slow;
+    const items = f.speedBonus + 0.06 * Math.min(10, f.semaver);
+    return f.def.attackSpeed * (1 + f.angry + buffs + items) * slow;
   }
 
   // ---- the loop -----------------------------------------------------------------------
@@ -273,11 +336,21 @@ export class Combat {
     }
     for (let i = this.effects.length - 1; i >= 0; i--) if (!this.effects[i].update(dt)) this.effects.splice(i, 1);
 
-    if (this.time >= this.nextTea) {
+    if (this.time >= this.nextTea && this.winner === undefined) {
       this.nextTea += 3;
       for (const f of this.fighters) {
         const sip = f.alive && f.has("kahvehane") ? this.trait(f.side, "kahvehane") : 0;
         if (sip && f.hp < f.maxHp) this.heal(f, f.maxHp * sip);
+      }
+    }
+
+    if (this.time >= this.nextItemTick && this.winner === undefined) {
+      this.nextItemTick += 1;
+      for (const f of this.fighters) {
+        if (!f.alive) continue;
+        if (f.holds("ceyiz")) this.mend(f, f.maxHp * 0.01); // Dowry Chest
+        // the Water Man keeps the allies next to him going: a little mana every second
+        if (f.def.ability.kind === "water") for (const ally of this.alliesOf(f)) if (ally !== f && distance(ally.hex, f.hex) === 1) this.gainMana(ally, 3 * STAR_DAMAGE[f.star]);
       }
     }
 
@@ -554,8 +627,19 @@ export class Combat {
     });
   }
 
-  private hit(source: Fighter, target: Fighter, amount: number, ability: boolean, feel: { word?: string } = {}): void {
+  // `feel.item`: a blow an item made, which sets off no more; `feel.quiet`: a special's small
+  // repeated damage (burning coals), added up and shown like basic hits.
+  private hit(source: Fighter, target: Fighter, amount: number, ability: boolean, feel: { word?: string; item?: boolean; quiet?: boolean } = {}): void {
     if (target.dead || this.winner !== undefined) return; // decided: what's still in the air lands harmlessly
+    if (!ability && !feel.item && target.dodges > 0) {
+      target.dodges--; // the Ice Cream Man pulls it away, like the cone
+      this.ctx.overlay.float(target.root.position.clone().setY(target.root.position.y + target.height * 1.1), tx({ en: "Missed!", tr: "Kaçtı!" }), "status");
+      return;
+    }
+    const base = amount; // what items that pass a blow on start from (they apply these again)
+    if (source.weak.until > this.time) amount *= 1 - source.weak.amount;
+    // items that change a blow before it lands
+    if (source.holds("kantar") && target.hp > target.maxHp / 2) amount *= 1.45; // Grocer's Scales
     const amp = 1 + (target.exposed.until > this.time ? target.exposed.amount : 0) + (target.rumour.until > this.time ? target.rumour.amount : 0);
     let damage = amount * source.dmgMult * amp * (1 - target.toughness) * target.takenMult;
     const raw = damage;
@@ -568,18 +652,21 @@ export class Combat {
     source.dealt += raw;
     if (ability) source.dealtBySpecial += raw;
     target.taken += raw;
+    if (source.holds("demlik")) this.mend(source, raw * 0.1); // Teapot
+    if (!feel.item) this.itemsOnHit(source, target, base, ability);
     // The one hit doesn't react: with this many blows landing, any knock or flinch reads as
     // shaking. The strike, the sparks, the number and the word carry the hit.
     const specialWord = source.def.ability.kind === "ball" ? "ballSpecial" : source.def.ability.kind;
-    const word = feel.word ?? (ability && IMPACT[specialWord] ? specialWord : undefined);
+    const loud = ability && !feel.quiet;
+    const word = feel.word ?? (loud && IMPACT[specialWord] ? specialWord : undefined);
     if (word && IMPACT[word]) this.ctx.overlay.impact(target.root.position.clone().setY(target.root.position.y + target.height * 0.75), pick(IMPACT[word][lang.get()]), ability);
     if (!target.action?.casting) this.gainMana(target, Math.min(12, 2 + raw * 0.04));
     if (!ability && source.gossip) target.rumour = { amount: source.gossip, until: this.time + 3 };
-    if (ability) this.impactFx(this.contact(target, source), 0.5, ABILITY_COLOR[source.def.ability.kind] ?? 0xffffff);
+    if (loud) this.impactFx(this.contact(target, source), 0.5, ABILITY_COLOR[source.def.ability.kind] ?? 0xffffff);
     // a special's number shows at once (with anything still adding up); basic hits are added
     // up and shown at most every 0.4 s per target
     target.unshown += raw;
-    if (ability || this.time >= target.numberAt) this.showDamage(target, ability);
+    if (loud || this.time >= target.numberAt) this.showDamage(target, loud);
     if (target.hp <= 0) this.kill(target);
   }
 
@@ -614,6 +701,50 @@ export class Combat {
     this.risingFx(f.root.position, "plus");
     this.sfx("heal", f.root.position);
     this.ctx.overlay.float(f.root.position.clone().setY(f.root.position.y + f.height * 0.9), `+${Math.round(healed)}`, "heal");
+  }
+
+  // Health back with no show: for what heals a little all the time (items).
+  private mend(f: Fighter, amount: number): void {
+    const healed = Math.min(amount, f.maxHp - f.hp);
+    if (healed <= 0 || f.dead) return;
+    f.hp += healed;
+    f.healed += healed;
+  }
+
+  private shield(f: Fighter, amount: number, seconds: number): void {
+    f.shield = Math.max(f.shield, Math.round(amount));
+    f.shieldUntil = Math.max(f.shieldUntil, this.time + seconds);
+  }
+
+  // What items do when their holder lands a blow: a basic attack, or a special.
+  private itemsOnHit(source: Fighter, target: Fighter, amount: number, ability: boolean): void {
+    if (!ability) {
+      if (source.holds("semaver")) source.semaver++; // Samovar
+      if (source.holds("kaynana") && ++source.strikes % 3 === 0) this.stun(target, 0.8); // Mother-in-Law's Slipper
+      if (source.holds("tabla")) {
+        // Simit Tray: another enemy near the target
+        const other = this.enemiesOf(source)
+          .filter((e) => e !== target && distance(e.hex, target.hex) <= 2)
+          .sort((a, b) => distance(a.hex, target.hex) - distance(b.hex, target.hex))[0];
+        if (other) this.hit(source, other, amount * 0.5, false, { item: true });
+      }
+      if (source.holds("supurge")) {
+        // Caretaker's Broom: the enemy right behind the target
+        const behind = this.enemiesOf(source).find((e) => e !== target && distance(e.hex, target.hex) === 1 && distance(e.hex, source.hex) > distance(target.hex, source.hex));
+        if (behind) this.hit(source, behind, amount * 0.75, false, { item: true });
+      }
+    } else if (source.holds("kolonya80") && source.splashAt !== this.time) {
+      // 80° Cologne: a special splashes onto the target's neighbours, once (an area special hits
+      // several at the same moment: only the first splashes)
+      source.splashAt = this.time;
+      for (const e of this.enemiesOf(source)) if (e !== target && distance(e.hex, target.hex) === 1) this.hit(source, e, amount * 0.5, true, { item: true });
+    }
+  }
+
+  // What items do once their holder's special has gone off.
+  private itemsAfterCast(f: Fighter): void {
+    if (f.holds("mendil")) f.buffs.push({ amount: 0.6, until: this.time + 4 }); // Cologne Hanky
+    if (f.holds("ihlamur")) this.heal(f, f.maxHp * 0.12); // Linden Tea
   }
 
   private gainMana(f: Fighter, amount: number): void {
@@ -721,8 +852,9 @@ export class Combat {
     });
   }
 
-  // Bands of sound rolling out of the Headman's megaphone.
-  private soundWaves(f: Fighter, color: number): void {
+  // Bands of sound rolling out of the Headman's megaphone (bigger, `size`, for the Junk Man's
+  // loudspeaker).
+  private soundWaves(f: Fighter, color: number, size = 1): void {
     const arcs = [0, 1, 2].map((i) => {
       const arc = new THREE.Mesh(
         new THREE.TorusGeometry(0.35, 0.025, 6, 20, Math.PI * 0.7),
@@ -739,8 +871,8 @@ export class Combat {
         t += dt;
         for (const { arc, delay } of arcs) {
           const k = Math.max(0, Math.min(1, (t - delay) / 0.7));
-          arc.position.copy(f.root.position).addScaledVector(forward, 0.25 + k * 1.2).setY(f.root.position.y + f.height * 0.82);
-          arc.scale.setScalar(0.6 + k * 1.6);
+          arc.position.copy(f.root.position).addScaledVector(forward, 0.25 + k * 1.2 * size).setY(f.root.position.y + f.height * 0.82);
+          arc.scale.setScalar((0.6 + k * 1.6) * size);
           (arc.material as THREE.MeshBasicMaterial).opacity = k > 0 && k < 1 ? 0.8 * (1 - k) : 0;
         }
         if (t < 1.2) return true;
@@ -900,6 +1032,162 @@ export class Combat {
     });
   }
 
+  // Drops flying out from a point and falling: a lemon's squirt, water, tomato.
+  private splashFx(at: THREE.Vector3, color: number, size: number, count: number): void {
+    const drops = Array.from({ length: count }, (_, i) => {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: props.dotTexture(), color, transparent: true, depthWrite: false }));
+      this.show(s);
+      const a = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+      const out = (0.9 + Math.random() * 0.8) * size;
+      return { s, v: new THREE.Vector3(Math.cos(a) * out, 1.4 + Math.random() * 1.2, Math.sin(a) * out), p: at.clone().setY(at.y + 0.3), r: 0.06 + Math.random() * 0.05 };
+    });
+    let t = 0;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        for (const d of drops) {
+          d.v.y -= 6 * dt;
+          d.p.addScaledVector(d.v, dt);
+          d.s.position.copy(d.p);
+          d.s.scale.setScalar(d.r * (1 - t * 0.6));
+          d.s.material.opacity = Math.max(0, 1 - t / 0.65);
+        }
+        if (t < 0.65) return true;
+        this.drop(...drops.map((d) => d.s));
+        return false;
+      },
+    });
+  }
+
+  // A flat splat on the ground that fades: lemon juice, tomato.
+  private groundMark(at: THREE.Vector3, color: number, radius: number, seconds: number): void {
+    const mark = new THREE.Mesh(new THREE.CircleGeometry(radius, 20), new THREE.MeshBasicMaterial({ map: props.dotTexture(), color, transparent: true, opacity: 0, depthWrite: false }));
+    mark.rotation.x = -Math.PI / 2;
+    mark.position.copy(at).setY(at.y + 0.03);
+    this.show(mark);
+    let t = 0;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        const grow = Math.min(1, t / 0.12);
+        mark.scale.setScalar(0.4 + 0.6 * grow);
+        mark.material.opacity = 0.7 * Math.min(1, (seconds - t) / 0.5);
+        if (t < seconds) return true;
+        this.drop(mark);
+        return false;
+      },
+    });
+  }
+
+  // A ring rolling out across the ground from someone: a shockwave, a splash of water.
+  private waveFx(at: THREE.Vector3, color: number, radius: number, seconds: number): void {
+    const wave = props.ring(color, 0.86, 1);
+    wave.position.copy(at).setY(at.y + 0.04);
+    this.show(wave);
+    let t = 0;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        const k = Math.min(1, t / seconds);
+        wave.scale.setScalar(0.25 + (radius - 0.25) * (1 - (1 - k) ** 2));
+        (wave.material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - k);
+        if (k < 1) return true;
+        this.drop(wave);
+        return false;
+      },
+    });
+  }
+
+  // A tile of glowing coals, flickering, with sparks going up, for `seconds`.
+  private emberPatch(at: THREE.Vector3, seconds: number): void {
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(0.48, 6), new THREE.MeshBasicMaterial({ map: props.dotTexture(), color: 0xff8a3c, transparent: true, opacity: 0, depthWrite: false }));
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.copy(at).setY(at.y + 0.035);
+    this.show(glow);
+    let t = 0;
+    let spark = Math.random() * 0.4;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        spark -= dt;
+        if (spark <= 0 && t < seconds - 0.3) {
+          spark = 0.45 + Math.random() * 0.3;
+          this.risingFx(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5)), "twinkle", 0xffa24a, 2);
+        }
+        const fadeIn = Math.min(1, t / 0.2);
+        const fadeOut = Math.min(1, (seconds - t) / 0.4);
+        glow.material.opacity = (0.6 + Math.sin(t * 17 + at.x * 5) * 0.12) * fadeIn * fadeOut;
+        if (t < seconds) return true;
+        this.drop(glow);
+        return false;
+      },
+    });
+  }
+
+  // The Boza Seller's lantern light: a warm glow on the ground two hexes round him, while it heals.
+  private lanternAura(f: Fighter, seconds: number): void {
+    const light = new THREE.Mesh(new THREE.CircleGeometry(2.3, 32), new THREE.MeshBasicMaterial({ map: props.dotTexture(), color: ABILITY_COLOR.boza, transparent: true, opacity: 0, depthWrite: false }));
+    light.rotation.x = -Math.PI / 2;
+    this.show(light);
+    let t = 0;
+    let motes = 0;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        motes -= dt;
+        light.position.copy(f.root.position).setY(f.root.position.y + 0.03);
+        const k = Math.min(1, t / 0.35) * Math.min(1, (seconds - t) / 0.5);
+        light.material.opacity = (0.5 + Math.sin(t * 4) * 0.08) * k;
+        if (motes <= 0 && t < seconds - 0.4) {
+          motes = 0.5;
+          this.risingFx(f.root.position, "twinkle", ABILITY_COLOR.boza, 4);
+        }
+        if (t < seconds && f.alive) return true;
+        this.drop(light);
+        return false;
+      },
+    });
+  }
+
+  // The Ice Cream Man's twirl: a frosty ribbon going round him and snowflakes flying off.
+  private swirlFx(f: Fighter, color: number): void {
+    const centre = () => f.root.position.clone().setY(f.root.position.y + f.height * 0.55);
+    let angle = f.root.rotation.y;
+    let t = 0;
+    const point = () => {
+      const c = centre();
+      return c.add(new THREE.Vector3(Math.sin(angle) * 0.75, Math.sin(t * 9) * 0.05, Math.cos(angle) * 0.75));
+    };
+    this.trail(() => (f.dead ? undefined : point()), color, 0.1, 0, 0.6);
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        angle += dt * 13;
+        if (t < 0.6) return true;
+        return false;
+      },
+    });
+    this.risingFx(f.root.position, "twinkle", color, 8);
+  }
+
+  // A faint ring round someone's feet for as long as they stand: an aura (the Water Man's).
+  private auraRing(f: Fighter, color: number): void {
+    const ring = props.ring(color, 0.95, 1.05);
+    (ring.material as THREE.MeshBasicMaterial).opacity = 0;
+    this.show(ring);
+    let t = Math.random() * 3;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        ring.position.copy(f.root.position).setY(f.root.position.y + 0.03);
+        (ring.material as THREE.MeshBasicMaterial).opacity = f.alive ? 0.22 + Math.sin(t * 2.2) * 0.08 : 0;
+        if (f.alive && this.winner === undefined) return true;
+        this.drop(ring);
+        return false;
+      },
+    });
+  }
+
   // A soft puff of dust where someone falls.
   private dustFx(at: THREE.Vector3): void {
     const puffs = Array.from({ length: 7 }, (_, i) => {
@@ -976,7 +1264,12 @@ export class Combat {
       case "tab":
         return this.enemiesOf(f).some((e) => distance(e.hex, f.hex) <= 2);
       case "sweep":
+      case "slam":
+      case "twirl":
         return this.enemiesOf(f).some((e) => distance(e.hex, f.hex) <= 1);
+      case "water":
+      case "boza":
+        return true;
       default:
         return distance(f.hex, target.hex) <= f.range;
     }
@@ -1016,12 +1309,26 @@ export class Combat {
         const thrown = ABILITY_LENDS[f.def.ability.kind];
         if (thrown) f.unit.lend(thrown, 1.4);
         this.ability(f, target);
+        this.itemsAfterCast(f);
+        this.vendorsShout(f);
       },
     };
   }
 
+  // Street Vendors: one calls out and the others, hearing it, gain mana.
+  private vendorsShout(f: Fighter): void {
+    if (!f.has("seyyar")) return;
+    const amount = this.trait(f.side, "seyyar");
+    if (!amount) return;
+    for (const ally of this.alliesOf(f)) {
+      if (ally === f || !ally.has("seyyar")) continue;
+      this.gainMana(ally, amount);
+      this.risingFx(ally.root.position, "twinkle", SEYYAR, 3);
+    }
+  }
+
   private ability(f: Fighter, target: Fighter): void {
-    const value = f.def.ability.value * STAR_DAMAGE[f.star];
+    const value = f.def.ability.value * STAR_DAMAGE[f.star] * f.abilityMult; // items add to what a special does
     const enemiesNear = (hex: Hex, radius: number) => this.enemiesOf(f).filter((e) => distance(e.hex, hex) <= radius);
     switch (f.def.ability.kind) {
       case "slipper": {
@@ -1097,9 +1404,112 @@ export class Combat {
           this.ctx.overlay.float(e.root.position.clone().setY(e.height * 1.3), "Zzz", "status");
         }
         return;
+      case "lemon": {
+        const fruit = props.lemon();
+        this.trail(() => (fruit.parent ? fruit.position.clone() : undefined), ABILITY_COLOR.lemon, 0.05, 0, 1.2);
+        return this.throw(f, fruit, target, "RightHand", 0.7, () => {
+          this.sfx("slipper", target.root.position);
+          this.splashFx(target.root.position, ABILITY_COLOR.lemon, 1, 14);
+          this.groundMark(target.root.position, ABILITY_COLOR.lemon, 0.95, 1.2);
+          for (const e of enemiesNear(target.hex, 1)) {
+            this.hit(f, e, value, true);
+            e.slow = { amount: 0.3, until: this.time + 2.5 };
+          }
+        });
+      }
+      case "water": {
+        this.waveFx(f.root.position, ABILITY_COLOR.water, 2.3, 0.6);
+        this.splashFx(f.root.position.clone().setY(f.root.position.y + f.height * 0.7), 0x8fd0e8, 0.9, 18);
+        for (const ally of this.alliesOf(f).filter((a) => distance(a.hex, f.hex) <= 2)) {
+          this.heal(ally, value, f);
+          if (ally !== f) this.gainMana(ally, 15);
+        }
+        return;
+      }
+      case "coals": {
+        const lumps = props.coals();
+        return this.throw(f, lumps, target, "RightHand", 0.8, () => {
+          const tiles = [target.hex, ...neighbours(target.hex)];
+          const burning = new Set(tiles.map(key));
+          for (const h of tiles) this.emberPatch(this.ctx.center(h), 3);
+          this.sfx("hit-soft", target.root.position);
+          // half a second at a time for three seconds, whoever stands on the coals then
+          for (let i = 1; i <= 6; i++) {
+            this.later.push({
+              at: this.time + i * 0.5,
+              fn: () => {
+                if (f.dead && i > 1) return;
+                for (const e of this.enemiesOf(f)) if (burning.has(key(e.hex))) this.hit(f, e, value * 0.5, true, { item: true, quiet: true });
+              },
+            });
+          }
+        });
+      }
+      case "tomato": {
+        const crate = props.tomatoCrate();
+        return this.throw(f, crate, target, "RightHand", 0.9, () => {
+          this.sfx("slipper", target.root.position);
+          this.ctx.shake?.(0.06);
+          this.splashFx(target.root.position.clone().setY(target.root.position.y + 0.4), ABILITY_COLOR.tomato, 1.2, 20);
+          for (const e of enemiesNear(target.hex, 1)) {
+            this.hit(f, e, value, true);
+            e.weak = { amount: 0.25, until: this.time + 3 };
+            this.groundMark(e.root.position, ABILITY_COLOR.tomato, 0.42, 3);
+          }
+        });
+      }
+      case "slam":
+        this.ctx.shake?.(0.14);
+        this.waveFx(f.root.position, ABILITY_COLOR.slam, 1.5, 0.45);
+        this.dustFx(f.root.position);
+        for (const e of enemiesNear(f.hex, 1)) {
+          this.hit(f, e, value, true);
+          this.stun(e, 1.5);
+        }
+        return;
+      case "loudspeaker": {
+        this.soundWaves(f, ABILITY_COLOR.loudspeaker, 1.7);
+        const ahead = target.root.position.clone().sub(f.root.position).setY(0).normalize();
+        for (const e of this.enemiesOf(f)) {
+          const d = distance(f.hex, e.hex);
+          if (d > 3) continue;
+          const to = e.root.position.clone().sub(f.root.position).setY(0).normalize();
+          if (d > 1 && to.dot(ahead) < Math.cos((40 * Math.PI) / 180)) continue; // outside the cone
+          this.hit(f, e, value, true);
+          e.mana = Math.max(0, e.mana - 30);
+        }
+        return;
+      }
+      case "boza": {
+        const total = value * (this.ctx.night ? 1.5 : 1);
+        this.lanternAura(f, 4);
+        for (let i = 1; i <= 4; i++) {
+          this.later.push({
+            at: this.time + i,
+            fn: () => {
+              if (f.dead || this.winner !== undefined) return;
+              for (const ally of this.alliesOf(f)) if (distance(ally.hex, f.hex) <= 2) this.heal(ally, total / 4, f);
+            },
+          });
+        }
+        return;
+      }
+      case "twirl": {
+        this.swirlFx(f, ABILITY_COLOR.twirl);
+        let stolen = 0;
+        for (const e of enemiesNear(f.hex, 1)) {
+          this.hit(f, e, value, true);
+          e.slow = { amount: 0.4, until: this.time + 2.5 };
+          const take = Math.min(25, e.mana);
+          e.mana -= take;
+          stolen += take;
+        }
+        f.mana = Math.min(f.maxMana, f.mana + stolen); // the special has already been paid for
+        return;
+      }
       case "announce": {
         this.soundWaves(f, 0x4fb3d9);
-        const amount = f.def.ability.value * (f.star === 1 ? 1 : f.star === 2 ? 1.35 : 1.8);
+        const amount = f.def.ability.value * (f.star === 1 ? 1 : f.star === 2 ? 1.35 : 1.8) * f.abilityMult;
         for (const ally of this.alliesOf(f)) {
           ally.buffs.push({ amount, until: this.time + 5 });
           this.risingFx(ally.root.position, "twinkle", 0x4fb3d9, 4);

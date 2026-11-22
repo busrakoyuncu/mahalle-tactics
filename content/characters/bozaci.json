@@ -1,0 +1,31 @@
+{
+  "id": "bozaci",
+  "name": "Boza Seller",
+  "synergy": [
+    "seyyar",
+    "elder",
+    "neighbours"
+  ],
+  "image_prompt": {
+    "subject": "A tall, calm old Turkish winter street seller of about seventy with a white moustache, rosy cheeks and a gentle, sleepy smile.",
+    "hair": "White hair under a dark plum knitted wool hat.",
+    "outfit": "A long plum grey winter coat buttoned to the neck, a coral red scarf wound twice around the neck, fingerless wool gloves, dark trousers and black boots."
+  },
+  "rig": {
+    "animations": {
+      "idle": "human_000090",
+      "move": "human_000028",
+      "attack": "human_000064",
+      "special": "human_000020",
+      "victory": "human_000009",
+      "attack2": "human_000021",
+      "death": "human_000060"
+    }
+  },
+  "gameplay": {
+    "cost": 4,
+    "role": "support",
+    "ability": "Boozaaa!",
+    "description": "His night call: a warm lantern aura heals allies within two tiles over 4 seconds, stronger on night rounds (glow, rising sparks)."
+  }
+}
