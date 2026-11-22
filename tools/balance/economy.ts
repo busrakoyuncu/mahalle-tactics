@@ -45,6 +45,7 @@ function play(t: Totals): void {
     const survivors = (side: 0 | 1) => (side === 0 ? m.onBoard(m.you) : opponent ? m.onBoard(opponent) : []).slice(0, r.alive[side]).reduce((s, x) => s + x.star, 0);
     if (threat) (t.threats[m.stage] ??= [0, 0])[won === true ? 0 : 1]++;
     m.endRound(opponent, won, { you: survivors(0), them: survivors(1) });
+    m.autoPick(m.you); // after a threat: the reward a bot would take
     for (const p of m.players) {
       if (p.out && p.outRound === m.roundsPlayed) t.outRound.push(m.roundsPlayed);
       if (p.out) continue;

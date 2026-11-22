@@ -2,7 +2,7 @@
 # renewed automatically) or ":80" for plain HTTP on the server's address.
 {$SITE_ADDRESS::80} {
 	root * /srv
-	# the models' geometry and animation squeeze to about 60% (24 MB to 14 MB); pictures and
+	# the models' geometry and animation squeeze to about 65% (22 MB to 14 MB); pictures and
 	# sounds are compressed already and go as they are
 	encode {
 		zstd
@@ -21,10 +21,17 @@
 	# browsers may keep them for a year.
 	@hashed path_regexp ^/assets/[^/]+-[A-Za-z0-9_-]{8}\.(js|css|woff2?)$
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
-	# Everything else (the page, models, sounds, pictures) keeps its name: browsers ask each
-	# time and get a quick "not modified" unless it changed.
-	@named not path_regexp ^/assets/[^/]+-[A-Za-z0-9_-]{8}\.(js|css|woff2?)$
-	header @named Cache-Control "no-cache"
+	# The page itself: browsers ask each time (it names the bundles of the current build).
+	@page path / /index.html
+	header @page Cache-Control "no-cache"
+	# Models, sounds and pictures keep their names: browsers keep them for an hour without asking
+	# (a game reloaded, or played again soon, doesn't re-check some 150 files), then check again
+	# and get a quick "not modified" unless a new build changed them.
+	@named {
+		not path_regexp ^/assets/[^/]+-[A-Za-z0-9_-]{8}\.(js|css|woff2?)$
+		not path / /index.html
+	}
+	header @named Cache-Control "public, max-age=3600"
 
 	header {
 		X-Content-Type-Options "nosniff"

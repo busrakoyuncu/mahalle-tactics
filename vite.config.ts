@@ -1,0 +1,16 @@
+// The build stamps the game with its version (the git commit, or APP_VERSION when the build has no
+// git, as in Docker: `docker build --build-arg APP_VERSION=$(git rev-parse --short HEAD) .`), so a
+// player's screenshot or error card says which build it was.
+import { execSync } from "node:child_process";
+import { defineConfig } from "vite";
+
+function version(): string {
+  if (process.env.APP_VERSION) return process.env.APP_VERSION;
+  try {
+    return execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+export default defineConfig({ define: { __APP_VERSION__: JSON.stringify(version()) } });

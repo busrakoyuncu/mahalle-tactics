@@ -10,6 +10,15 @@
     "hair": "Short curly black hair.",
     "outfit": "A white short-sleeved shirt with thin teal blue stripes and the top button open, a white waist apron, dark jeans rolled up at the ankles and plastic slippers with socks."
   },
+  "props": [
+    {
+      "id": "midye-kovasi",
+      "use": "held",
+      "image_prompt": {
+        "subject": "One small enamel bucket of stuffed mussels: a teal blue pail with a wire handle, heaped with black mussel shells, a few open showing orange rice filling, and two lemon wedges on top."
+      }
+    }
+  ],
   "rig": {
     "animations": {
       "idle": "human_000025",

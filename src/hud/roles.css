@@ -1,50 +1,77 @@
-/* Role and reach badges: round dots for card corners, labelled chips for cards that have room.
-   Attack orange and tank blue as in the fight report, skill lilac, reach in cream. */
+/* Role and reach badges: solid round badges for card corners, labelled chips for cards that
+   have room. Each kind its own colour: tank blue, attack orange, skill purple, melee red,
+   ranged green. The shapes are cream on the colour; `cut` lines are in the badge colour. */
 
 .role-dots {
   display: grid;
-  gap: 3px;
+  gap: 4px;
 }
 .role-dot {
-  --c: #fffaee;
+  --c: #8a7660;
+  position: relative;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 25px;
+  height: 25px;
   border-radius: 50%;
-  background: rgb(30 24 36 / 0.72);
-  color: var(--c);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 55%, transparent);
+  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--c) 55%, #fff) 0, var(--c) 55%, color-mix(in srgb, var(--c) 70%, #000) 100%);
+  color: #fffaee;
+  box-shadow: 0 0 0 1.5px #fffaee, 0 0 0 3px #2f2a35, 0 3px 4px rgb(20 14 24 / 0.45);
 }
 .role-dot svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
+  filter: drop-shadow(0 1px 0 rgb(20 14 24 / 0.45));
+}
+/* a ranged badge carries its reach in a tag on its corner */
+.role-dot[data-range]::after {
+  content: attr(data-range);
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 2px;
+  border-radius: 7px;
+  background: #fffaee;
+  color: #2f2a35;
+  font: 800 9.5px/13px "Grandstander", system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 0 0 1.5px #2f2a35;
+}
+.role-icon .cut {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.7;
+  stroke-linecap: round;
 }
 
 .role-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
 }
 .role-chip {
-  --c: #5c4f62;
+  --c: #8a7660;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 9px 3px 6px;
+  padding: 2px 10px 3px 4px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--c) 16%, transparent);
-  color: color-mix(in srgb, var(--c) 80%, #2f2a35);
+  background: var(--c);
+  color: #fffaee;
   font: 700 12px/1.2 "Grandstander", system-ui, sans-serif;
+  box-shadow: 0 0 0 1.5px #2f2a35, 0 2px 3px rgb(20 14 24 / 0.3);
+  text-shadow: 0 1px 0 rgb(20 14 24 / 0.35);
 }
 .role-chip svg {
-  width: 14px;
-  height: 14px;
-  color: var(--c);
+  width: 16px;
+  height: 16px;
+  color: #fffaee;
 }
 
-.role-dot.tank, .role-chip.tank { --c: #6f9ad0; }
-.role-dot.skill, .role-chip.skill { --c: #b59be0; }
-.role-dot.attack, .role-chip.attack { --c: #ef9a5a; }
-.role-dot.melee, .role-dot.ranged { --c: #f1e6c8; }
-.role-chip.melee, .role-chip.ranged { --c: #8a7660; }
+.role-dot.tank, .role-chip.tank { --c: #4a80c8; }
+.role-dot.attack, .role-chip.attack { --c: #e0702c; }
+.role-dot.skill, .role-chip.skill { --c: #8d5fd0; }
+.role-dot.melee, .role-chip.melee { --c: #c4434d; }
+.role-dot.ranged, .role-chip.ranged { --c: #2c9670; }

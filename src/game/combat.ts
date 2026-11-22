@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { StunStars } from "../effects.ts";
 import type { Unit } from "../unit.ts";
 import { STAR_DAMAGE, STAR_HEALTH, type TraitId, traitCounts, traitValue, type UnitDef } from "./cast.ts";
-import { distance, type Hex, key, neighbours } from "./hex.ts";
+import { all as allHexes, distance, type Hex, key, neighbours } from "./hex.ts";
 import { lang, tx } from "./i18n.ts";
 import { type ItemId, itemStats } from "./items.ts";
 import type { BarSource, Overlay } from "./overlay.ts";
@@ -17,6 +17,10 @@ import * as props from "./props.ts";
 const MANA_PER_ATTACK = 10;
 const MOVE_SPEED = 2.2;
 const FIGHT_SECONDS = 40;
+// Overtime: from 25 s every blow lands 15% harder for each second past it and healing halves,
+// so a fight tips toward an end before the police come at 40 s.
+export const OVERTIME_SECONDS = 25;
+const OVERTIME_RAMP = 0.15;
 const PROJECTILE_SPEED = 7.5;
 const CAST_SPEED = 1.15; // specials play a little faster than recorded, but slow enough to read
 
@@ -56,7 +60,7 @@ export interface FighterSpec {
   side: 0 | 1;
   hex: Hex;
   unit: Unit;
-  release: { attack: number; attack2?: number; attack2Bone?: string; special: number }; // seconds into each clip
+  release: { attack: number; attackBone?: string; attack2?: number; attack2Bone?: string; special: number }; // seconds into each clip, and the limb that lands it
   items?: readonly ItemId[];
 }
 
@@ -65,7 +69,7 @@ export class Fighter implements BarSource {
   readonly star: 1 | 2 | 3;
   readonly side: 0 | 1;
   readonly unit: Unit;
-  readonly release: { attack: number; attack2?: number; attack2Bone?: string; special: number };
+  readonly release: { attack: number; attackBone?: string; attack2?: number; attack2Bone?: string; special: number };
   hex: Hex;
   hp: number;
   maxHp: number;
@@ -113,8 +117,9 @@ export class Fighter implements BarSource {
   healed = 0;
   visible = true;
   tabPaid = false;
+  mark?: TraitId; // the trait pointed at in the traits list, if they have it (its icon over the head)
   // items (see items.ts): what they hold, and what their effects keep count of
-  readonly items: readonly ItemId[];
+  items: readonly ItemId[];
   speedBonus = 0; // attack speed from items, as a share
   abilityMult = 1; // what a special does, from items
   semaver = 0; // attacks so far, each a little faster (Samovar)
@@ -147,6 +152,21 @@ export class Fighter implements BarSource {
     return this.items.includes(item);
   }
 
+  // Items handed over in the middle of a fight: what they add is worked out again from what it
+  // holds now. Health added is added to what it has left as well; a finished item's effects
+  // count from now on.
+  setItems(items: readonly ItemId[]): void {
+    const before = itemStats(this.items);
+    const after = itemStats(items);
+    this.items = [...items];
+    const health = (after.health ?? 0) - (before.health ?? 0);
+    this.maxHp += health;
+    if (this.alive) this.hp = Math.max(1, Math.min(this.maxHp, this.hp + Math.max(0, health)));
+    this.damage *= (1 + (after.damage ?? 0)) / (1 + (before.damage ?? 0));
+    this.speedBonus = after.attackSpeed ?? 0;
+    this.abilityMult = 1 + (after.power ?? 0);
+  }
+
   get root(): THREE.Object3D {
     return this.unit.root;
   }
@@ -173,6 +193,8 @@ export interface CombatContext {
   shake?(amount: number): void; // nudges the camera on big hits
   sound?(id: string, at?: THREE.Vector3): void; // a sound effect, panned by where it happens
   night?: boolean; // a night round (the Boza Seller's call is stronger)
+  police?(): void; // time ran out: flash the police lights
+  overtime?(): void; // overtime has started
 }
 
 // What each special sounds like as it goes off (the slipper's smack waits for it to land).
@@ -250,6 +272,8 @@ export class Combat {
   private nextTea = 3;
   private nextItemTick = 1;
   ended = false;
+  policed = false; // the time ran out: the police came and took both sides (a draw)
+  overtime = false; // past OVERTIME_SECONDS: blows land harder, healing halves
 
   constructor(specs: FighterSpec[], ctx: CombatContext) {
     this.ctx = ctx;
@@ -395,7 +419,11 @@ export class Combat {
     if (this.winner === undefined) {
       const left = [0, 1].map((side) => this.fighters.some((f) => f.side === side && f.alive));
       if (!left[0] || !left[1]) this.finish(left[0] ? 0 : left[1] ? 1 : "draw");
-      else if (this.time >= FIGHT_SECONDS) this.finish("draw");
+      else if (this.time >= FIGHT_SECONDS) this.police();
+      else if (this.time >= OVERTIME_SECONDS && !this.overtime) {
+        this.overtime = true;
+        this.ctx.overtime?.(); // the HUD says so
+      }
     }
   }
 
@@ -412,6 +440,21 @@ export class Combat {
       },
     });
     this.later.push({ at: this.time + 2.6, fn: () => (this.ended = true) });
+  }
+
+  // Time's up and nobody has won: the police turn up, lights flashing, and take both sides away.
+  // It counts as a draw.
+  private police(): void {
+    this.policed = true;
+    this.sfx("megaphone");
+    for (const f of this.fighters) {
+      if (!f.alive) continue;
+      f.action = undefined;
+      f.move = undefined;
+      this.ctx.overlay.float(f.root.position.clone().setY(f.root.position.y + f.height * 1.15), tx({ en: "Arrested!", tr: "Gözaltı!" }), "status");
+    }
+    this.ctx.police?.(); // the red and blue lights (drawn by the HUD, so no new lights in the scene)
+    this.finish("draw");
   }
 
   // Survivors of the side that won, for the damage the loser takes.
@@ -571,7 +614,7 @@ export class Combat {
     const gap = f.root.position.distanceTo(target.root.position);
     f.unit.strike(release, f.def.projectile ? 0.05 : THREE.MathUtils.clamp(gap - 0.88, 0, 0.1));
     if (!f.def.projectile) this.sfx("swing", f.root.position);
-    const limb = second ? f.release.attack2Bone : f.def.attackBone;
+    const limb = second ? f.release.attack2Bone : (f.release.attackBone ?? f.def.attackBone);
     f.action = {
       release,
       end: release + 0.12,
@@ -592,7 +635,7 @@ export class Combat {
           });
         } else {
           if (target.alive) {
-            this.sfx(limb === "RightFoot" ? "kick" : "punch", target.root.position);
+            this.sfx(limb?.endsWith("Foot") ? "kick" : "punch", target.root.position);
             this.basicBurst(target, f, 0.3);
             f.unit.freeze(0.06); // the striker holds the moment of contact
           }
@@ -633,7 +676,7 @@ export class Combat {
     if (target.dead || this.winner !== undefined) return; // decided: what's still in the air lands harmlessly
     if (!ability && !feel.item && target.dodges > 0) {
       target.dodges--; // the Ice Cream Man pulls it away, like the cone
-      this.ctx.overlay.float(target.root.position.clone().setY(target.root.position.y + target.height * 1.1), tx({ en: "Missed!", tr: "Kaçtı!" }), "status");
+      this.ctx.overlay.float(target.root.position.clone().setY(target.root.position.y + target.height * 1.1), tx({ en: "Missed!", tr: "Iska!" }), "status");
       return;
     }
     const base = amount; // what items that pass a blow on start from (they apply these again)
@@ -641,7 +684,7 @@ export class Combat {
     // items that change a blow before it lands
     if (source.holds("kantar") && target.hp > target.maxHp / 2) amount *= 1.45; // Grocer's Scales
     const amp = 1 + (target.exposed.until > this.time ? target.exposed.amount : 0) + (target.rumour.until > this.time ? target.rumour.amount : 0);
-    let damage = amount * source.dmgMult * amp * (1 - target.toughness) * target.takenMult;
+    let damage = amount * source.dmgMult * amp * (1 - target.toughness) * target.takenMult * this.overtimeDamage();
     const raw = damage;
     if (target.shield > 0) {
       const absorbed = Math.min(target.shield, damage);
@@ -693,7 +736,13 @@ export class Combat {
     return true;
   }
 
+  // How much harder blows land in overtime (1 before it).
+  private overtimeDamage(): number {
+    return this.time < OVERTIME_SECONDS ? 1 : 1 + OVERTIME_RAMP * (this.time - OVERTIME_SECONDS);
+  }
+
   private heal(f: Fighter, amount: number, by: Fighter = f): void {
+    if (this.time >= OVERTIME_SECONDS) amount *= 0.5; // overtime: healing halves
     const healed = Math.min(amount, f.maxHp - f.hp);
     if (healed <= 0) return;
     f.hp += healed;
@@ -705,6 +754,7 @@ export class Combat {
 
   // Health back with no show: for what heals a little all the time (items).
   private mend(f: Fighter, amount: number): void {
+    if (this.time >= OVERTIME_SECONDS) amount *= 0.5;
     const healed = Math.min(amount, f.maxHp - f.hp);
     if (healed <= 0 || f.dead) return;
     f.hp += healed;
@@ -1079,6 +1129,342 @@ export class Combat {
     });
   }
 
+  // An area special lands: every hex it reaches lights up in its colour, rippling out from the
+  // middle (a filled hex with a bright rim that pops in and fades), so you can see what it hit.
+  // A blow ("hit") also flashes a starburst in the middle, rolls a shockwave out and throws a
+  // couple of puffs in its colour off every hex; a heal ("heal") sends pluses up from every hex
+  // instead, gently. `tiles` overrides the round area (the Junk Man's cone).
+  private areaBurst(center: Hex, radius: number, color: number, opts: { tiles?: Hex[]; style?: "hit" | "heal"; quiet?: boolean } = {}): void {
+    const style = opts.style ?? "hit";
+    const hexes = opts.tiles ?? allHexes().filter((h) => distance(h, center) <= radius);
+    const light = new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.5);
+    const pieces = hexes.map((h) => {
+      const at = this.ctx.center(h);
+      const fill = new THREE.Mesh(new THREE.CircleGeometry(0.5, 6, Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false }));
+      const rim = new THREE.Mesh(new THREE.RingGeometry(0.43, 0.55, 6, 1, Math.PI / 2), new THREE.MeshBasicMaterial({ color: light, transparent: true, opacity: 0, depthWrite: false }));
+      for (const m of [fill, rim]) {
+        m.rotation.x = -Math.PI / 2;
+        m.position.copy(at).setY(at.y + 0.035);
+        m.renderOrder = 2;
+        this.show(m);
+      }
+      const delay = distance(h, center) * 0.07;
+      // what comes off the hex as it lights
+      if (!opts.quiet) {
+        this.later.push({
+          at: this.time + delay,
+          fn: () => (style === "heal" ? this.risingFx(at, "plus", 0xffffff, 2) : this.debrisFx(at, color, 3)),
+        });
+      }
+      return { fill, rim, delay };
+    });
+    const last = Math.max(0, ...pieces.map((p) => p.delay)) + 0.9;
+    const peak = style === "heal" ? 0.32 : 0.45;
+    let t = 0;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        for (const p of pieces) {
+          const k = t - p.delay;
+          const pop = THREE.MathUtils.clamp(k / 0.14, 0, 1);
+          const fade = THREE.MathUtils.clamp((0.9 - k) / 0.45, 0, 1);
+          const size = 0.5 + 0.5 * (1 + 2.2 * (pop - 1) ** 3 + 1.2 * (pop - 1) ** 2); // pops a little past full size
+          p.fill.scale.setScalar(size);
+          p.rim.scale.setScalar(size);
+          p.fill.material.opacity = k < 0 ? 0 : peak * fade;
+          p.rim.material.opacity = k < 0 ? 0 : 0.95 * fade;
+        }
+        if (t < last) return true;
+        this.drop(...pieces.flatMap((p) => [p.fill, p.rim]));
+        return false;
+      },
+    });
+    const middle = this.ctx.center(center);
+    if (opts.quiet) return;
+    if (style === "hit") {
+      this.waveFx(middle, color, 0.9 + radius * 1.05, 0.5);
+      this.flashFx(middle.clone().setY(middle.y + 0.45), color, 0.9 + radius * 0.25);
+    } else {
+      this.waveFx(middle, color, 0.7 + radius * 1.05, 0.8);
+    }
+    this.risingFx(middle, "twinkle", color, 8);
+  }
+
+  // One hex lighting up under something a special does as it passes (the rolling simit, the
+  // ball where it hits, the slipper where it lands).
+  private hexFlash(hex: Hex, color: number): void {
+    this.areaBurst(hex, 0, color, { quiet: true });
+  }
+
+  // The hex a point on the board is over (the nearest centre).
+  private hexUnder(at: THREE.Vector3): Hex {
+    let best = allHexes()[0];
+    let bestD = Infinity;
+    for (const h of allHexes()) {
+      const c = this.ctx.center(h);
+      const d = (c.x - at.x) ** 2 + (c.z - at.z) ** 2;
+      if (d < bestD) [best, bestD] = [h, d];
+    }
+    return best;
+  }
+
+  // A comic starburst in a special's colour, popping up big and gone in a third of a second.
+  private flashFx(at: THREE.Vector3, color: number, size: number): void {
+    const star = new THREE.Sprite(new THREE.SpriteMaterial({ map: props.impactTexture(color), transparent: true, depthWrite: false }));
+    star.position.copy(at);
+    star.material.rotation = Math.random() * Math.PI;
+    star.renderOrder = 4;
+    this.show(star);
+    let t = 0;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        const k = Math.min(1, t / 0.34);
+        star.scale.setScalar(size * (0.35 + 0.65 * Math.min(1, k / 0.35)));
+        star.material.opacity = k < 0.45 ? 1 : 1 - (k - 0.45) / 0.55;
+        if (k < 1) return true;
+        this.drop(star);
+        return false;
+      },
+    });
+  }
+
+  // Puffs in a colour flying up and out of a spot and falling back: what a blow knocks off
+  // the ground.
+  private debrisFx(at: THREE.Vector3, color: number, count: number): void {
+    const bits = Array.from({ length: count }, () => {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: props.puffTexture(), color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35), transparent: true, depthWrite: false }));
+      this.show(s);
+      const a = Math.random() * Math.PI * 2;
+      const out = 0.5 + Math.random() * 0.6;
+      return { s, p: at.clone().setY(at.y + 0.08), v: new THREE.Vector3(Math.cos(a) * out, 1.6 + Math.random() * 1.1, Math.sin(a) * out), r: 0.12 + Math.random() * 0.08 };
+    });
+    let t = 0;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        for (const b of bits) {
+          b.v.y -= 7 * dt;
+          b.p.addScaledVector(b.v, dt);
+          b.s.position.copy(b.p);
+          b.s.scale.setScalar(b.r * (1 + t * 0.8));
+          b.s.material.opacity = Math.max(0, 1 - t / 0.6);
+        }
+        if (t < 0.6) return true;
+        this.drop(...bits.map((b) => b.s));
+        return false;
+      },
+    });
+  }
+
+  // Where a thrown area special will come down: the hexes round the target, outlined in its
+  // colour and pulsing, following the target while it moves, until the thing lands (the
+  // returned function takes them away).
+  private telegraph(target: Fighter, radius: number, color: number): () => void {
+    const outlines: THREE.Mesh[] = [];
+    const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false });
+    let placed = "";
+    const place = () => {
+      const hexes = allHexes().filter((h) => distance(h, target.hex) <= radius);
+      while (outlines.length < hexes.length) {
+        const m = new THREE.Mesh(new THREE.RingGeometry(0.47, 0.53, 6, 1, Math.PI / 2), material);
+        m.rotation.x = -Math.PI / 2;
+        m.renderOrder = 2;
+        this.show(m);
+        outlines.push(m);
+      }
+      outlines.forEach((m, i) => {
+        m.visible = i < hexes.length;
+        if (i < hexes.length) {
+          const at = this.ctx.center(hexes[i]);
+          m.position.copy(at).setY(at.y + 0.04);
+        }
+      });
+    };
+    let t = 0;
+    let done = false;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        if (key(target.hex) !== placed) {
+          placed = key(target.hex);
+          place();
+        }
+        if (!target.alive || this.winner !== undefined) done = true; // nothing will land there now
+        material.opacity = done ? 0 : Math.min(1, t / 0.15) * (0.55 + 0.35 * Math.sin(t * 18));
+        if (!done && t < 3) return true;
+        for (const m of outlines) {
+          this.hide(m);
+          m.geometry.dispose();
+        }
+        material.dispose();
+        return false;
+      },
+    });
+    return () => (done = true);
+  }
+
+  // The circle a special is cast from: laid at the caster's feet in its colour, turning as it
+  // grows, gone once the special goes off.
+  private castGlyph(f: Fighter, color: number, seconds: number): void {
+    const glyph = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: props.glyphTexture(), color, transparent: true, opacity: 0, depthWrite: false }));
+    glyph.rotation.x = -Math.PI / 2;
+    glyph.renderOrder = 2;
+    this.show(glyph);
+    let t = 0;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        glyph.position.copy(f.root.position).setY(f.root.position.y + 0.04);
+        glyph.rotation.z = t * 2.2;
+        const grow = Math.min(1, t / 0.2);
+        glyph.scale.setScalar(0.55 + 0.45 * grow + Math.max(0, t - seconds) * 1.5);
+        glyph.material.opacity = 0.95 * grow * THREE.MathUtils.clamp((seconds + 0.25 - t) / 0.25, 0, 1);
+        if (t < seconds + 0.25 && !f.dead) return true;
+        this.drop(glyph);
+        return false;
+      },
+    });
+  }
+
+  // A heavy blow cracks the ground: dark cracks running out from it, a few stones flying, and
+  // the cracks fading after a second and a half.
+  private crackFx(at: THREE.Vector3, size: number): void {
+    const cracks = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: props.crackTexture(), transparent: true, opacity: 0, depthWrite: false }));
+    cracks.rotation.x = -Math.PI / 2;
+    cracks.rotation.z = Math.random() * Math.PI * 2;
+    cracks.position.copy(at).setY(at.y + 0.038);
+    cracks.renderOrder = 3;
+    this.show(cracks);
+    const stones = Array.from({ length: 7 }, () => {
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.035 + Math.random() * 0.03, 0), new THREE.MeshStandardMaterial({ color: 0x8f8590, roughness: 0.9, flatShading: true }));
+      m.castShadow = true;
+      this.show(m);
+      const a = Math.random() * Math.PI * 2;
+      const out = 0.8 + Math.random() * 0.9;
+      return { m, p: at.clone().setY(at.y + 0.05), v: new THREE.Vector3(Math.cos(a) * out, 2 + Math.random() * 1.4, Math.sin(a) * out), spin: new THREE.Vector3(Math.random() * 9, Math.random() * 9, 0) };
+    });
+    let t = 0;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        cracks.material.opacity = Math.min(1, t / 0.06) * THREE.MathUtils.clamp((1.6 - t) / 0.5, 0, 1);
+        cracks.scale.setScalar(0.7 + 0.3 * Math.min(1, t / 0.1));
+        for (const s of stones) {
+          if (s.p.y <= at.y + 0.03 && s.v.y < 0) continue; // landed
+          s.v.y -= 9 * dt;
+          s.p.addScaledVector(s.v, dt);
+          s.p.y = Math.max(at.y + 0.03, s.p.y);
+          s.m.position.copy(s.p);
+          s.m.rotation.x += s.spin.x * dt;
+          s.m.rotation.y += s.spin.y * dt;
+        }
+        if (t < 1.6) return true;
+        this.drop(cracks, ...stones.map((s) => s.m));
+        return false;
+      },
+    });
+  }
+
+  // The Caretaker's broom going round: a flat swoosh at ankle height sweeping a full turn
+  // round him, with dust kicked up along it.
+  private sweepArc(f: Fighter, color: number): void {
+    const arc = new THREE.Mesh(new THREE.RingGeometry(0.35, 1.05, 32, 1, 0, Math.PI * 0.7), new THREE.MeshBasicMaterial({ map: props.dotTexture(), color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    arc.rotation.x = -Math.PI / 2;
+    arc.renderOrder = 2;
+    this.show(arc);
+    let t = 0;
+    let puff = 0;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        puff -= dt;
+        arc.position.copy(f.root.position).setY(f.root.position.y + 0.12);
+        arc.rotation.z = -t * 16;
+        arc.material.opacity = 0.75 * Math.min(1, t / 0.05) * THREE.MathUtils.clamp((0.42 - t) / 0.15, 0, 1);
+        if (puff <= 0 && t < 0.35) {
+          puff = 0.06;
+          const a = t * 16;
+          this.dustFx(f.root.position.clone().add(new THREE.Vector3(Math.cos(a) * 0.75, 0, -Math.sin(a) * 0.75)));
+        }
+        if (t < 0.42) return true;
+        this.drop(arc);
+        return false;
+      },
+    });
+  }
+
+  // Grandma's yarn: a thread from each slowed enemy to the next, tangling them for as long as
+  // they're slowed.
+  private threads(enemies: Fighter[], color: number, seconds: number): void {
+    if (enemies.length < 2) return;
+    const positions = new Float32Array(enemies.length * 2 * 3);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    const line = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false }));
+    line.frustumCulled = false;
+    this.ctx.scene.add(line);
+    this.shown.add(line);
+    let t = 0;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        enemies.forEach((e, i) => {
+          const next = enemies[(i + 1) % enemies.length];
+          const a = e.root.position;
+          const b = next.alive && e.alive ? next.root.position : a; // a thread to someone knocked out goes
+          positions.set([a.x, a.y + e.height * 0.35, a.z, b.x, b.y + e.height * 0.35, b.z], i * 6);
+        });
+        geometry.attributes.position.needsUpdate = true;
+        (line.material as THREE.LineBasicMaterial).opacity = 0.9 * THREE.MathUtils.clamp((seconds - t) / 0.4, 0, 1);
+        if (t < seconds && this.winner === undefined) return true;
+        this.hide(line);
+        geometry.dispose();
+        (line.material as THREE.Material).dispose();
+        return false;
+      },
+    });
+  }
+
+  // A small lavender cloud bobbing over someone asleep (the Uncle's lecture), for as long as
+  // they're out.
+  private sleepCloud(f: Fighter, color: number, seconds: number): void {
+    const cloud = new THREE.Sprite(new THREE.SpriteMaterial({ map: props.puffTexture(), color, transparent: true, opacity: 0, depthWrite: false }));
+    cloud.renderOrder = 4;
+    this.show(cloud);
+    let t = 0;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        cloud.position.copy(f.root.position).setY(f.root.position.y + f.height * 1.18 + Math.sin(t * 3) * 0.04);
+        cloud.scale.setScalar(0.42 + Math.sin(t * 2) * 0.03);
+        cloud.material.opacity = f.alive ? 0.9 * Math.min(1, t / 0.2) * THREE.MathUtils.clamp((seconds - t) / 0.3, 0, 1) : 0;
+        if (t < seconds && f.alive && this.winner === undefined) return true;
+        this.drop(cloud);
+        return false;
+      },
+    });
+  }
+
+  // A glowing ring at someone's feet for a while: a buff they carry (the Headman's announcement).
+  private buffRing(f: Fighter, color: number, seconds: number): void {
+    const ring = props.ring(color, 0.42, 0.5);
+    (ring.material as THREE.MeshBasicMaterial).opacity = 0;
+    this.show(ring);
+    let t = 0;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        ring.position.copy(f.root.position).setY(f.root.position.y + 0.035);
+        ring.scale.setScalar(1 + Math.sin(t * 5) * 0.04);
+        (ring.material as THREE.MeshBasicMaterial).opacity = f.alive ? 0.85 * Math.min(1, t / 0.2) * THREE.MathUtils.clamp((seconds - t) / 0.4, 0, 1) : 0;
+        if (t < seconds && f.alive && this.winner === undefined) return true;
+        this.drop(ring);
+        return false;
+      },
+    });
+  }
+
   // A ring rolling out across the ground from someone: a shockwave, a splash of water.
   private waveFx(at: THREE.Vector3, color: number, radius: number, seconds: number): void {
     const wave = props.ring(color, 0.86, 1);
@@ -1287,6 +1673,7 @@ export class Combat {
     this.sfx("cast", f.root.position);
     const release = Math.min(f.release.special / speed, 1.1);
     const end = Math.min(f.unit.duration("special") / speed, release + 0.7);
+    this.castGlyph(f, color, release);
     this.ctx.overlay.shout(f, tx(f.def.ability.name));
     f.action = {
       release,
@@ -1335,6 +1722,7 @@ export class Combat {
         const slipper = props.slipper(0.3);
         this.trail(() => (slipper.parent ? slipper.position.clone() : undefined), 0xe0787a, 0.07, 0, 1.2);
         return this.throw(f, slipper, target, "RightHand", 0.6, () => {
+          this.hexFlash(target.hex, ABILITY_COLOR.slipper);
           this.sfx("slipper", target.root.position);
           this.hit(f, target, value, true);
           this.stun(target, 1.5);
@@ -1347,7 +1735,12 @@ export class Combat {
         return this.bounce(f, target, value, 3, new Set());
       case "tea": {
         const hurt = this.alliesOf(f).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, 2);
-        for (const ally of hurt) this.throw(f, props.tea(), ally, "RightHand", 0.8, () => this.heal(ally, value, f));
+        for (const ally of hurt) {
+          this.throw(f, props.tea(), ally, "RightHand", 0.8, () => {
+            this.heal(ally, value, f);
+            this.buffRing(ally, ABILITY_COLOR.tea, 1.2); // a warm green ring as the tea goes down
+          });
+        }
         return;
       }
       case "remote":
@@ -1355,6 +1748,7 @@ export class Combat {
         this.hit(f, target, value, true);
         return this.stun(target, 2);
       case "tab": {
+        this.areaBurst(f.hex, 2, ABILITY_COLOR.tab);
         for (const e of enemiesNear(f.hex, 2)) {
           e.taunt = { by: f, until: this.time + 3 };
           e.target = f;
@@ -1370,47 +1764,64 @@ export class Combat {
         }
         return;
       }
-      case "rumour":
+      case "rumour": {
+        const landing = this.telegraph(target, 1, ABILITY_COLOR.rumour);
         return this.throw(f, props.projectile("seed"), target, "RightHand", 0.4, () => {
+          landing();
+          this.areaBurst(target.hex, 1, ABILITY_COLOR.rumour);
           for (const e of enemiesNear(target.hex, 1)) {
             this.hit(f, e, value, true);
             e.exposed = { amount: 0.3, until: this.time + 4 };
             this.ctx.overlay.float(e.root.position.clone().setY(e.height * 1.25), tx({ en: "psst!", tr: "pışt!" }), "status");
           }
         });
+      }
       case "shave":
         return this.shave(f, value);
       case "yarn": {
         const ball = props.yarnBall(0.12);
         // the thread it unrolls on its way
         this.trail(() => (ball.parent ? ball.position.clone() : undefined), 0xb7a2c9, 0.015, 0, 1.4);
+        const landing = this.telegraph(target, 1, ABILITY_COLOR.yarn);
         return this.throw(f, ball, target, "RightHand", 0.9, () => {
-          for (const e of enemiesNear(target.hex, 1)) {
+          landing();
+          this.areaBurst(target.hex, 1, ABILITY_COLOR.yarn);
+          this.splashFx(target.root.position, ABILITY_COLOR.yarn, 0.8, 10);
+          const caught = enemiesNear(target.hex, 1);
+          for (const e of caught) {
             this.hit(f, e, value, true);
             e.slow = { amount: 0.4, until: this.time + 3 };
           }
+          this.threads(caught.filter((e) => e.alive), ABILITY_COLOR.yarn, 3); // tangled together while slowed
         });
       }
       case "sweep":
+        this.areaBurst(f.hex, 1, ABILITY_COLOR.sweep);
+        this.sweepArc(f, ABILITY_COLOR.sweep);
         for (const e of enemiesNear(f.hex, 1)) {
           this.hit(f, e, value, true);
           this.stun(e, 1);
         }
         return;
       case "lecture":
+        this.areaBurst(target.hex, 1, ABILITY_COLOR.lecture);
         for (const e of enemiesNear(target.hex, 1)) {
           this.hit(f, e, value, true);
           this.stun(e, 2);
+          this.sleepCloud(e, ABILITY_COLOR.lecture, 2);
           this.ctx.overlay.float(e.root.position.clone().setY(e.height * 1.3), "Zzz", "status");
         }
         return;
       case "lemon": {
         const fruit = props.lemon();
         this.trail(() => (fruit.parent ? fruit.position.clone() : undefined), ABILITY_COLOR.lemon, 0.05, 0, 1.2);
+        const landing = this.telegraph(target, 1, ABILITY_COLOR.lemon);
         return this.throw(f, fruit, target, "RightHand", 0.7, () => {
+          landing();
           this.sfx("slipper", target.root.position);
           this.splashFx(target.root.position, ABILITY_COLOR.lemon, 1, 14);
           this.groundMark(target.root.position, ABILITY_COLOR.lemon, 0.95, 1.2);
+          this.areaBurst(target.hex, 1, ABILITY_COLOR.lemon);
           for (const e of enemiesNear(target.hex, 1)) {
             this.hit(f, e, value, true);
             e.slow = { amount: 0.3, until: this.time + 2.5 };
@@ -1419,6 +1830,7 @@ export class Combat {
       }
       case "water": {
         this.waveFx(f.root.position, ABILITY_COLOR.water, 2.3, 0.6);
+        this.areaBurst(f.hex, 2, ABILITY_COLOR.water, { style: "heal" });
         this.splashFx(f.root.position.clone().setY(f.root.position.y + f.height * 0.7), 0x8fd0e8, 0.9, 18);
         for (const ally of this.alliesOf(f).filter((a) => distance(a.hex, f.hex) <= 2)) {
           this.heal(ally, value, f);
@@ -1428,7 +1840,10 @@ export class Combat {
       }
       case "coals": {
         const lumps = props.coals();
+        const landing = this.telegraph(target, 1, ABILITY_COLOR.coals);
         return this.throw(f, lumps, target, "RightHand", 0.8, () => {
+          landing();
+          this.areaBurst(target.hex, 1, ABILITY_COLOR.coals);
           const tiles = [target.hex, ...neighbours(target.hex)];
           const burning = new Set(tiles.map(key));
           for (const h of tiles) this.emberPatch(this.ctx.center(h), 3);
@@ -1447,10 +1862,13 @@ export class Combat {
       }
       case "tomato": {
         const crate = props.tomatoCrate();
+        const landing = this.telegraph(target, 1, ABILITY_COLOR.tomato);
         return this.throw(f, crate, target, "RightHand", 0.9, () => {
+          landing();
           this.sfx("slipper", target.root.position);
           this.ctx.shake?.(0.06);
           this.splashFx(target.root.position.clone().setY(target.root.position.y + 0.4), ABILITY_COLOR.tomato, 1.2, 20);
+          this.areaBurst(target.hex, 1, ABILITY_COLOR.tomato);
           for (const e of enemiesNear(target.hex, 1)) {
             this.hit(f, e, value, true);
             e.weak = { amount: 0.25, until: this.time + 3 };
@@ -1462,6 +1880,8 @@ export class Combat {
         this.ctx.shake?.(0.14);
         this.waveFx(f.root.position, ABILITY_COLOR.slam, 1.5, 0.45);
         this.dustFx(f.root.position);
+        this.areaBurst(f.hex, 1, ABILITY_COLOR.slam);
+        this.crackFx(f.root.position, 2.2);
         for (const e of enemiesNear(f.hex, 1)) {
           this.hit(f, e, value, true);
           this.stun(e, 1.5);
@@ -1470,6 +1890,14 @@ export class Combat {
       case "loudspeaker": {
         this.soundWaves(f, ABILITY_COLOR.loudspeaker, 1.7);
         const ahead = target.root.position.clone().sub(f.root.position).setY(0).normalize();
+        // the cone it fills, lit hex by hex
+        const from = this.ctx.center(f.hex);
+        const cone = allHexes().filter((h) => {
+          const d = distance(f.hex, h);
+          if (d < 1 || d > 3) return false;
+          return d === 1 || this.ctx.center(h).sub(from).setY(0).normalize().dot(ahead) >= Math.cos((40 * Math.PI) / 180);
+        });
+        this.areaBurst(f.hex, 3, ABILITY_COLOR.loudspeaker, { tiles: cone });
         for (const e of this.enemiesOf(f)) {
           const d = distance(f.hex, e.hex);
           if (d > 3) continue;
@@ -1483,6 +1911,7 @@ export class Combat {
       case "boza": {
         const total = value * (this.ctx.night ? 1.5 : 1);
         this.lanternAura(f, 4);
+        this.areaBurst(f.hex, 2, ABILITY_COLOR.boza, { style: "heal" });
         for (let i = 1; i <= 4; i++) {
           this.later.push({
             at: this.time + i,
@@ -1496,6 +1925,7 @@ export class Combat {
       }
       case "twirl": {
         this.swirlFx(f, ABILITY_COLOR.twirl);
+        this.areaBurst(f.hex, 1, ABILITY_COLOR.twirl);
         let stolen = 0;
         for (const e of enemiesNear(f.hex, 1)) {
           this.hit(f, e, value, true);
@@ -1513,6 +1943,7 @@ export class Combat {
         for (const ally of this.alliesOf(f)) {
           ally.buffs.push({ amount, until: this.time + 5 });
           this.risingFx(ally.root.position, "twinkle", 0x4fb3d9, 4);
+          this.buffRing(ally, 0x4fb3d9, 5); // as long as the faster attacks last
         }
         return;
       }
@@ -1530,12 +1961,19 @@ export class Combat {
     this.show(simit);
     const hit = new Set<Fighter>();
     let travelled = 0;
+    let crossed = "";
     this.addEffect({
       update: (dt) => {
         const step = dt * 6;
         travelled += step;
         simit.position.addScaledVector(direction, step);
         simit.rotateZ(-step / 0.24);
+        // each hex it rolls onto lights up
+        const under = this.hexUnder(simit.position);
+        if (key(under) !== crossed && this.ctx.center(under).setY(0).distanceTo(simit.position.clone().setY(0)) < 0.6) {
+          crossed = key(under);
+          this.hexFlash(under, ABILITY_COLOR.simit);
+        }
         for (const e of this.enemiesOf(f)) {
           if (hit.has(e)) continue;
           const d = e.root.position.clone().setY(0).distanceTo(simit.position.clone().setY(0));
@@ -1556,6 +1994,7 @@ export class Combat {
     const ball = props.bigBall();
     this.trail(() => (ball.parent ? ball.position.clone() : undefined), 0xfffaf0, 0.06, 0, 1);
     this.throw(f, ball, target, f.def.specialBone ?? "RightFoot", 0.5, () => {
+      this.hexFlash(target.hex, ABILITY_COLOR.ball);
       this.hit(f, target, value, true);
       const next = this.enemiesOf(f)
         .filter((e) => !hit.has(e) && distance(e.hex, target.hex) <= 3)
@@ -1565,13 +2004,17 @@ export class Combat {
         hit.add(next);
         const from = target.root.position.clone().setY(target.root.position.y + target.height * 0.6);
         this.flyFrom(from, props.bigBall(), next, 0.6, () => {
+          this.hexFlash(next.hex, ABILITY_COLOR.ball);
           this.hit(f, next, value, true);
           const third = this.enemiesOf(f)
             .filter((e) => !hit.has(e) && distance(e.hex, next.hex) <= 3)
             .sort((a, b) => distance(a.hex, next.hex) - distance(b.hex, next.hex))[0];
           if (left > 2 && third) {
             hit.add(third);
-            this.flyFrom(next.root.position.clone().setY(next.root.position.y + next.height * 0.6), props.bigBall(), third, 0.6, () => this.hit(f, third, value, true));
+            this.flyFrom(next.root.position.clone().setY(next.root.position.y + next.height * 0.6), props.bigBall(), third, 0.6, () => {
+              this.hexFlash(third.hex, ABILITY_COLOR.ball);
+              this.hit(f, third, value, true);
+            });
           }
         });
       }

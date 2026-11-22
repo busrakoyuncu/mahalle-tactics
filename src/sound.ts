@@ -78,7 +78,7 @@ interface Settings {
 const KEY = "mahalle-tactics.sound";
 
 function loadSettings(): Settings {
-  const fallback: Settings = { muted: false, music: 0.5, effects: 0.8 };
+  const fallback: Settings = { muted: false, music: 0.35, effects: 0.8 }; // the music sits under the street and the hits
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (saved && typeof saved === "object") return { ...fallback, ...saved };

@@ -150,7 +150,7 @@ export async function clash(unit: Unit, moments = 12): Promise<ClashRow[]> {
 // the page (dev only): `game.lab.shots([["tupcu", "idle", 0.5], ["tupcu", "hit2", 0.25, "side"]])`.
 // Views: front (three-quarter), side, back, game (from above, as the board camera sees them),
 // and close up at the shoulders (high) or the hands (low).
-export async function shots(make: (id: string) => Unit, list: [string, string, number, string?][], width = 195, height = 260): Promise<number> {
+export async function shots(make: (id: string) => Unit, list: [string | (() => Unit), string, number, string?][], width = 195, height = 260): Promise<number> {
   const host = document.createElement("div");
   host.id = "lab-shots";
   host.style.cssText = "position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start;overflow:auto";
@@ -168,7 +168,7 @@ export async function shots(make: (id: string) => Unit, list: [string, string, n
   };
   const looks: Record<string, number> = { high: 0.82, low: 0.45 };
   for (const [id, clip, at, view = "front"] of list) {
-    const unit = make(id);
+    const unit = typeof id === "string" ? make(id) : id();
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xdfe6dc);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x667766, 2.4));
@@ -189,7 +189,7 @@ export async function shots(make: (id: string) => Unit, list: [string, string, n
     figure.style.cssText = "margin:0;font:11px system-ui";
     const img = new Image();
     img.src = renderer.domElement.toDataURL();
-    figure.append(img, document.createElement("br"), `${id} ${clip}@${at} ${view}`);
+    figure.append(img, document.createElement("br"), `${typeof id === "string" ? id : "try"} ${clip}@${at} ${view}`);
     host.append(figure);
     unit.dispose();
   }

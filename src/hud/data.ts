@@ -9,7 +9,10 @@ export type { TraitDef, TraitId, UnitDef };
 
 export interface ShopCard {
   def: UnitDef | null; // null once bought
-  owned: number; // copies you already have, to show a set in the making
+  owned: number; // ★1 copies you already have, to show a set in the making
+  have: number; // copies you have at any star
+  best: number; // the highest star among them (0 if none)
+  makes: 0 | 2 | 3; // the star buying this one makes (it completes a set), or 0
 }
 
 export interface RivalState {
@@ -67,6 +70,9 @@ export interface HudState {
   visiting?: string; // the rival whose board is on show, if not your next opponent
   chest?: ItemId[]; // items not given to anyone yet
   threat?: string; // this round is a threat to the mahalle: what it is called
+  relaxed?: boolean; // planning has no clock
+  fast?: boolean; // fights at double speed
+  growNudge?: boolean; // adding a spot would put a waiting piece into the fight: the button pulses
 }
 
 export function initialState(): HudState {
@@ -83,7 +89,7 @@ export function initialState(): HudState {
     teamCap: 4,
     growCost: 6,
     traitCounts: { household: 2, sharpshooter: 2, kahvehane: 1, unbothered: 1, esnaf: 1 },
-    shop: ["anne", "simitci", "teyze", "kapici", "muhtar"].map((id, i) => ({ def: i === 2 ? null : UNIT[id], owned: id === "anne" ? 2 : 0 })),
+    shop: ["anne", "simitci", "teyze", "kapici", "muhtar"].map((id, i) => ({ def: i === 2 ? null : UNIT[id], owned: id === "anne" ? 2 : 0, have: id === "anne" ? 2 : 0, best: id === "anne" ? 1 : 0, makes: id === "anne" ? 2 : 0 })),
     you: { name: "You", hp: 86 },
     rivals: [
       { name: "Yan Mahalle", hp: 100, next: true },

@@ -10,6 +10,15 @@
     "hair": "Buzz-cut black hair.",
     "outfit": "A teal blue t-shirt with no writing, a black back-support belt around the waist, dark grey work trousers and grey sneakers."
   },
+  "props": [
+    {
+      "id": "damacana",
+      "use": "held",
+      "image_prompt": {
+        "subject": "One 19-litre water demijohn: a big round bottle of pale blue see-through plastic with ridges round its middle, a short neck and a blue cap, about half full of water."
+      }
+    }
+  ],
   "rig": {
     "animations": {
       "idle": "human_000090",

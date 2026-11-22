@@ -48,9 +48,9 @@ export function itemIcon(id: ItemId): SVGSVGElement {
 
 const STAT_WORDS: Record<keyof ItemStats, (v: number) => { en: string; tr: string }> = {
   attackSpeed: (v) => ({ en: `+${Math.round(v * 100)}% attack speed`, tr: `+%${Math.round(v * 100)} saldırı hızı` }),
-  damage: (v) => ({ en: `+${Math.round(v * 100)}% attack damage`, tr: `+%${Math.round(v * 100)} saldırı hasarı` }),
+  damage: (v) => ({ en: `+${Math.round(v * 100)}% attack damage`, tr: `+%${Math.round(v * 100)} saldırı gücü` }),
   health: (v) => ({ en: `+${v} health`, tr: `+${v} can` }),
-  power: (v) => ({ en: `+${Math.round(v * 100)}% special power`, tr: `+%${Math.round(v * 100)} özel gücü` }),
+  power: (v) => ({ en: `+${Math.round(v * 100)}% special power`, tr: `+%${Math.round(v * 100)} özel hareket gücü` }),
 };
 
 // What an item adds, in one line ("+18% attack speed · +110 health").

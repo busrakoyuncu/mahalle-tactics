@@ -67,3 +67,18 @@ export function silhouette(): SVGSVGElement {
     '<svg class="silhouette" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="24" r="12" fill="currentColor"/><path d="M10 64c0-14 9.8-24 22-24s22 10 22 24Z" fill="currentColor"/></svg>';
   return template.content.firstElementChild as SVGSVGElement;
 }
+
+// The dowry chest on the chest's lid: a domed lid, a box with two bands and a brass clasp.
+export function chestIcon(): SVGSVGElement {
+  const template = document.createElement("template");
+  template.innerHTML =
+    '<svg class="chest-icon" viewBox="0 0 32 28" aria-hidden="true">' +
+    '<path d="M3 12c0-6 4.5-9 13-9s13 3 13 9z" fill="#b5713f" stroke="#3a2416" stroke-width="2" stroke-linejoin="round"/>' +
+    '<path d="M7 11.5c0-3.6 2.5-5.6 9-5.6s9 2 9 5.6" fill="none" stroke="#e9b85a" stroke-width="1.6"/>' +
+    '<rect x="3" y="12" width="26" height="13" rx="2" fill="#93562f" stroke="#3a2416" stroke-width="2"/>' +
+    '<path d="M9 12v13M23 12v13" stroke="#e9b85a" stroke-width="2"/>' +
+    '<rect x="13" y="10" width="6" height="7" rx="1.5" fill="#f2c95c" stroke="#3a2416" stroke-width="1.6"/>' +
+    '<circle cx="16" cy="13.6" r="1.1" fill="#3a2416"/>' +
+    "</svg>";
+  return template.content.firstElementChild as SVGSVGElement;
+}

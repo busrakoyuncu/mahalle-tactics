@@ -14,10 +14,11 @@ import "./chest.css";
 import { CAST, traitAmount, traitLevel } from "../game/cast.ts";
 import { lang, t, tx } from "../game/i18n.ts";
 import { type HudState, type PlayerRow, type ReportRow, TRAITS, type TraitDef, type TraitId } from "./data.ts";
-import { icon, nazar, setTeaLevel, teaGlass } from "./icons.ts";
+import { chestIcon, icon, nazar, setTeaLevel, teaGlass } from "./icons.ts";
+import { CHEST_SIZE } from "../game/items.ts";
 import { roleDots } from "./roles.ts";
 import { itemIcon, itemTip } from "./item-icons.ts";
-import { traitIcon } from "./trait-icons.ts";
+import { TRAIT_COLOR, traitIcon } from "./trait-icons.ts";
 import { statIcon } from "../game/infobox.ts";
 
 type Child = Node | string | null | undefined | false;
@@ -42,6 +43,12 @@ export interface HudHandlers {
   visit?(name: string): void; // look at a rival's board
   back?(): void;
   dragItem?(index: number, event: PointerEvent): void; // an item picked up from the chest
+  pause?(): void; // the pause button (and Escape)
+  speed?(): void; // fights at 1× or 2×
+  resume?(): void; // the pause menu's own buttons
+  items?(): void;
+  quit?(): void;
+  traitHover?(id: TraitId | null): void; // a trait pointed at in the list: mark who has it
 }
 
 function tier(def: TraitDef, count: number): "none" | "bronze" | "gold" {
@@ -125,6 +132,58 @@ export class Hud {
     this.handlers = handlers;
     this.root = root;
     root.append(this.top, this.traits, this.players, this.report, this.visitSign, this.chest, this.bottom, this.toasts, this.banner);
+    document.body.append(this.pauseRoot);
+    // pointing at a trait (or tabbing to it) marks who has it; the rows are redrawn often, so
+    // this listens on the list itself
+    let pointed: TraitId | null = null;
+    const point = (target: EventTarget | null) => {
+      const id = ((target as Element | null)?.closest?.(".tr-row") as HTMLElement | null)?.dataset.trait as TraitId | undefined;
+      if ((id ?? null) === pointed) return;
+      pointed = id ?? null;
+      handlers.traitHover?.(pointed);
+    };
+    this.traits.addEventListener("pointerover", (e) => point(e.target));
+    this.traits.addEventListener("pointerleave", () => point(null));
+    this.traits.addEventListener("focusin", (e) => point(e.target));
+    this.traits.addEventListener("focusout", () => point(null));
+  }
+
+  // Overtime: a warm glow breathing in from the edges of the screen until the fight ends.
+  private readonly overtimeGlow = el("div", { class: "overtime-glow", "aria-hidden": "true" });
+  overtime(on: boolean): void {
+    if (on && !this.overtimeGlow.isConnected) document.body.append(this.overtimeGlow);
+    this.overtimeGlow.classList.toggle("on", on);
+  }
+
+  // The police at the end of a fight that ran out of time: red and blue light washing in from the
+  // edges of the screen, taking turns, for a couple of seconds.
+  private readonly police = el("div", { class: "police-lights", "aria-hidden": "true" });
+  policeLights(): void {
+    if (!this.police.isConnected) document.body.append(this.police);
+    this.police.classList.remove("on");
+    void this.police.offsetWidth; // restart the animation
+    this.police.classList.add("on");
+  }
+
+  // The pause menu: game time stands still under it. Resume, the how-to, the items guide, and
+  // back to the main menu (which ends this game, so it asks once more).
+  private readonly pauseRoot = el("div", { class: "planner-overlay pause-overlay", hidden: true });
+  showPause(open: boolean): void {
+    this.pauseRoot.hidden = !open;
+    if (!open) return;
+    const resume = el("button", { class: "pause-button primary" }, t("resume"));
+    resume.addEventListener("click", () => this.handlers.resume?.());
+    const items = el("button", { class: "pause-button" }, t("items"));
+    items.addEventListener("click", () => this.handlers.items?.());
+    const quit = el("button", { class: "pause-button quiet" }, t("quit"));
+    quit.addEventListener("click", () => {
+      if (quit.classList.contains("sure")) return this.handlers.quit?.();
+      quit.classList.add("sure");
+      quit.textContent = t("quitSure");
+    });
+    const how = el("details", { class: "pause-how" }, el("summary", {}, t("howTitle")), el("ol", {}, ...(["how1", "how2", "how3", "how4"] as const).map((k) => el("li", {}, t(k)))));
+    this.pauseRoot.replaceChildren(el("div", { class: "planner pause-panel", role: "dialog", "aria-label": t("paused") }, el("h2", { class: "pause-title" }, t("paused")), resume, how, items, quit));
+    resume.focus();
   }
 
   // The shop's area on screen: a unit dropped here is sold.
@@ -154,12 +213,17 @@ export class Hud {
 
   // A blue enamel street sign for the round, and a tea glass draining as the clock runs.
   // Built once and updated in place, so the Ready button is never swapped under a click.
-  private topParts?: { kicker: HTMLElement; main: HTMLElement; phase: HTMLElement; track: HTMLOListElement; tea: HTMLElement; time: HTMLElement; ready: HTMLButtonElement; key: string };
+  private topParts?: { kicker: HTMLElement; main: HTMLElement; phase: HTMLElement; track: HTMLOListElement; tea: HTMLElement; time: HTMLElement; ready: HTMLButtonElement; pause: HTMLButtonElement; speed: HTMLButtonElement; key: string };
 
   renderTop(state: HudState): void {
     if (!this.topParts) {
       const ready = el("button", { class: "ready-button" });
       ready.addEventListener("click", () => this.handlers.ready?.());
+      // pause, and the fight speed, beside the clock
+      const pause = el("button", { class: "top-control pause" }, el("span", { class: "pause-bars", "aria-hidden": "true" }));
+      pause.addEventListener("click", () => this.handlers.pause?.());
+      const speed = el("button", { class: "top-control speed" });
+      speed.addEventListener("click", () => this.handlers.speed?.());
       const parts = {
         kicker: el("span", { class: "sign-kicker" }),
         main: el("span", { class: "sign-main" }),
@@ -168,12 +232,15 @@ export class Hud {
         tea: el("div", { class: "tea", role: "timer" }),
         time: el("span", { class: "tea-time" }),
         ready,
+        pause,
+        speed,
         key: "",
       };
       this.top.replaceChildren(
         el("div", { class: "street-sign" }, el("span", { class: "sign-nazar" }, nazar()), parts.kicker, parts.main, parts.phase, parts.track),
         parts.tea,
         ready,
+        el("div", { class: "top-controls" }, pause, speed),
       );
       this.topParts = parts;
     }
@@ -202,14 +269,23 @@ export class Hud {
         p.track.append(el("li", { class: `round-dot ${status} ${threat ? "threat" : ""}`, "data-tip": `${t("round")} ${state.stage}-${r}${threat ? ` · ${t("threatRound")}` : ""}` }));
       }
     }
-    p.tea.setAttribute("aria-label", t("secondsLeft", { n: seconds }));
-    p.tea.dataset.tip = fight ? t("tipFightClock") : t("tipPlanClock");
-    p.time.className = `tea-time ${urgent ? "urgent" : ""}`;
-    p.time.textContent = String(seconds);
+    // no clock in relaxed planning: a full glass and no number
+    const untimed = state.relaxed && state.phase === "Planning";
+    const level = untimed ? 1 : state.timeLeft / state.timeTotal;
+    p.tea.setAttribute("aria-label", untimed ? t("noClock") : t("secondsLeft", { n: seconds }));
+    p.tea.dataset.tip = untimed ? t("noClock") : fight ? t("tipFightClock") : t("tipPlanClock");
+    p.time.className = `tea-time ${urgent && !untimed ? "urgent" : ""}`;
+    p.time.textContent = untimed ? "" : String(seconds);
     // the glass is made once and its tea moved after, so the steam and the pulse run smoothly
     const glass = p.tea.querySelector<SVGSVGElement>("svg.tea-glass");
-    if (glass) setTeaLevel(glass, state.timeLeft / state.timeTotal, urgent);
-    else p.tea.replaceChildren(teaGlass(state.timeLeft / state.timeTotal, urgent), p.time);
+    if (glass) setTeaLevel(glass, level, urgent && !untimed);
+    else p.tea.replaceChildren(teaGlass(level, urgent && !untimed), p.time);
+    p.pause.setAttribute("aria-label", t("pause"));
+    p.pause.dataset.tip = t("pause");
+    p.speed.textContent = state.fast ? "2×" : "1×";
+    p.speed.classList.toggle("on", !!state.fast);
+    p.speed.dataset.tip = t("fightSpeed", { n: state.fast ? 2 : 1 });
+    p.speed.setAttribute("aria-label", t("fightSpeed", { n: state.fast ? 2 : 1 }));
   }
 
   // Traits as a clean list down the left: a hexagon badge (bronze or gold once active), the
@@ -245,7 +321,7 @@ export class Hud {
         } else steps.append(`${count} / ${def.breakpoints[0]}`);
         return el(
           "div",
-          { class: `tr-row ${active ? "active" : "inactive"} tier-${tier(def, count)} ${woke ? "woke" : ""}`, tabindex: 0, "aria-label": `${tx(def.name)} ${count}` },
+          { class: `tr-row ${active ? "active" : "inactive"} tier-${tier(def, count)} ${woke ? "woke" : ""}`, tabindex: 0, "aria-label": `${tx(def.name)} ${count}`, "data-trait": def.id, style: `--trait: ${TRAIT_COLOR[def.id]}` },
           el("span", { class: "tr-hex" }, el("span", { class: "tr-hex-in" }, traitIcon(def.id))),
           el("span", { class: "tr-pill" }, active ? el("span", { class: "tr-count" }, String(count)) : null, el("span", { class: "tr-text" }, el("span", { class: "tr-name" }, tx(def.name)), steps)),
           traitTip(def, count, state),
@@ -387,23 +463,32 @@ export class Hud {
       const planned = state.planned.includes(c.id);
       // a card that wasn't in this slot a moment ago is dealt in (new stock, a new round)
       const dealt = this.lastShop[i] !== c.id;
-      const pips = slot.owned ? el("span", { class: "owned-pips", "aria-hidden": "true" }, ...Array.from({ length: 3 }, (_, k) => el("span", { class: k < slot.owned ? "on" : "" }))) : null;
+      // what you already have of it: "yours" with the copies towards a set, or, when buying it
+      // completes a set, the star it makes, in gold
+      const pips = slot.owned ? el("span", { class: "owned-pips" }, ...Array.from({ length: 3 }, (_, k) => el("span", { class: k < slot.owned ? "on" : "" }))) : null;
+      const own = slot.makes
+        ? el("span", { class: "sh-own up", "aria-hidden": "true" }, el("span", {}, t("makesStar")), el("span", { class: "sh-own-stars" }, "★".repeat(slot.makes)))
+        : slot.have
+          ? el("span", { class: "sh-own", "aria-hidden": "true" }, el("span", {}, t("yours")), pips ?? el("span", { class: "sh-own-stars" }, "★".repeat(slot.best)))
+          : null;
+      const ownTip = slot.makes ? t("shopUp", { n: slot.owned, s: slot.makes }) : slot.have ? t("shopHave", { n: slot.have }) : null;
       const card = el(
         "button",
         {
-          class: `sh-card cost-${c.cost} ${affordable ? "" : "poor"} ${slot.owned ? "owned" : ""} ${planned ? "planned" : ""} ${dealt ? "dealt" : ""}`,
+          class: `sh-card cost-${c.cost} ${affordable ? "" : "poor"} ${slot.have ? "owned" : ""} ${slot.makes ? "up" : ""} ${planned ? "planned" : ""} ${dealt ? "dealt" : ""}`,
           style: dealt ? `--deal: ${i * 45}ms` : undefined,
           "aria-label": t("buy", { name: tx(c.name), n: c.cost }),
         },
         el("span", { class: "sh-art" }, el("img", { src: `/assets/cards/${c.id}.webp`, alt: "", draggable: "false" })),
         roleDots(c),
-        pips,
+        own,
         planned ? el("span", { class: "sh-planned", "data-tip": t("inPlan") }, plannerIcon("sh-pin")) : null,
         el("span", { class: "sh-traits" }, ...c.traits.map((tr) => el("span", { class: "sh-trait" }, traitIcon(tr), tx(TRAITS[tr].name)))),
         el("span", { class: "sh-foot" }, el("span", { class: "sh-name" }, tx(c.name)), el("span", { class: "sh-cost" }, icon("coin", "icon"), String(c.cost))),
         el(
           "span",
           { class: "card-tip", role: "tooltip" },
+          ownTip ? el("span", { class: `card-tip-own ${slot.makes ? "up" : ""}` }, ownTip) : null,
           el("strong", {}, `${tx(c.ability.name)}`),
           el("span", { class: "card-tip-text" }, tx(c.ability.text)),
           el("span", { class: "card-tip-attack" }, `${tx(c.attackName)} · ${c.range > 1 ? `${c.range} ⬡` : "⚔"}`),
@@ -423,7 +508,7 @@ export class Hud {
 
     const grow = el(
       "button",
-      { class: "sh-button grow", disabled: state.growCost === null || state.gold < state.growCost, "aria-label": state.growCost === null ? undefined : t("growLabel", { n: state.growCost }), "data-tip": state.growCost === null ? undefined : t("growLabel", { n: state.growCost }) },
+      { class: `sh-button grow ${state.growNudge ? "nudge" : ""}`, disabled: state.growCost === null || state.gold < state.growCost, "aria-label": state.growCost === null ? undefined : t("growLabel", { n: state.growCost }), "data-tip": state.growCost === null ? undefined : t("growLabel", { n: state.growCost }) },
       el("span", { class: "sh-button-text" }, el("strong", {}, t("grow")), state.growCost === null ? null : el("span", { class: "sh-price" }, icon("coin", "icon"), String(state.growCost))),
       growIcon(),
     );
@@ -531,16 +616,37 @@ export class Hud {
     this.banner.classList.add("show");
   }
 
-  // The chest: items not given to anyone yet. Drag one onto a character to give it to them.
+  // The chest: items not given to anyone yet, in a wooden dowry chest with a slot for each of
+  // the ten it holds (the empty ones too, so it reads as an inventory). Drag one onto a
+  // character to give it to them, or onto another basic item in here to make the finished one.
+  // A newly arrived item pops in.
+  private chestBefore: string[] = [];
   private renderChest(state: HudState): void {
     const items = state.chest ?? [];
+    const fresh: string[] = [...items];
+    for (const id of this.chestBefore) {
+      const k = fresh.indexOf(id);
+      if (k >= 0) fresh[k] = "";
+    }
+    this.chestBefore = [...items];
     const slots: HTMLElement[] = items.map((id, i) => {
-      const slot = el("button", { class: "chest-slot", "data-tip-rich": `item:${id}`, "aria-label": itemTip(id).split("\n")[0] }, itemIcon(id));
+      const isNew = fresh[i] === id;
+      const slot = el("button", { class: `chest-slot ${isNew ? "new" : ""}`, "data-tip-rich": `item:${id}`, "data-chest": String(i), "aria-label": itemTip(id).split("\n")[0] }, itemIcon(id));
       slot.addEventListener("pointerdown", (event) => this.handlers.dragItem?.(i, event));
       return slot;
     });
-    if (!slots.length) slots.push(el("span", { class: "chest-slot empty", "data-tip": t("chestTip") })); // where items will land
-    this.chest.replaceChildren(el("div", { class: "chest-title", "data-tip": t("chestTip") }, t("chest")), el("div", { class: "chest-slots" }, ...slots));
+    for (let k = items.length; k < CHEST_SIZE; k++) slots.push(el("span", { class: "chest-slot empty", "aria-hidden": "true" }));
+    this.chest.classList.toggle("full", items.length >= CHEST_SIZE);
+    this.chest.replaceChildren(
+      el(
+        "div",
+        { class: "chest-lid", "data-tip": t("chestTip") },
+        chestIcon(),
+        el("span", { class: "chest-title" }, t("chest")),
+        el("span", { class: "chest-count" }, `${items.length}/${CHEST_SIZE}`),
+      ),
+      el("div", { class: "chest-slots" }, ...slots),
+    );
   }
 
   hide(hidden: boolean): void {

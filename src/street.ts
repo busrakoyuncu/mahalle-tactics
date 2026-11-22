@@ -6,6 +6,7 @@
 // turns at the bakkal door, and a cat sleeps on a car roof while a dog sleeps by the büfe.
 
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { neighbours } from "./neighbours.ts";
 
@@ -513,13 +514,14 @@ function ground(street: Street, textures: THREE.TextureLoader): void {
     g.add(block);
   }
 
-  // Kerbs painted in alternating coral and cream, as on so many mahalle streets.
+  // Kerbs painted in alternating coral and cream, as on so many mahalle streets: rounded stones
+  // with a little gap between them, so they catch the light softly instead of a hard edge.
   const pieces: { at: THREE.Vector3; i: number }[] = [];
   for (const x of [-STREET.halfWidth + 0.07, STREET.halfWidth - 0.07]) {
     const count = Math.round(depth / 0.5);
     for (let i = 0; i < count; i++) pieces.push({ at: new THREE.Vector3(x, 0, STREET.front - (i + 0.5) * (depth / count)), i });
   }
-  const kerbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.24, 0.48), matte(0xffffff), pieces.length);
+  const kerbs = new THREE.InstancedMesh(new RoundedBoxGeometry(0.14, 0.24, 0.47, 3, 0.04), matte(0xffffff), pieces.length);
   const dummy = new THREE.Object3D();
   const coral = new THREE.Color(COLORS.coral);
   const cream = new THREE.Color(COLORS.cream);
@@ -635,7 +637,7 @@ function lanes(street: Street): void {
     lane.receiveShadow = true;
     street.group.add(lane);
     // A kerb between the lane and the pavement people walk on.
-    const kerb = new THREE.Mesh(new THREE.BoxGeometry(span, 0.1, 0.12), matte(0xd9d0c7));
+    const kerb = new THREE.Mesh(new RoundedBoxGeometry(span, 0.1, 0.12, 2, 0.03), matte(0xd9d0c7));
     kerb.position.set(0, t.top + 0.05, t.pavement[0]);
     kerb.receiveShadow = true;
     street.group.add(kerb);

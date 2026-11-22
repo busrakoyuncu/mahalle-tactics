@@ -134,6 +134,16 @@
   font: 400 15px/1.15 var(--font-hand, var(--font-display));
   color: var(--coral-deep);
 }
+.card-tip-own {
+  font-size: 12px;
+  font-weight: 700;
+  color: #4a3a52;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed rgb(47 42 53 / 0.2);
+}
+.card-tip-own.up {
+  color: #a5520f;
+}
 .card-tip-text {
   font-size: 12.5px;
   line-height: 1.35;
@@ -241,7 +251,7 @@
   max-width: calc(100vw - 32px);
 }
 .banner.show {
-  animation: banner 2.4s ease-out forwards;
+  animation: banner 3.4s ease-out forwards; /* long enough to read why the health went */
 }
 .banner-card {
   display: grid;
@@ -332,3 +342,76 @@
 .card-tip-stats .ib-icon.damage { color: #8a6a4a; }
 .card-tip-stats .ib-icon.speed { color: #d29a2a; }
 .card-tip-stats .ib-icon.mana { color: #2f86b8; }
+
+/* the police lights when a fight runs out of time: red and blue from the edges, taking turns */
+.police-lights {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0;
+}
+.police-lights.on {
+  animation: police 2.6s ease-out forwards;
+}
+.police-lights::before,
+.police-lights::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.police-lights::before {
+  background: radial-gradient(ellipse 60% 80% at 0% 50%, rgb(255 59 59 / 0.38), transparent 70%);
+}
+.police-lights::after {
+  background: radial-gradient(ellipse 60% 80% at 100% 50%, rgb(59 107 255 / 0.38), transparent 70%);
+}
+/* about once a second each, softly, well under the flashing that can trouble people (WCAG 2.3.1) */
+.police-lights.on::before {
+  animation: police-red 0.65s ease-in-out 4;
+}
+.police-lights.on::after {
+  animation: police-blue 0.65s ease-in-out 4;
+}
+@keyframes police {
+  0% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes police-red {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.1; }
+}
+@keyframes police-blue {
+  0%, 100% { opacity: 0.1; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .police-lights.on::before,
+  .police-lights.on::after {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* overtime: a warm glow breathing in slowly from the edges until the fight ends */
+.overtime-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgb(232 120 50 / 0.32) 100%);
+  transition: opacity 0.6s ease-out;
+}
+.overtime-glow.on {
+  opacity: 1;
+  animation: overtime 1.6s ease-in-out infinite alternate;
+}
+@keyframes overtime {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .overtime-glow.on { animation: none; }
+}

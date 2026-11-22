@@ -12,7 +12,9 @@ import "@fontsource/grandstander/700.css";
 import "@fontsource/caveat-brush/400.css";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { Atmosphere, nightForRound, SEASONS } from "./atmosphere.ts";
 import { Board, type Tile } from "./board.ts";
 import { CAST, type Projectile, SHOP_ODDS, traitCounts, type TraitId, UNIT, type UnitDef } from "./game/cast.ts";
@@ -21,31 +23,37 @@ import { ABILITY_COLOR, Combat, type Fighter, type FighterSpec } from "./game/co
 import { type Hex, key, mirror, PLAYER_ROWS } from "./game/hex.ts";
 import { lang, type StringId, t, tx } from "./game/i18n.ts";
 import { InfoBox, type InfoSubject } from "./game/infobox.ts";
-import { BENCH_SIZE, growCost, Match, MAX_TEAM, type Piece, type Place, type Player, REROLL_COST, sellValue } from "./game/match.ts";
+import { BENCH_SIZE, type FightResult, growCost, Match, MAX_TEAM, type Piece, type Place, type Player, REROLL_COST, type RoundOutcome, sellValue } from "./game/match.ts";
 import { type BarSource, Overlay } from "./game/overlay.ts";
 import * as props from "./game/props.ts";
-import type { HudState, PlayerRow, ReportRow } from "./hud/data.ts";
+import type { HudState, PlayerRow, ReportRow, ShopCard } from "./hud/data.ts";
 import { Hud } from "./hud/hud.ts";
 import { ItemsGuide } from "./hud/items-guide.ts";
 import { Planner } from "./hud/planner.ts";
+import { settings } from "./settings.ts";
+import { VERSION } from "./version.ts";
 import { buildStreet, type Season, STREET_Y } from "./street.ts";
 import { Gallery } from "./gallery.ts";
 import { installTooltips } from "./hud/tooltip.ts";
 import { VolumeControl } from "./hud/volume.ts";
 import { sound } from "./sound.ts";
 import { contactTime, easeArm, pinRootMotion, releaseTime, strikeTime, Unit } from "./unit.ts";
-import { Welcome } from "./welcome.ts";
+import { type SavedGame, Welcome } from "./welcome.ts";
+import { Coach } from "./hud/coach.ts";
+import { PassCard, RewardPicker } from "./hud/turns.ts";
 import { fatal } from "./fatal.ts";
 import { type Threat, type ThreatUnit } from "./game/threats.ts";
 import { animateThreat, facingForward, type ThreatLooks, threatUnit } from "./threat-models.ts";
-import { isComponent, ITEMS, randomComponent } from "./game/items.ts";
-import { itemIcon } from "./hud/item-icons.ts";
+import { combine as combineItems, equipResult, isComponent, type ItemId, ITEMS, randomComponent } from "./game/items.ts";
+import { itemCard, itemIcon } from "./hud/item-icons.ts";
+import { TRAIT_COLOR } from "./hud/trait-icons.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene")!;
 const STAR_SCALE = [1, 1, 1.12, 1.25];
 const PLANNING_SECONDS = 30;
 const FIRST_PLANNING_SECONDS = 45;
 const RIVALS = ["Yan Mahalle", "Çarşı", "Sanayi"];
+const FIGHT_MUSIC: string | undefined = "music-fight"; // a calm tune under the fights (public/assets/sounds); undefined for none
 
 // ---- renderer, camera, light ----------------------------------------------------------
 
@@ -235,6 +243,9 @@ const hudRoot = document.querySelector<HTMLElement>("#hud")!;
 const overlay = new Overlay(document.body, camera, canvas);
 const welcome = new Welcome(document.body, {
   play: () => newGame(),
+  saved: () => savedSummary(),
+  together: (names) => newGame(names),
+  resume: () => resumeGame(),
   characters: () => gallery.show(),
   planner: () => planner.show(),
   items: () => itemsGuide.show(),
@@ -258,10 +269,25 @@ const hud = new Hud(hudRoot, {
     sound.play("grow");
     renderHud();
   },
-  ready: () => {
-    if (phase === "planning") startFight();
-  },
+  ready: () => readyUp(),
   dragItem: (index, event) => startItemDrag(index, event),
+  traitHover: (id) => {
+    if (id) traitPointed = true;
+    markedTrait = id;
+    applyMarks();
+  },
+  pause: () => setPaused(!paused),
+  speed: () => {
+    settings.set({ fast: !settings.get().fast });
+    sound.play("click");
+    renderHud();
+  },
+  resume: () => setPaused(false),
+  items: () => itemsGuide.show(),
+  quit: () => {
+    setPaused(false);
+    toMenu();
+  },
   planner: () => {
     sound.play("click");
     planner.show();
@@ -309,66 +335,120 @@ lang.onChange(() => match && renderHud());
 
 const board = new Board(7, 6);
 scene.add(board.group);
-const loader = new GLTFLoader();
-const textures = new THREE.TextureLoader();
+// Everything loaded goes through one manager, which counts the files as they come in: the
+// welcome screen's bar shows that for the first 90%, and the warm-up after it for the rest.
+// The files are asked for in a few waves, so the total grows at first: the count from the last
+// visit (kept in this browser) keeps the bar from leaping ahead.
+const LOAD_KEY = "mahalle-tactics.files";
+let expectedFiles = 0;
+try {
+  expectedFiles = Number(localStorage.getItem(LOAD_KEY)) || 0;
+} catch {
+  // storage blocked: the bar just counts what it knows of
+}
+const loading = new THREE.LoadingManager();
+let filesSeen = 0;
+loading.onProgress = (_url, loaded, total) => {
+  filesSeen = Math.max(filesSeen, total);
+  welcome.setProgress((0.9 * loaded) / Math.max(total, expectedFiles, 1));
+};
+loading.onLoad = () => {
+  try {
+    localStorage.setItem(LOAD_KEY, String(filesSeen));
+  } catch {
+    // as above
+  }
+};
+const loader = new GLTFLoader(loading);
+const textures = new THREE.TextureLoader(loading);
 
 // The bench: eight upturned wooden bakkal crates in front of the board.
 const BENCH = { z: 3.86, spacing: 0.97, top: STREET_Y + 0.22 };
 const benchSpot = (slot: number) => new THREE.Vector3((slot - (BENCH_SIZE - 1) / 2) * BENCH.spacing, BENCH.top, BENCH.z);
 
-function crateTexture(): THREE.CanvasTexture {
+// One crate, made like the real thing out of rounded slats: three boards on top to stand on, two
+// slats along each side with gaps between them, a post in each corner, and the dark inside
+// showing through the gaps. The boards are in slightly different pine tones (four mixes, by
+// `variant`); the faint grain comes from the material's map.
+const CRATE = { w: 0.8, h: 0.22, d: 0.58 };
+function crateGeometry(variant: number): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const color = new THREE.Color();
+  const add = (w: number, h: number, d: number, x: number, y: number, z: number, hex: number, radius: number) => {
+    const g = new RoundedBoxGeometry(w, h, d, 2, Math.min(radius, w / 2.01, h / 2.01, d / 2.01));
+    g.translate(x, y, z);
+    color.setHex(hex);
+    const n = g.getAttribute("position").count;
+    const colors = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) colors.set([color.r, color.g, color.b], i * 3);
+    g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    parts.push(g);
+  };
+  const tones = [0xdcaa68, 0xcc9757, 0xe4b77a, 0xd4a160, 0xc48b4c];
+  const tone = (k: number) => tones[(variant * 2 + k * 3) % tones.length];
+  const { w, h, d } = CRATE;
+  add(w - 0.07, h - 0.06, d - 0.07, 0, -0.015, 0, 0x4a3426, 0.01); // the inside
+  const gap = 0.022;
+  const board = (d - 2 * gap) / 3;
+  for (let k = 0; k < 3; k++) add(w, 0.036, board, 0, h / 2 - 0.018, -d / 2 + board / 2 + k * (board + gap), tone(k), 0.015);
+  const slats = [-h / 2 + 0.045, -h / 2 + 0.128];
+  slats.forEach((y, k) => {
+    for (const z of [-d / 2 + 0.013, d / 2 - 0.013]) add(w - 0.03, 0.062, 0.026, 0, y, z, tone(3 + k), 0.011);
+    for (const x of [-w / 2 + 0.013, w / 2 - 0.013]) add(0.026, 0.062, d - 0.03, x, y, 0, tone(4 + k), 0.011);
+  });
+  for (const x of [-w / 2 + 0.032, w / 2 - 0.032]) for (const z of [-d / 2 + 0.032, d / 2 - 0.032]) add(0.06, h - 0.032, 0.06, x, -0.016, z, 0xa8733f, 0.014);
+  return mergeGeometries(parts)!;
+}
+
+// Faint wood grain, near white so the slats' own colours show through.
+function grainTexture(): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#6f5440";
+  ctx.fillStyle = "#f6f1ea";
   ctx.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 4; i++) {
-    const y = 4 + i * 31;
-    const g = ctx.createLinearGradient(0, y, 0, y + 25);
-    g.addColorStop(0, "#d8b783");
-    g.addColorStop(1, "#bf9762");
-    ctx.fillStyle = g;
-    ctx.fillRect(2, y, 124, 25);
-    ctx.strokeStyle = "rgba(120, 86, 56, 0.35)";
-    for (let k = 0; k < 6; k++) {
-      ctx.beginPath();
-      ctx.moveTo(4, y + 4 + k * 3.5);
-      ctx.bezierCurveTo(40, y + 2 + k * 3.5, 80, y + 7 + k * 3.5, 124, y + 4 + k * 3.5);
-      ctx.stroke();
-    }
-    ctx.fillStyle = "#8b6a4c";
-    for (const x of [10, 118]) ctx.fillRect(x - 1.5, y + 11, 3, 3); // nails
+  ctx.strokeStyle = "rgba(120, 84, 52, 0.16)";
+  ctx.lineWidth = 1.2;
+  for (let k = 0; k < 14; k++) {
+    const y = 4 + k * 9 + (k % 3) * 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.bezierCurveTo(40, y - 3, 86, y + 4, 128, y);
+    ctx.stroke();
   }
   const texture = new THREE.CanvasTexture(c);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
 
+// Whether a spot is on one of the benches' crates (yours or the rival's) rather than the board.
+const onCrate = (at: THREE.Vector3) => Math.abs(Math.abs(at.z) - BENCH.z) < 0.4;
+
 // The rival's bench mirrors yours at the far end of the board.
 const enemyBenchSpot = (slot: number) => benchSpot(slot).multiply(new THREE.Vector3(-1, 1, -1));
 
 const crates: THREE.Mesh[] = [];
 {
-  const geometry = new THREE.BoxGeometry(0.8, 0.22, 0.58);
-  const material = new THREE.MeshStandardMaterial({ map: crateTexture(), roughness: 0.95 });
+  const variants = [0, 1, 2, 3].map(crateGeometry);
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, map: grainTexture(), roughness: 0.92 });
   const stamp = ["#a94f55", "#1f6f8c", "#6f9a72"];
   for (let slot = 0; slot < BENCH_SIZE; slot++) {
-    const far = new THREE.Mesh(geometry, material);
+    const far = new THREE.Mesh(variants[(slot + 2) % 4], material);
     const there = enemyBenchSpot(slot);
-    far.position.set(there.x, STREET_Y + 0.11, there.z);
+    far.position.set(there.x, STREET_Y + CRATE.h / 2, there.z);
     far.rotation.y = Math.PI + (((slot * 3) % 5) - 2) * 0.025;
     far.castShadow = far.receiveShadow = true;
     scene.add(far);
-    const crate = new THREE.Mesh(geometry, material);
+    const crate = new THREE.Mesh(variants[slot % 4], material);
     const at = benchSpot(slot);
-    crate.position.set(at.x, STREET_Y + 0.11, at.z);
+    crate.position.set(at.x, STREET_Y + CRATE.h / 2, at.z);
     crate.rotation.y = (((slot * 7) % 5) - 2) * 0.025;
     crate.castShadow = crate.receiveShadow = true;
     crate.userData.slot = slot;
-    // a painted maker's mark on the front of some crates
+    // a stencilled maker's mark on the upper front slat of some crates
     if (slot % 3 !== 1) {
-      const mark = new THREE.Mesh(new THREE.CircleGeometry(0.055, 16), new THREE.MeshBasicMaterial({ color: stamp[slot % 3], transparent: true, opacity: 0.7 }));
-      mark.position.set(0.22, 0, 0.291);
+      const mark = new THREE.Mesh(new THREE.CircleGeometry(0.024, 16), new THREE.MeshBasicMaterial({ color: stamp[slot % 3], transparent: true, opacity: 0.75 }));
+      mark.position.set(0.24, -CRATE.h / 2 + 0.128, CRATE.d / 2 + 0.002);
       crate.add(mark);
     }
     crates.push(crate);
@@ -437,12 +517,53 @@ function showFreeSlots(): void {
 
 // ---- loading ------------------------------------------------------------------------
 
+// Painted props made like the cast (art/props: an image, then a 3D model), for the things the
+// street vendors carry: the Gas Man's tüp, the Water Man's demijohn, the Junk Man's radio and
+// the Mussel Seller's bucket.
+const PAINTED_PROPS = ["tup", "damacana", "radyo", "midye-kovasi"] as const;
+type PaintedProp = (typeof PAINTED_PROPS)[number];
+
+// Their surfaces matte like everything else in the street (no shine), casting shadows.
+function matteProp(scene: THREE.Object3D): THREE.Object3D {
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = true;
+    const m = mesh.material as THREE.MeshStandardMaterial;
+    if (m.isMeshStandardMaterial) {
+      m.metalness = 0;
+      m.roughness = Math.max(m.roughness, 0.8);
+    }
+  });
+  return scene;
+}
+
+// A painted prop hanging from the fist by its top (a handle, a ring, a neck): `height` tall,
+// its top `grip` above the hand (where the fingers close round it), `x` toward the palm. The
+// code-made one when the painted model isn't there.
+function hanging(id: PaintedProp, height: number, grip: number, fallback: () => THREE.Group, x = 0.03): THREE.Group {
+  const source = assets?.painted[id];
+  if (!source) return fallback();
+  const model = source.clone(true);
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const k = height / size.y;
+  const centre = box.getCenter(new THREE.Vector3());
+  model.scale.setScalar(k);
+  model.position.set(-centre.x * k + x, -box.max.y * k + grip, -centre.z * k);
+  const g = new THREE.Group();
+  g.add(model);
+  return g;
+}
+
 const ready = (async () => {
-  const [street, gltfs, developer, bulldozer] = await Promise.all([
+  const [street, gltfs, developer, bulldozer, held] = await Promise.all([
     buildStreet(loader, textures),
     Promise.all(CAST.map(async (def) => [def.id, await loader.loadAsync(`/assets/units/${def.id}.glb`)] as const)),
     loader.loadAsync("/assets/units/muteahhit.glb"), // the threats' boss, rigged like the cast
     loader.loadAsync("/assets/props/kepce.glb"),
+    // the painted things the vendors carry; one that fails to load leaves the code-made one
+    Promise.all(PAINTED_PROPS.map(async (id) => [id, await loader.loadAsync(`/assets/props/${id}.glb`).then((g) => matteProp(g.scene)).catch(() => undefined)] as const)),
   ]);
   scene.add(street.group);
   const models = Object.fromEntries(gltfs) as Record<string, GLTF>;
@@ -454,22 +575,32 @@ const ready = (async () => {
   // When each attack lands: a throw when the hand is fastest (letting go), a punch or kick
   // at full reach (contact). The second attack's striking limb is found from the clip.
   const landing = (gltf: GLTF, clip: string, bone: string, thrown: boolean) => (thrown ? releaseTime(gltf, clip, bone) : contactTime(gltf, clip, bone));
-  const timing = (m: GLTF, def: Pick<UnitDef, "projectile" | "attackBone" | "specialBone">): Release => {
+  const timing = (m: GLTF, def: Pick<UnitDef, "projectile" | "attackBone" | "attack2Bone" | "specialBone">): Release => {
     const thrown = !!def.projectile;
     const has2 = m.animations.some((c) => c.name === "attack2");
+    // a strike lands with whichever limb reaches out (a punch or a kick), unless the cast says
+    const strike = thrown ? undefined : def.attackBone ? { at: landing(m, "attack", def.attackBone, false), bone: def.attackBone } : strikeTime(m, "attack");
     return {
-      attack: landing(m, "attack", def.attackBone ?? "RightHand", thrown),
-      ...(has2 ? (thrown ? { attack2: releaseTime(m, "attack2", "RightHand"), attack2Bone: "RightHand" } : (({ at, bone }) => ({ attack2: at, attack2Bone: bone }))(strikeTime(m, "attack2"))) : {}),
+      attack: strike ? strike.at : landing(m, "attack", def.attackBone ?? "RightHand", true),
+      attackBone: strike ? strike.bone : def.attackBone,
+      ...(has2
+        ? thrown
+          ? { attack2: releaseTime(m, "attack2", "RightHand"), attack2Bone: "RightHand" }
+          : def.attack2Bone
+            ? { attack2: landing(m, "attack2", def.attack2Bone, false), attack2Bone: def.attack2Bone }
+            : (({ at, bone }) => ({ attack2: at, attack2Bone: bone }))(strikeTime(m, "attack2"))
+        : {}),
       special: releaseTime(m, m.animations.some((c) => c.name === "special") ? "special" : "point", def.specialBone ?? "RightHand"),
     };
   };
   const release = Object.fromEntries(CAST.map((def) => [def.id, timing(models[def.id], def)])) as Record<string, Release>;
   release.muteahhit = timing(developer, { projectile: "stamp" }); // he throws his papers
   const looks: ThreatLooks = { cast: models, developer, bulldozer: facingForward(bulldozer) };
-  return { street, models, release, looks };
+  const painted = Object.fromEntries(held.filter(([, scene]) => scene)) as Partial<Record<PaintedProp, THREE.Object3D>>;
+  return { street, models, release, looks, painted };
 })();
 
-type Release = { attack: number; attack2?: number; attack2Bone?: string; special: number };
+type Release = { attack: number; attackBone?: string; attack2?: number; attack2Bone?: string; special: number };
 let assets: Awaited<typeof ready> | undefined;
 // The season turns every two matches, in order (spring, summer, autumn, winter), counted in
 // this browser; the first one is picked at random.
@@ -500,11 +631,13 @@ ready.then(async (a) => {
   atmosphere.attach(a.street);
   atmosphere.cover(board.group, 0.3); // only a dusting on the board, so it stays readable
   for (const crate of crates) atmosphere.cover(crate, 0.7);
+  welcome.setProgress(0.92);
   try {
     await warmUp();
   } catch {
     // only a head start: whatever wasn't prepared is prepared when it first shows up
   }
+  welcome.setProgress(1);
   welcome.setLoading(false);
 });
 
@@ -515,6 +648,7 @@ ready.then(async (a) => {
 async function warmUp(): Promise<void> {
   const shelf = new THREE.Group(); // in front of the camera for one compile, never on screen
   for (const id of Object.keys(assets!.models)) shelf.add(makeUnit(id, 1).root);
+  for (const id of Object.keys(assets!.models)) shelf.add(makeUnit(id, 2).root); // with the star glow
   for (const kind of ["gull", "dog", "snatcher", "bulldozer", "developer"] as const) shelf.add(threatUnit(kind, 1, assets!.looks).root);
   const maps = [props.impactTexture(), props.streakTexture(), props.plusTexture(), props.puffTexture(), props.dotTexture(), goldStar()];
   for (const color of new Set(Object.values(ABILITY_COLOR))) maps.push(props.impactTexture(color), props.twinkleTexture(color));
@@ -577,10 +711,32 @@ interface View extends BarSource {
 const views = new Map<number, View>();
 let match: Match | undefined;
 
+// What a star looks like beyond its size: a glow round the body's edges and a ring on the
+// ground, silver at ★2 and gold at ★3 (two rings).
+const STAR_LOOK: Record<number, { rim: number; strength: number; ring: number; opacity: number }> = {
+  2: { rim: 0xb4d4ff, strength: 0.55, ring: 0xcfe2ff, opacity: 0.6 },
+  3: { rim: 0xffc94a, strength: 0.85, ring: 0xffd36a, opacity: 0.8 },
+};
+function starBase(star: number): THREE.Mesh[] {
+  const look = STAR_LOOK[star];
+  return (star === 3 ? [[0.36, 0.42], [0.46, 0.49]] : [[0.37, 0.42]]).map(([inner, outer]) => {
+    const ring = props.ring(look.ring, inner, outer); // its own, so it fades with its wearer
+    (ring.material as THREE.MeshBasicMaterial).opacity = look.opacity;
+    ring.position.y = 0.02;
+    ring.renderOrder = 1;
+    return ring;
+  });
+}
+
 function makeUnit(id: string, star: number): Unit {
   const def = UNIT[id];
   const unit = new Unit(assets!.models[id], def.height);
   unit.root.scale.setScalar(STAR_SCALE[star]);
+  const look = STAR_LOOK[star];
+  if (look) {
+    unit.aura(look.rim, look.strength);
+    for (const ring of starBase(star)) unit.wear(ring);
+  }
   // What each of them carries, held the way it would be (see Unit.grasp). With the arms
   // hanging in the idle pose, things point forward and a little down out of the fist rather
   // than hang down the leg; handles sit in a fist, the broom and the cane stand to the ground,
@@ -621,8 +777,8 @@ function makeUnit(id: string, star: number): Unit {
     case "anne": // by the heel, the slipper forward, ready to smack
       unit.grasp(props.gripAt(props.slipper(0.22), 0, -0.1, 0, Math.PI / 2), "LeftHand", { frame: "aim", aim: ahead(0.35), grip: "fist", label: "slipper" });
       break;
-    case "babaanne": // in her fingers, in front of the hand
-      unit.grasp(props.gripAt(props.yarnBall(0.055), 0, -0.065, 0.015), "LeftHand", { frame: "aim", aim: ahead(0.1, 0.5), grip: "cup", label: "yarn" });
+    case "babaanne": // in her palm, the fingers curled round it (the palm faces her leg: +x here)
+      unit.grasp(props.gripAt(props.yarnBall(0.055), 0.045, -0.01, 0.03), "LeftHand", { frame: "aim", aim: ahead(0.1, 0.5), grip: "cup", label: "yarn" });
       break;
     case "cocuk": // her football at her right foot, kicked away when she attacks
       unit.rest(props.projectile("ball"), new THREE.Vector3(-0.15, 0.11, 0.25), "ball", 0.11);
@@ -630,26 +786,27 @@ function makeUnit(id: string, star: number): Unit {
     case "simitci": // balanced on his cap, level, following his head (see Unit.carryOnHead)
       unit.carryOnHead(props.simitTray(), "tray");
       break;
-    case "tupcu": // the gas cylinder on his right shoulder, on the leather pad; his right foot kicks
-      unit.carryOnShoulder(props.gasCylinderOnShoulder(), "Right", "cylinder");
+    case "tupcu": // the tüp hanging from his left fist by its ring; he swings it, and kicks with his right foot
+      unit.grasp(hanging("tup", 0.36, 0.025, props.gasCylinderInHand), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "cylinder" });
       break;
-    case "sucu": // the demijohn on his left shoulder, as water men carry it; his right hand shoves
-      unit.carryOnShoulder(props.waterJug(), "Left", "jug");
+    case "sucu": // the demijohn by its neck in his left fist; his right hand shoves
+      unit.grasp(hanging("damacana", 0.34, 0.045, props.waterJug, 0.035), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "jug" });
       break;
-    case "pazarci": // a fat tomato in her left fingers, shown off; the right hand swats and throws
-      unit.grasp(props.gripAt(props.tomato(0.05), 0, -0.065, 0.015), "LeftHand", { frame: "aim", aim: ahead(0.1, 0.5), grip: "cup", label: "tomato" });
+    case "pazarci": // a fat tomato in her left palm, the fingers round it; the right hand swats and throws
+      unit.grasp(props.gripAt(props.tomato(0.05), 0.04, -0.01, 0.03), "LeftHand", { frame: "aim", aim: ahead(0.1, 0.5), grip: "cup", label: "tomato" });
       break;
     case "dondurmaci": // the long paddle he jabs with, forward and a little up out of the fist
       unit.grasp(props.gripAt(props.iceCreamPaddle(), 0, 0, 0, Math.PI), "RightHand", { frame: "aim", aim: ahead(-0.3), grip: "fist", level: true, label: "paddle" });
       break;
-    case "midyeci": // the tray of mussels by its rim, level and out from his leg; the right hand throws
-      unit.grasp(props.musselTray(0.1), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "tray" });
+    case "midyeci": // a tin bucket of mussels by its handle; the right hand throws
+      // held by its rim (its handle hangs down its side): the bucket outward of the hand
+      unit.grasp(hanging("midye-kovasi", 0.21, 0.065, props.musselBucket, -0.07), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "bucket" });
       break;
-    case "misirci": // a roast corn upright on its stick in his left fist, like a torch
-      unit.grasp(props.cornCob(), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "corn" });
+    case "misirci": // a roast corn on its stick, held out forward and up from the left fist, clear of the arm
+      unit.grasp(props.gripAt(props.cornCob(1.35), 0, 0, 0, Math.PI), "LeftHand", { frame: "aim", aim: ahead(-0.6, 0.6), grip: "fist", level: true, label: "corn" });
       break;
-    case "hurdaci": // his loudspeaker, held like the muhtar's megaphone
-      unit.grasp(props.gripAt(props.megaphone(0.9), 0, 0.048, 0.008, Math.PI / 2), "LeftHand", { frame: "aim", aim: ahead(0.6, 1.5), grip: "fist", label: "loudspeaker" });
+    case "hurdaci": // an old radio from the junk, hanging by its handle (his loudspeaker)
+      unit.grasp(hanging("radyo", 0.21, 0.015, props.oldRadio), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "radio" });
       break;
     case "bozaci": // the lantern hangs from his left fist by its ring
       unit.grasp(props.lantern(), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "lantern" });
@@ -727,6 +884,8 @@ function arrive(unit: Unit): void {
 
 // A model that's gone for good: out of the scene, and what it made for itself freed.
 function retire(unit: Unit): void {
+  markRings.get(unit)?.removeFromParent();
+  markRings.delete(unit);
   scene.remove(unit.root);
   unit.dispose();
 }
@@ -750,6 +909,45 @@ function syncViews(): void {
     view.unit.root.position.copy(placePosition(piece.place));
     view.unit.root.rotation.y = piece.place.kind === "board" ? Math.PI : 0; // the board faces the enemy, the bench faces you
     if (arrivals.delete(view)) arrive(view.unit);
+  }
+  if (markedTrait) applyMarks();
+}
+
+// The trait pointed at in the traits list: a thin hexagon in the trait's colour round the tile of
+// everyone on the board shown (yours, or the rival's you're visiting) who has it, bench
+// included, and its icon over their heads.
+let markedTrait: TraitId | null = null;
+const markRings = new Map<Unit, THREE.Mesh>();
+let markRing: THREE.Mesh | undefined;
+function applyMarks(): void {
+  const shown: (View | EnemyView)[] = visiting ? enemyViews : [...views.values()];
+  const keep = new Set<Unit>();
+  for (const v of [...views.values(), ...enemyViews]) {
+    const id = "uid" in v ? v.id : v.piece.id;
+    const on = !!markedTrait && shown.includes(v) && v.unit.root.visible && UNIT[id].traits.includes(markedTrait);
+    v.mark = on ? markedTrait! : undefined;
+    const fighter = fighterOf(v as View); // in a fight their own bar shows: it carries the mark
+    if (fighter) fighter.mark = v.mark;
+    if (on) keep.add(v.unit);
+  }
+  for (const [unit, ring] of markRings) {
+    if (keep.has(unit)) continue;
+    ring.removeFromParent();
+    markRings.delete(unit);
+  }
+  if (!markRing) {
+    // the outline of a tile's top, pointy toward ±z like the board's hexes
+    markRing = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.545, 6, 1, Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+  }
+  if (markedTrait) (markRing.material as THREE.MeshBasicMaterial).color.set(TRAIT_COLOR[markedTrait]);
+  for (const unit of keep) {
+    if (markRings.has(unit)) continue;
+    const ring = new THREE.Mesh(markRing.geometry, markRing.material);
+    ring.rotation.x = -Math.PI / 2;
+    ring.renderOrder = 2;
+    ring.position.copy(unit.root.position).setY(unit.root.position.y + 0.03); // then each frame follows them
+    scene.add(ring); // in the scene, not on the character: it stays square to the tiles as they turn
+    markRings.set(unit, ring);
   }
 }
 
@@ -979,13 +1177,21 @@ function clearRival(): void {
   rivalQueue = [];
 }
 
+// Two people on one screen take turns (src/game/match.ts: `current`, `fights`); one is the
+// usual game against three bots.
+let hotseat = false;
+// everyone still in but whoever's turn it is (the rivals you can visit)
+const othersOf = () => (match ? match.players.filter((p) => p !== match!.you && !p.out) : []);
+// who whoever's turn it is meets next (none in a threat round)
+const nextOpponent = (): Player | undefined => match?.peekFights().find((f) => f.human === match!.you)?.opponent;
+const avatarOf = (p: Player) => (p.bot ? (AVATARS[p.name] ?? "amca") : ["anne", "baba"][match?.humans.indexOf(p) ?? 0] ?? "anne");
+
 // `before` is what they had before this round's shopping; without it, the team is shown as it
 // is. `who` shows someone else's board (scouting) instead of your next opponent's.
 function showRival(before?: Snapshot, who?: Player): void {
   clearRival();
   if (!match) return;
-  const bots = match.players.filter((p) => p.bot && !p.out);
-  rival = who ?? bots[match.peekOpponent()];
+  rival = who ?? nextOpponent();
   if (!rival) return;
   const r = rival;
   if (!before) {
@@ -1074,8 +1280,7 @@ function showRival(before?: Snapshot, who?: Player): void {
 let visiting: string | undefined;
 function visitRival(name: string | undefined): void {
   if (!match || phase !== "planning") return;
-  const bots = match.players.filter((p) => p.bot && !p.out);
-  const who = name ? bots.find((b) => b.name === name) : undefined;
+  const who = name ? othersOf().find((b) => b.name === name) : undefined;
   clearRival(); // any shopping still playing is dropped, not played out on your own half
   dropPress();
   endDrag(false);
@@ -1133,6 +1338,7 @@ function flushRival(): void {
 // A fight still running (when a game is left mid-fight) is wound up without scoring it.
 function abandonFight(): void {
   if (!combat) return;
+  hud.overtime(false);
   combat.dispose();
   combat = undefined;
   if (threatUnits.length) dismissThreat();
@@ -1141,16 +1347,140 @@ function abandonFight(): void {
   fightIntro = 0;
 }
 
-function newGame(): void {
+// ---- saving ---------------------------------------------------------------------------
+// The game is kept in this browser as you go: when a round's planning starts (after the bots
+// have shopped) and when its fight starts, with the board as you left it. "Carry on" in the
+// menu picks it up at that round's planning, the timer full again. A finished game is cleared;
+// leaving through the menu keeps it.
+const SAVE_KEY = "mahalle-tactics.save";
+interface SaveFile {
+  match: ReturnType<Match["save"]>;
+  season: Season;
+}
+
+function saveGame(): void {
+  if (!match || phase === "over" || phase === "menu") return;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ match: match.save(), season } satisfies SaveFile));
+  } catch {
+    // storage full or blocked: the game goes on, it just can't be carried on later
+  }
+}
+
+function clearSave(): void {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch {
+    // nothing to clear
+  }
+}
+
+function loadSave(): { match: Match; season: Season } | undefined {
+  try {
+    const file = JSON.parse(localStorage.getItem(SAVE_KEY) ?? "null") as SaveFile | null;
+    const restored = file ? Match.restore(file.match) : undefined;
+    if (!file || !restored || restored.you.out) return undefined;
+    return { match: restored, season: SEASONS.includes(file.season) ? file.season : season };
+  } catch {
+    return undefined; // a save this build can't read
+  }
+}
+
+function savedSummary(): SavedGame | undefined {
+  const saved = loadSave();
+  if (!saved) return undefined;
+  return { stage: saved.match.stage, round: saved.match.round, hp: Math.max(0, saved.match.you.hp), difficulty: saved.match.difficulty };
+}
+
+// Carries on with the saved game: its round's planning, as it was when the bots had shopped.
+function resumeGame(): void {
+  const saved = loadSave();
+  if (!assets || !saved) return;
+  abandonFight();
+  for (const view of [...views.values()]) dropView(view);
+  clearRival();
+  visiting = undefined;
+  lastReport = null;
+  match = saved.match;
+  hotseat = match.humans.length > 1;
+  lastOutcomes = undefined;
+  roundResults = [];
+  paused = false;
+  hud.showPause(false);
+  nudged = true;
+  season = saved.season;
+  atmosphere.setSeason(season);
+  atmosphere.resetWeather();
+  atmosphere.setNight(nightForRound(match.roundsPlayed), true);
+  welcome.hide();
+  hud.hide(false);
+  controls.enabled = true;
+  startPlanning(false, true);
+  resize();
+  hud.toast(t("resumed", { stage: match.stage, round: match.round }), "info");
+}
+
+// ---- the first game's coach ------------------------------------------------------------
+// Points at one thing at a time and moves on once you've done it (see src/hud/coach.ts). Only
+// in your first game; skipping or finishing it is remembered in this browser.
+const COACH_KEY = "mahalle-tactics.coached";
+let traitPointed = false;
+const coached = () => {
+  try {
+    return localStorage.getItem(COACH_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
+function screenPoint(at: THREE.Vector3): { x: number; y: number } {
+  const p = at.clone().project(camera);
+  const rect = canvas.getBoundingClientRect();
+  return { x: ((p.x + 1) / 2) * rect.width + rect.left, y: ((1 - p.y) / 2) * rect.height + rect.top };
+}
+const coach = new Coach(
+  [
+    { text: "coachBuy", side: "above", anchor: () => box(".sh-cards"), done: () => !!match && match.you.pieces.length > 0 },
+    {
+      text: "coachPlace",
+      side: "above",
+      when: () => phase === "planning",
+      anchor: () => {
+        const benched = [...views.values()].find((v) => v.piece.place.kind === "bench" && v.unit.root.visible);
+        return benched ? screenPoint(benched.unit.root.position.clone().setY(benched.unit.root.position.y + benched.height * 0.5)) : null;
+      },
+      done: () => !!match && match.onBoard(match.you).length > 0,
+    },
+    { text: "coachItem", side: "right", when: () => phase === "planning", anchor: () => box(".chest"), done: () => !match || match.you.items.length === 0 || match.you.pieces.some((p) => p.items.length > 0) },
+    { text: "coachTraits", side: "right", when: () => phase === "planning", anchor: () => box(".traits-list .tr-row"), done: () => traitPointed },
+    { text: () => (settings.get().relaxed ? "coachReadyRelaxed" : "coachReady"), side: "below", anchor: () => box(".ready-button"), done: () => phase === "fight" || phase === "result" },
+    { text: "coachAfter", side: "above", when: () => phase === "planning" && !!match && match.roundsPlayed >= 1, anchor: () => box(".sh-cards") },
+  ],
+  () => {
+    try {
+      localStorage.setItem(COACH_KEY, "1");
+    } catch {
+      // storage blocked: it may come back next game
+    }
+  },
+);
+
+// `names`: two of you on one screen (with two bots); none: you against three bots.
+function newGame(names?: string[]): void {
   if (!assets) return;
   abandonFight();
   for (const view of [...views.values()]) dropView(view);
   clearRival();
   visiting = undefined;
   lastReport = null;
-  match = new Match(t("you"), RIVALS);
-  match.you.gold = 6;
-  for (const bot of match.players.filter((p) => p.bot)) bot.gold = 6;
+  hotseat = !!names && names.length > 1;
+  match = new Match(hotseat ? names! : t("you"), RIVALS.slice(0, hotseat ? 2 : 3), settings.get().difficulty);
+  paused = false;
+  hud.showPause(false);
+  nudged = false;
+  lastOutcomes = undefined;
+  roundResults = [];
+  for (const p of match.players) p.gold = 6;
   // this match's season; the count moves on, so every second match brings the next season
   season = seasonFor(played);
   played++;
@@ -1168,17 +1498,31 @@ function newGame(): void {
   startPlanning(true);
   resize(); // the shop is on screen now: frame the board above it
   hud.toast(t(season as StringId), "info");
-  hud.toast(t("hintDrag"), "info");
-  hud.toast(t("startItems", { n: match.you.items.length }), "info");
+  coach.stop(false, false);
+  if (!hotseat && !coached()) {
+    traitPointed = false;
+    coach.start(); // a first game: the coach walks through it
+  } else {
+    hud.toast(t("hintDrag"), "info");
+    hud.toast(t("startItems", { n: match.you.items.length }), "info");
+  }
 }
 
-function startPlanning(first = false): void {
+// `resumed`: a saved game picked up at this point, where the bots have already shopped.
+function startPlanning(first = false, resumed = false): void {
   if (!match) return;
-  withMerges(() => match!.combine(match!.you)); // a set bought during the fight comes together now
+  // the first of you still in plans first
+  const first_ = match.humans.find((h) => !h.out);
+  if (first_ && first_ !== match.you) switchTo(first_);
+  planned.clear();
+  if (!resumed) {
+    withMerges(() => match!.combine(match!.you)); // a set bought during the fight comes together now
+    for (const h of match.humans) if (h !== match.you && !h.out) match.combine(h);
+  }
   // the rival you'll meet next (none when the next round is a threat), to watch them shop
-  const nextRival = match.threatNow() ? undefined : match.players.filter((p) => p.bot && !p.out)[match.peekOpponent()];
+  const nextRival = resumed || match.threatNow() ? undefined : nextOpponent();
   const rivalBefore = nextRival ? snapshot(nextRival) : undefined;
-  for (const bot of match.players) if (bot.bot) match.botTurn(bot);
+  if (!resumed) for (const bot of match.players) if (bot.bot) match.botTurn(bot);
   phase = "planning";
   timeTotal = timeLeft = first ? FIRST_PLANNING_SECONDS : PLANNING_SECONDS;
   // the day turns as the rounds go by
@@ -1187,6 +1531,10 @@ function startPlanning(first = false): void {
   atmosphere.setNight(night);
   streetSound(night);
   sound.music(undefined);
+  if (!nudged && growHelps(match.you)) {
+    nudged = true; // once a game: after that the button's pulse says it
+    hud.toast(t("growNudge"), "info");
+  }
   if (night > before + 0.2) hud.toast(t(night >= 1 ? "night" : "dusk"), "info");
   else if (night < before - 0.2 && night > 0) hud.toast(t("dawn"), "info");
   syncViews();
@@ -1194,6 +1542,84 @@ function startPlanning(first = false): void {
   clearRival(); // your table is yours while you plan: the rival arrives when the fight starts
   pendingShop = nextRival && rivalBefore ? { who: nextRival, before: rivalBefore } : undefined;
   renderHud();
+  saveGame();
+  offerTurn();
+}
+
+// ---- turns and fights ------------------------------------------------------------------
+// A round: everyone plans (two of you one after the other, the pass card between), then each
+// of you fights in turn (one fight when you meet each other), and the round is settled with its
+// last fight (Match.endRoundAll).
+const passCard = new PassCard();
+const rewardPicker = new RewardPicker();
+const planned = new Set<Player>(); // who has pressed Ready this round
+let roundFights: { human: Player; opponent?: Player; ghost?: boolean }[] = [];
+let fightIndex = 0;
+let roundResults: FightResult[] = [];
+let lastOutcomes: Map<Player, RoundOutcome> | undefined;
+
+// Ready (or the clock running out): with two of you, the other one plans next; then the fights.
+function readyUp(): void {
+  if (!match || phase !== "planning" || passCard.open || rewardPicker.open) return;
+  if (hotseat) {
+    planned.add(match.you);
+    const next = match.humans.find((h) => !h.out && !planned.has(h));
+    if (next) return handOver(next);
+  }
+  startFight();
+}
+
+// Whose board, shop and chest are shown: the HUD and the pieces change over to theirs.
+function switchTo(p: Player): void {
+  if (!match || match.you === p) return;
+  dropPress();
+  endDrag(false);
+  if (visiting) visitRival(undefined);
+  clearRival();
+  planner.close();
+  info.close();
+  match.current = match.players.indexOf(p);
+  syncViews();
+  renderHud();
+}
+
+// The next of you plans: the first one's team goes onto their board as it is, the clock starts
+// again for the second.
+function handOver(next: Player): void {
+  if (!match) return;
+  match.autoFill(match.you);
+  switchTo(next);
+  timeLeft = timeTotal;
+  pendingShop = undefined;
+  saveGame(); // the first one's planning kept (a reload starts the round's planning again, theirs included)
+  offerTurn();
+}
+
+// The start of someone's planning: with two of you, the pass card first; then a threat's reward
+// to pick, if one is waiting for them.
+function offerTurn(): void {
+  if (!match) return;
+  const you = match.you;
+  if (hotseat) passCard.show(you.name, avatarOf(you), lastOutcomes?.get(you), offerRewards);
+  else offerRewards();
+}
+
+function offerRewards(): void {
+  if (!match) return;
+  const waiting = match.rewards.get(match.current);
+  if (!waiting?.options.length) return;
+  rewardPicker.show(hotseat ? match.you.name : undefined, waiting.won, waiting.options, (reward) => {
+    if (!match) return;
+    withMerges(() => {
+      const stars = new Map(match!.you.pieces.map((p) => [p, p.star]));
+      match!.claim(match!.you, reward);
+      return match!.you.pieces.filter((p) => stars.has(p) && p.star > stars.get(p)!); // a set it completed
+    });
+    sound.play(reward.kind === "gold" ? "coin" : "buy");
+    syncViews();
+    renderHud();
+    saveGame();
+  });
 }
 
 function startFight(): void {
@@ -1201,10 +1627,22 @@ function startFight(): void {
   dropPress();
   endDrag(false);
   if (visiting) visitRival(undefined);
-  match.autoFill(match.you);
+  for (const h of match.humans) if (!h.out) match.autoFill(h);
   syncViews();
-  const threat = match.threatNow();
-  opponent = threat ? undefined : match.opponent();
+  saveGame(); // the boards as they go into the fight
+  roundFights = match.fights();
+  roundResults = [];
+  fightIndex = 0;
+  if (roundFights.length) fightOne();
+}
+
+// One of this round's fights: whoever's it is takes the board.
+function fightOne(): void {
+  if (!match || !assets) return;
+  const entry = roundFights[fightIndex];
+  switchTo(entry.human);
+  const threat = entry.opponent ? undefined : match.threatNow();
+  opponent = entry.opponent;
   if (!threat && !opponent) return;
   fightThreat = threat;
   const specs: FighterSpec[] = [];
@@ -1242,6 +1680,15 @@ function startFight(): void {
     shake: (amount) => (cameraShake = Math.max(cameraShake, amount)),
     sound: (id, at) => sound.play(id, { at }),
     night: nightForRound(match.roundsPlayed) > 0.5,
+    police: () => {
+      hud.overtime(false);
+      hud.policeLights();
+    },
+    overtime: () => {
+      hud.overtime(true);
+      hud.showBanner(t("overtime"), [{ text: t("overtimeNote") }], "info");
+      sound.play("bell");
+    },
     gold: (side, amount, at) => {
       sound.play("coin", { at });
       if (side === 0) {
@@ -1254,10 +1701,12 @@ function startFight(): void {
   phase = "fight";
   roundOutcome = undefined;
   timeTotal = timeLeft = 40;
-  if (threat) hud.showBanner(tx(threat.arrive), [{ text: tx(threat.name) }], "info");
-  else if (opponent) hud.showBanner(t("fight"), [{ text: t("versus", { name: opponent.name }) }], "info");
+  const whose = hotseat ? `${match.you.name}: ` : "";
+  if (threat) hud.showBanner(whose + tx(threat.arrive), [{ text: tx(threat.name) }], "info");
+  else if (opponent) hud.showBanner(whose + t("fight"), [{ text: t("versus", { name: opponent.name }) }], "info");
   sound.play("bell");
-  sound.music("music-fight");
+  // The fight's calm tune (the first one, fast bağlama and clarinet, wore on players).
+  sound.music(FIGHT_MUSIC);
   renderHud();
 }
 
@@ -1350,17 +1799,37 @@ function updateFight(dt: number): void {
     roundOutcome = { won };
     const stars = (side: 0 | 1) => combat!.survivors(side).reduce((sum, f) => sum + f.star, 0);
     playedRound = { stage: match.stage, round: match.round }; // the card keeps showing this round until planning
-    const { damage, income, loot } = match.endRound(opponent, won, { you: stars(0), them: stars(1) });
-    const gain = { text: t("income", { n: income }), kind: "gold" as const };
-    const hurt = { text: t("hpLost", { n: damage }), kind: "hp" as const };
+    const you = match.you;
+    const entry = roundFights[fightIndex];
+    const ghost = !!entry?.ghost;
+    // what this fight costs (match.ts damageFor, threatDamage), worked out before the round is settled
+    const yourDamage = won === true ? 0 : fightThreat ? match.threatDamage() : match.damageFor(stars(1));
+    const theirDamage = opponent && !ghost && won !== false ? match.damageFor(stars(0)) : 0;
+    const why = { text: fightThreat ? t("threatWhy", { stage: playedRound.stage }) : t("hpWhy", { stage: playedRound.stage, stars: won === true ? stars(0) : stars(1) }) };
+    roundResults.push({ human: you, opponent, ghost, won, left: { you: stars(0), them: stars(1) } });
+    // the round is settled with its last fight: the money comes then
+    if (fightIndex >= roundFights.length - 1) lastOutcomes = match.endRoundAll(roundResults);
+    const income = fightIndex >= roundFights.length - 1 ? lastOutcomes?.get(you)?.income : undefined;
+    const gain = income !== undefined ? { text: t("income", { n: income }), kind: "gold" as const } : null;
+    const hurt = { text: hotseat ? t("hpLostBy", { name: you.name, n: yourDamage }) : t("hpLost", { n: yourDamage }), kind: "hp" as const };
+    const notes = (...rows: ({ text: string; kind?: "hp" | "gold" } | null)[]) => rows.filter((r) => r !== null);
+    const named = (text: string) => (hotseat ? `${you.name}: ${text}` : text);
     sound.play(won === true ? "win" : "lose");
     if (fightThreat) {
-      // a threat: what it left behind for the chest
-      const items = { text: loot.length ? t("itemsWon", { n: loot.length }) : t("chestFull"), kind: "gold" as const };
-      if (won === true) hud.showBanner(tx(fightThreat.won), [items, gain], "win");
-      else hud.showBanner(tx(fightThreat.lost), [hurt, items, gain], "loss");
-    } else if (won === true) hud.showBanner(t("won"), [gain], "win");
-    else hud.showBanner(t(won === "draw" ? "draw" : "lost"), [hurt, gain], "loss");
+      // a threat: a reward to pick comes at the start of planning
+      const reward = { text: t("pickReward"), kind: "gold" as const };
+      if (won === true) hud.showBanner(named(tx(fightThreat.won)), notes(reward, gain), "win");
+      else if (combat.policed) hud.showBanner(t("police"), notes({ text: t("policeThreat") }, hurt, why, reward, gain), "loss"); // time ran out on it
+      else hud.showBanner(named(tx(fightThreat.lost)), notes(hurt, why, reward, gain), "loss");
+    } else if (opponent && !opponent.bot) {
+      // the two of you, face to face
+      const winner = won === true ? you : won === false ? opponent : undefined;
+      const theirs = { text: t("hpLostBy", { name: opponent.name, n: theirDamage }), kind: "hp" as const };
+      if (winner) hud.showBanner(t("hsWon", { name: winner.name }), notes(winner === you ? theirs : hurt, why), "win");
+      else hud.showBanner(combat.policed ? t("police") : t("draw"), notes(hurt, theirs), "loss");
+    } else if (won === true) hud.showBanner(hotseat ? t("hsWon", { name: you.name }) : t("won"), notes(gain), "win");
+    else if (combat.policed) hud.showBanner(t("police"), notes({ text: t("policeNote") }, hurt, why, gain), "loss");
+    else hud.showBanner(hotseat ? t("hsLost", { name: you.name }) : t(won === "draw" ? "draw" : "lost"), notes(hurt, why, gain), "loss");
     phase = "result";
     renderHud();
   }
@@ -1369,6 +1838,7 @@ function updateFight(dt: number): void {
 
 function endFight(): void {
   if (!combat || !match) return;
+  hud.overtime(false);
   combat.dispose();
   combat = undefined;
   dismissRival();
@@ -1384,6 +1854,14 @@ function endFight(): void {
     view.unit.root.visible = true;
     view.unit.revive();
   }
+  // the next of this round's fights, on its own board
+  if (fightIndex + 1 < roundFights.length) {
+    fightIndex++;
+    roundOutcome = undefined;
+    fightOne();
+    return;
+  }
+  if (hotseat) return settleTogether(ended);
   const botsIn = match.players.filter((p) => p.bot && !p.out);
   if (match.you.hp <= 0) {
     // knocked out in the same round as the last of them: whoever fell less far comes first
@@ -1509,23 +1987,48 @@ function dismissRival(): void {
   rivalQueue = [];
 }
 
-function gameOver(champion: boolean, finished?: number): void {
+// With two of you, after the round's last fight: anyone knocked out is told so; the game ends
+// when neither of you is left, or only one mahalle is.
+function settleTogether(ended: Map<View, { at: THREE.Vector3; yaw: number; fallen: boolean }>): void {
   if (!match) return;
+  for (const h of match.humans) if (h.out && h.outRound === match.roundsPlayed) hud.toast(t("knockedOut", { name: h.name }), "warn");
+  const left = match.alive();
+  if (!match.humans.some((h) => !h.out) || left.length <= 1) {
+    // the order: still in first (most health), then the last to go out
+    const order = [...match.players].sort((a, b) => (a.out ? (a.outRound ?? 0) : 1e9) - (b.out ? (b.outRound ?? 0) : 1e9) || a.hp - b.hp).reverse();
+    const winner = order[0];
+    const title = winner.bot ? t("hsBotWins", { name: winner.name }) : t("hsChampion", { name: winner.name });
+    const sub = t("standings", { list: order.map((p, i) => `${i + 1}. ${p.name}`).join(" · ") });
+    return gameOver(!winner.bot, undefined, { title, sub });
+  }
+  startPlanning();
+  homecoming(ended);
+}
+
+// `text`: the end card's own words (two of you: who won, and the order you finished in).
+function gameOver(champion: boolean, finished?: number, text?: { title: string; sub: string }): void {
+  if (!match) return;
+  const again = hotseat ? match.humans.map((h) => h.name) : undefined;
   phase = "over";
+  clearSave();
+  coach.stop(false, false);
   planner.close();
   showFreeSlots();
   const place = finished ?? 1 + match.players.filter((p) => p.bot && !p.out).length;
   hud.hide(true);
   resize(); // back to the whole screen for the drift behind the end card
-  welcome.showEnd(champion ? t("champion") : t("gameOver"), champion ? t("championSub") : t("place", { n: place }), {
-    again: () => newGame(),
+  welcome.showEnd(text?.title ?? (champion ? t("champion") : t("gameOver")), text?.sub ?? (champion ? t("championSub") : t("place", { n: place })), {
+    again: () => newGame(again),
     menu: () => toMenu(),
   });
 }
 
 function toMenu(): void {
+  coach.stop(false, false); // left half-way: it comes back next game
   abandonFight();
   phase = "menu";
+  paused = false;
+  hud.showPause(false);
   planner.close();
   if (seasonFor(played) !== season) {
     season = seasonFor(played); // the menu already shows the next match's season
@@ -1561,10 +2064,10 @@ function buy(slot: number): void {
 function hudState(): HudState {
   const m = match!;
   const you = m.you;
-  const bots = m.players.filter((p) => p.bot);
+  const others = m.players.filter((p) => p !== you);
   // in a threat round there's no rival to mark; the round card names the threat instead
   const threat = phase === "planning" ? m.threatNow() : fightThreat;
-  const next = phase === "planning" ? (threat ? undefined : bots.filter((b) => !b.out)[m.peekOpponent()]) : opponent;
+  const next = phase === "planning" ? (threat ? undefined : nextOpponent()) : opponent;
   return {
     stage: phase === "result" && playedRound ? playedRound.stage : m.stage,
     round: phase === "result" && playedRound ? playedRound.round : m.round,
@@ -1578,9 +2081,9 @@ function hudState(): HudState {
     teamCap: you.teamCap,
     growCost: you.teamCap >= MAX_TEAM ? null : growCost(you),
     traitCounts: m.traits(m.players.find((p) => p.name === visiting) ?? you), // a visited board's own traits
-    shop: you.shop.map((id) => ({ def: id ? UNIT[id] : null, owned: id ? you.pieces.filter((p) => p.id === id && p.star === 1).length : 0 })),
-    you: { name: t("you"), hp: Math.max(0, you.hp) },
-    rivals: bots.map((b) => ({ name: b.name, hp: Math.max(0, b.hp), next: b === next && !b.out, out: b.out })),
+    shop: you.shop.map((id) => shopCard(you, id)),
+    you: { name: hotseat ? you.name : t("you"), hp: Math.max(0, you.hp) },
+    rivals: others.map((b) => ({ name: b.name, hp: Math.max(0, b.hp), next: b === next && !b.out, out: b.out })),
     selling: null,
     odds: SHOP_ODDS[Math.min(9, Math.max(2, you.teamCap))],
     streak: you.streak,
@@ -1592,20 +2095,45 @@ function hudState(): HudState {
     visiting,
     boardIds: m.onBoard(you).map((p) => p.id),
     ownedIds: you.pieces.map((p) => p.id),
+    relaxed: settings.get().relaxed,
+    fast: settings.get().fast,
+    growNudge: phase === "planning" && growHelps(you),
   };
+}
+
+// Whether adding a spot would put someone into the next fight right now: there's money for it,
+// the board is full and someone waits on the bench.
+// A shop card and what you already have of it: how many copies, and the star buying it makes
+// when it completes a set (two ★1 copies make it a ★2; with two ★2 copies too, that ★2 makes a ★3).
+// Only when the buy would go through: with the bench full, it takes two ★1 copies to merge with
+// at once, and during a fight only copies on the bench count for that (as in Match.buy).
+function shopCard(p: Player, id: string | null): ShopCard {
+  if (!id) return { def: null, owned: 0, have: 0, best: 0, makes: 0 };
+  const mine = p.pieces.filter((x) => x.id === id);
+  const ones = mine.filter((x) => x.star === 1).length;
+  const twos = mine.filter((x) => x.star === 2).length;
+  const best = Math.max(0, ...mine.map((x) => x.star));
+  const fighting = phase !== "planning"; // as buy() asks Match.buy
+  const usable = mine.filter((x) => x.star === 1 && (!fighting || x.place.kind === "bench")).length;
+  const refused = !!match && match.freeBenchSlot(p) === undefined && usable < 2;
+  return { def: UNIT[id], owned: ones, have: mine.length, best, makes: ones >= 2 && !refused ? (twos >= 2 ? 3 : 2) : 0 };
+}
+
+function growHelps(you: Player): boolean {
+  return you.teamCap < MAX_TEAM && you.gold >= growCost(you) && match!.onBoard(you).length >= you.teamCap && you.pieces.some((p) => p.place.kind === "bench");
 }
 
 const AVATARS: Record<string, string> = { "Yan Mahalle": "amca", Çarşı: "bakkalci", Sanayi: "kapici" };
 function playerTable(m: Match, next: Player | undefined): PlayerRow[] {
   return m.players.map((p) => ({
-    name: p.bot ? p.name : t("you"),
+    name: p.bot || hotseat ? p.name : t("you"),
     hp: Math.max(0, p.hp),
-    you: !p.bot,
+    you: p === m.you,
     out: p.out,
     next: p === next && !p.out,
     level: p.teamCap,
     last: p.streak > 0 ? "win" : p.streak < 0 ? "loss" : undefined,
-    avatar: p.bot ? (AVATARS[p.name] ?? "amca") : "anne",
+    avatar: avatarOf(p),
     visiting: !!visiting && p.name === visiting,
   }));
 }
@@ -1622,9 +2150,8 @@ function renderHud(): void {
   if (!match) return;
   hud.render(hudState());
   showFreeSlots();
-  const bots = match.players.filter((p) => p.bot && !p.out);
-  const visited = visiting ? bots.find((b) => b.name === visiting) : undefined;
-  const across = phase === "planning" ? bots[match.peekOpponent()] : opponent;
+  const visited = visiting ? othersOf().find((b) => b.name === visiting) : undefined;
+  const across = phase === "planning" ? nextOpponent() : opponent;
   yourCoins.set((visited ?? match.you).gold);
   theirCoins.set(across?.gold ?? 0);
 }
@@ -1665,14 +2192,15 @@ function slotUnder(): number | undefined {
   return slot >= 0 && slot < BENCH_SIZE ? slot : undefined;
 }
 
-// The piece under the pointer, found on screen: the nearest model within a finger's reach.
-function viewUnder(event: PointerEvent): View | undefined {
+// The piece under the pointer, found on screen: the nearest model within a finger's reach (those
+// fighting too, when asked: an item dropped on one says it can't take it now).
+function viewUnder(event: PointerEvent, fighting = false): View | undefined {
   const rect = canvas.getBoundingClientRect();
   let best: View | undefined;
   let bestDistance = 46;
   const p = new THREE.Vector3();
   for (const view of views.values()) {
-    if (!view.unit.root.visible || fightingUnits.has(view.unit)) continue;
+    if (!view.unit.root.visible || (!fighting && fightingUnits.has(view.unit))) continue;
     p.copy(view.unit.root.position).setY(view.unit.root.position.y + view.height * 0.5).project(camera);
     const x = ((p.x + 1) / 2) * rect.width + rect.left;
     const y = ((1 - p.y) / 2) * rect.height + rect.top;
@@ -1885,8 +2413,10 @@ addEventListener("blur", () => {
 // ---- items: from the chest onto a character ---------------------------------------------
 
 // An item picked up from the chest follows the pointer and grows over someone who can take it;
-// let go over a character to give it to them (three items each; during a fight, the bench only).
-let itemDrag: { index: number; ghost: HTMLElement } | undefined;
+// let go over a character to give it to them (three items each, in a fight too), or over
+// another basic item in the chest to put the two together. Held where two basic items would
+// make a finished one, that item's card shows beside the hand.
+let itemDrag: { index: number; ghost: HTMLElement; preview?: HTMLElement; previewOf?: ItemId } | undefined;
 
 function startItemDrag(index: number, event: PointerEvent): void {
   if (!match || event.button !== 0 || visiting || phase === "menu" || phase === "over") return;
@@ -1899,6 +2429,7 @@ function startItemDrag(index: number, event: PointerEvent): void {
   ghost.append(itemIcon(id));
   document.body.append(ghost);
   itemDrag = { index, ghost };
+  document.body.classList.add("dragging-item"); // the usual hover tips stand aside
   moveItem(event);
   sound.play("pick");
   addEventListener("pointermove", moveItem);
@@ -1906,16 +2437,66 @@ function startItemDrag(index: number, event: PointerEvent): void {
   addEventListener("pointercancel", endItemDrag);
 }
 
+// Who an item held over the scene would go to: anyone of yours, on the bench or the board, in a
+// fight too (but not one knocked out).
 function itemTarget(event: PointerEvent): View | undefined {
-  const view = viewUnder(event);
-  return view?.visible ? view : undefined;
+  const view = viewUnder(event, true);
+  if (!view) return undefined;
+  const fighter = fighterOf(view); // in a fight its own bar shows, not the view's
+  return fighter ? (fighter.dead ? undefined : view) : view.visible ? view : undefined;
+}
+const fighterOf = (view: View) => (combat && fightingUnits.has(view.unit) ? combat.fighters.find((f) => f.unit === view.unit) : undefined);
+
+// Where a held item would go and what it would make there: a character (a finished item when
+// they hold a basic one and this is basic too), or another basic item in the chest.
+function itemOutcome(event: PointerEvent): { view?: View; slot?: HTMLElement; made?: ItemId } {
+  const id = itemDrag && match?.you.items[itemDrag.index];
+  if (!id || !match) return {};
+  const over = document.elementFromPoint(event.clientX, event.clientY);
+  const under = over?.closest<HTMLElement>(".chest-slot[data-chest]");
+  if (under) {
+    const other = match.you.items[Number(under.dataset.chest)];
+    if (Number(under.dataset.chest) === itemDrag!.index || !other || !isComponent(id) || !isComponent(other)) return {};
+    return { slot: under, made: combineItems(id, other) };
+  }
+  // over the HUD (the chest's lid or an empty slot, the shop, the traits): nobody behind it takes it
+  if (over && over !== canvas) return {};
+  const view = itemTarget(event);
+  if (!view) return {};
+  const held = view.piece.items;
+  const made = equipResult(held, id)?.find((x, i) => !isComponent(x) && held[i] !== x);
+  return { view, made };
 }
 
 function moveItem(event: PointerEvent): void {
   if (!itemDrag) return;
   itemDrag.ghost.style.left = `${event.clientX}px`;
   itemDrag.ghost.style.top = `${event.clientY}px`;
-  itemDrag.ghost.classList.toggle("over", !!itemTarget(event));
+  const out = itemOutcome(event);
+  itemDrag.ghost.classList.toggle("over", !!out.view || !!out.slot);
+  for (const s of document.querySelectorAll(".chest-slot.combine-target")) if (s !== out.slot) s.classList.remove("combine-target");
+  out.slot?.classList.add("combine-target");
+  // the finished item they would make, beside the hand
+  if (out.made !== itemDrag.previewOf) {
+    itemDrag.preview?.remove();
+    itemDrag.preview = undefined;
+    itemDrag.previewOf = out.made;
+    if (out.made) {
+      itemDrag.preview = document.createElement("div");
+      itemDrag.preview.className = "hint rich item-preview";
+      const head = document.createElement("p");
+      head.className = "item-preview-head";
+      head.textContent = t("itemWouldMake");
+      itemDrag.preview.append(head, itemCard(out.made));
+      document.body.append(itemDrag.preview);
+    }
+  }
+  if (itemDrag.preview) {
+    const box = itemDrag.preview.getBoundingClientRect();
+    const x = event.clientX + 34 + box.width > innerWidth - 8 ? event.clientX - 34 - box.width : event.clientX + 34;
+    const y = Math.min(innerHeight - box.height - 8, Math.max(8, event.clientY - box.height / 2));
+    itemDrag.preview.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
 }
 
 function endItemDrag(): void {
@@ -1923,19 +2504,31 @@ function endItemDrag(): void {
   removeEventListener("pointerup", dropItem);
   removeEventListener("pointercancel", endItemDrag);
   itemDrag?.ghost.remove();
+  itemDrag?.preview?.remove();
+  for (const s of document.querySelectorAll(".chest-slot.combine-target")) s.classList.remove("combine-target");
+  document.body.classList.remove("dragging-item");
   itemDrag = undefined;
 }
 
 function dropItem(event: PointerEvent): void {
   const drag = itemDrag;
-  const view = drag ? itemTarget(event) : undefined;
+  const out = drag ? itemOutcome(event) : {};
   endItemDrag();
-  if (!drag || !view || !match) return;
+  if (!drag || !match) return;
+  if (out.slot) {
+    const made = match.combineInChest(match.you, drag.index, Number(out.slot.dataset.chest));
+    if (made) {
+      sound.play("grow");
+      hud.toast(t("itemMade", { name: tx(ITEMS[made].name) }), "good");
+    }
+    return renderHud();
+  }
+  const view = out.view;
+  if (!view) return;
   const piece = view.piece;
-  const fighting = phase !== "planning";
-  if (fighting && piece.place.kind === "board") return hud.toast(t("itemNotInFight"), "warn");
   const before = [...piece.items];
-  if (!match.equip(match.you, piece, drag.index, fighting)) return hud.toast(t("itemFull"), "warn");
+  if (!match.equip(match.you, piece, drag.index)) return hud.toast(t("itemFull"), "warn");
+  fighterOf(view)?.setItems(piece.items); // in a fight: it fights with them from now on
   sound.play("place", { at: view.unit.root.position });
   const made = piece.items.find((id, i) => !isComponent(id) && before.at(i) !== id);
   if (made) {
@@ -2065,12 +2658,31 @@ function watchSpeed(real: number): void {
   }
 }
 
+// Paused (the pause menu): game time stands still (the clock, the fight, the street), the picture
+// is still drawn. Relaxed (settings): planning has no clock. Fast (settings): fights run at
+// double speed, nothing else does.
+let paused = false;
+let nudged = false; // the "add a spot" tip, once a game
+
 renderer.setAnimationLoop((time) => {
+  try {
+    frame(time);
+  } catch (error) {
+    // something in the game broke: stop here with a clear card rather than freeze, or repeat the
+    // error every frame
+    renderer.setAnimationLoop(null);
+    console.error(error);
+    fatal(t("crashTitle"), `${t("crashText")} (${VERSION})`, true, t("tryAgain"));
+  }
+});
+
+function frame(time: number): void {
   timer.update(time);
   // On a slow machine the game still runs at real speed, in steps of at most 1/30 s.
-  const real = Math.min(timer.getDelta(), 0.25);
-  watchSpeed(real);
-  const dt = real * debug.speed;
+  const delta = Math.min(timer.getDelta(), 0.25);
+  watchSpeed(delta);
+  const real = paused ? 0 : delta;
+  const dt = real * debug.speed * (settings.get().fast && (phase === "fight" || phase === "result") ? 2 : 1);
   const steps = Math.min(240, Math.max(1, Math.ceil(dt / (1 / 30))));
   elapsed += dt;
   assets?.street.update(elapsed, dt);
@@ -2085,12 +2697,12 @@ renderer.setAnimationLoop((time) => {
     camera.position.lerp(goal, 0.02);
     camera.lookAt(target);
   } else {
-    if (phase === "planning") {
+    if (phase === "planning" && !settings.get().relaxed && !passCard.open && !rewardPicker.open) {
       const before = Math.ceil(timeLeft);
       timeLeft -= real;
       // the last seconds tick, like the tea glass running dry
       if (Math.ceil(timeLeft) < before && before <= 5 && timeLeft > 0) sound.play("tick");
-      if (timeLeft <= 0) startFight();
+      if (timeLeft <= 0) readyUp();
     }
     if (phase === "fight" || phase === "result") for (let i = 0; i < steps && combat; i++) updateFight(dt / steps);
     if (controls.maxDistance === 60 !== debug.orbit) applyLimits(debug.orbit);
@@ -2129,6 +2741,17 @@ renderer.setAnimationLoop((time) => {
       tw.done?.();
     }
   }
+  if (markedTrait) applyMarks(); // whoever turned up since (a rival's buy, a fight's start) is marked too
+  // the star rings are for the board: on a crate they'd hang over its edges
+  for (const v of [...views.values(), ...enemyViews]) for (const ring of v.unit.rings) ring.visible = !onCrate(v.unit.root.position);
+  if (markRings.size && markRing) {
+    (markRing.material as THREE.MeshBasicMaterial).opacity = 0.6 + 0.3 * Math.sin(time * 0.007);
+    for (const [unit, ring] of markRings) {
+      ring.position.copy(unit.root.position).setY(unit.root.position.y + 0.03); // follows them round
+      ring.scale.setScalar(onCrate(unit.root.position) ? 0.55 : 1); // the top of a crate is smaller than a tile
+      ring.visible = unit.root.visible;
+    }
+  }
   overlay.update();
   hudTick += real;
   if (match && hudTick > 0.25 && phase !== "over") {
@@ -2142,7 +2765,7 @@ renderer.setAnimationLoop((time) => {
   camera.position.add(shakeOffset);
   if (!welcome.covers) renderer.render(scene, camera); // behind the opaque menu there's nothing to see
   camera.position.sub(shakeOffset);
-});
+}
 
 // For poking at the game from the browser console (development only).
 if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return match; }, get combat() { return combat; }, board, camera, controls, debug, renderer, scene, views, startFight, newGame, atmosphere, dust, gallery, sync: () => (syncViews(), renderHud()), give: (n = 4) => (match?.loot(match.you, Array.from({ length: n }, randomComponent)), renderHud()) } });
@@ -2159,7 +2782,29 @@ if (import.meta.env.DEV) {
       scene.remove(unit.root);
       return unit;
     };
-    const shots = (list: [string, string, number, string?][], width?: number, height?: number) => lab.shots(make, list, width, height);
-    Object.assign((window as unknown as { game: object }).game, { lab: { clash, make, shots, THREE } });
+    const shots = (list: [string | (() => Unit), string, number, string?][], width?: number, height?: number) => lab.shots(make, list, width, height);
+    // a character with nothing in its hands, to try a prop and a grip on: game.lab.bare("pazarci")
+    const bare = (id: string) => new Unit(assets!.models[id], UNIT[id].height);
+    Object.assign((window as unknown as { game: object }).game, { lab: { clash, make, shots, bare, props, THREE } });
   });
 }
+
+// Pause: from the HUD's button or Escape (when no other panel is open, so Escape still closes those
+// first). Listened for before the panels' own Escape, which would close them and then pause.
+function setPaused(on: boolean): void {
+  if (!match || phase === "menu" || phase === "over") on = false;
+  if (paused === on) return;
+  paused = on;
+  sound.play("click");
+  hud.showPause(on);
+  renderHud();
+}
+addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key !== "Escape" || !match || phase === "menu" || phase === "over") return;
+    if (planner.open || info.open || itemsGuide.open || gallery.open) return;
+    setPaused(!paused);
+  },
+  { capture: true },
+);

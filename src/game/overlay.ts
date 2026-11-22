@@ -6,6 +6,8 @@ import * as THREE from "three";
 import "./overlay.css";
 import type { ItemId } from "./items.ts";
 import { itemIcon } from "../hud/item-icons.ts";
+import { TRAIT_COLOR, traitIcon } from "../hud/trait-icons.ts";
+import type { TraitId } from "./cast.ts";
 
 export interface BarSource {
   root: THREE.Object3D;
@@ -21,6 +23,7 @@ export interface BarSource {
   barsHidden?: boolean; // only the stars (pieces on the bench, or planning)
   fallen?: boolean; // knocked out: the bar goes while the body is still falling
   items?: readonly ItemId[]; // shown as small icons under the bar
+  mark?: TraitId; // the trait pointed at in the traits list: its icon bobs over the head
 }
 
 const div = (className: string, ...children: Node[]) => {
@@ -44,6 +47,8 @@ class Bar {
   private last = "";
   private readonly items = div("ub-items");
   private lastItems = "";
+  private readonly mark = div("ub-mark");
+  private lastMark: TraitId | undefined;
 
   constructor() {
     this.hp = div("ub-hp-fill");
@@ -52,7 +57,7 @@ class Bar {
     this.mana = div("ub-mana-fill");
     this.stars = div("ub-stars");
     this.hpBar = div("ub-hp", this.trail, this.hp, this.shield, div("ub-ticks"));
-    this.el = div("ub", this.stars, this.hpBar, div("ub-mana", this.mana), this.items);
+    this.el = div("ub", this.mark, this.stars, this.hpBar, div("ub-mana", this.mana), this.items);
   }
 
   set(source: BarSource, showBars: boolean): void {
@@ -61,12 +66,18 @@ class Bar {
       this.lastItems = items;
       this.items.replaceChildren(...(source.items ?? []).map((id) => itemIcon(id)));
     }
+    if (source.mark !== this.lastMark) {
+      this.lastMark = source.mark;
+      this.mark.replaceChildren(...(source.mark ? [traitIcon(source.mark)] : []));
+      if (source.mark) this.mark.style.setProperty("--trait", TRAIT_COLOR[source.mark]);
+      this.el.classList.toggle("marked", !!source.mark);
+    }
     const hp = Math.max(0, source.hp / source.maxHp);
     const shield = Math.min(1 - hp, source.shield / source.maxHp);
     const state = `${source.side}${source.star}${showBars}${hp.toFixed(3)}${shield.toFixed(3)}${(source.mana / source.maxMana).toFixed(2)}`;
     if (state === this.last) return;
     this.last = state;
-    this.el.className = `ub side-${source.side} ${showBars ? "" : "stars-only"} ${source.mana >= source.maxMana ? "full-mana" : ""}`;
+    this.el.className = `ub side-${source.side} ${showBars ? "" : "stars-only"} ${source.mana >= source.maxMana ? "full-mana" : ""} ${source.mark ? "marked" : ""}`;
     this.stars.textContent = "★".repeat(source.star);
     this.stars.dataset.star = String(source.star);
     this.hpBar.style.setProperty("--tick", `${Math.min(100, (200 / source.maxHp) * 100)}%`);

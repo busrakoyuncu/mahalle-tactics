@@ -23,10 +23,28 @@ const PATHS: Record<TraitId, string> = {
   seyyar: '<path d="M4 9.5 5.5 5h11L18 9.5Z"/><path d="M5 9.5V16h12V9.5"/><circle cx="8" cy="18.5" r="2"/><circle cx="14.5" cy="18.5" r="2"/><path d="M17 12.5h3.5l1 -2.5"/>',
 };
 
+// Each trait's own colour, the same wherever it shows (the traits list, shop cards, the planner,
+// the character card, the gallery, the marks in the scene), so characters who share a trait
+// visibly belong together. Red, orange and yellow for the family, the vendors and the shops;
+// greens and blues for the street; purple and magenta for the elders and the gossips.
+export const TRAIT_COLOR: Record<TraitId, string> = {
+  household: "#d24f45",
+  seyyar: "#e07a1f",
+  esnaf: "#c99a14",
+  sharpshooter: "#4f9a3a",
+  neighbours: "#21968a",
+  unbothered: "#4a6fc0",
+  elder: "#7a58b8",
+  gossip: "#c04a92",
+  kahvehane: "#8a5634",
+};
+
+// The icon carries its trait's colour as --trait, for the badge it sits in to use.
 export function traitIcon(id: TraitId, className = "icon"): SVGSVGElement {
   const template = document.createElement("template");
   template.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[id]}</svg>`;
   const svg = template.content.firstElementChild as SVGSVGElement;
   svg.setAttribute("class", className);
+  svg.style.setProperty("--trait", TRAIT_COLOR[id]);
   return svg;
 }

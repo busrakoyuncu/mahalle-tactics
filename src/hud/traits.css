@@ -4,8 +4,12 @@
 
 .traits-list {
   position: absolute;
-  top: calc((var(--shop-top, 100vh) - 44px) / 2); /* centred in the band above the chest row */
-  transform: translateY(-50%);
+  /* centred in the band above the chest; on a short window it starts at the top and runs down
+     over the chest rather than off the top of the screen */
+  top: 12px;
+  height: calc(var(--shop-top, 100vh) - 124px - 24px);
+  align-content: safe center;
+  pointer-events: none !important; /* the tall box itself lets clicks through to the board */
   left: 12px;
   display: grid;
   justify-items: start;
@@ -13,6 +17,9 @@
   width: 240px;
 }
 /* an open trait card reaches down past the shop's top on a short window: it goes over it */
+.traits-list > * {
+  pointer-events: auto;
+}
 .traits-list:hover,
 .traits-list:focus-within {
   z-index: 4;
@@ -70,15 +77,25 @@
   width: 22px;
   height: 22px;
 }
+/* the face is the trait's own colour (dim until it wakes); the rim says how far it has come:
+   bronze, then gold */
+.tr-hex {
+  --face: linear-gradient(color-mix(in srgb, var(--trait) 45%, #3b3142), color-mix(in srgb, var(--trait) 35%, #2b2331));
+  --glyph: rgb(255 250 238 / 0.75);
+}
 .tier-bronze .tr-hex {
   --rim: #e6bf96;
-  --face: linear-gradient(#d3955a, #a0622f);
-  --glyph: #2e1c0e;
+  --face: linear-gradient(color-mix(in srgb, var(--trait) 80%, #fff), var(--trait));
+  --glyph: #fffaee;
 }
 .tier-gold .tr-hex {
-  --rim: #f6dc92;
-  --face: linear-gradient(#f0c95a, #c08f2c);
-  --glyph: #3a2808;
+  --rim: #ffd65a;
+  --face: linear-gradient(color-mix(in srgb, var(--trait) 75%, #fff), var(--trait));
+  --glyph: #fffaee;
+  filter: drop-shadow(0 0 5px rgb(255 214 90 / 0.8)) drop-shadow(0 2px 3px rgb(20 16 26 / 0.4));
+}
+.tr-hex-in .icon {
+  stroke-width: 2.1;
 }
 
 /* the plate with the count, the name and the breakpoints */

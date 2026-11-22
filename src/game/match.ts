@@ -4,8 +4,10 @@
 
 import { CAST, POOL_SIZE, SHOP_ODDS, STAR_POWER, traitCounts, traitLevel, type TraitId, traitValue, TRAITS, UNIT } from "./cast.ts";
 import { distance, type Hex, key, PLAYER_ROWS } from "./hex.ts";
-import { CHEST_SIZE, equipResult, isComponent, type ItemId, MAX_ITEMS, randomComponent, START_ITEMS } from "./items.ts";
+import { CHEST_SIZE, combine as combineItems, equipResult, isComponent, type ItemId, ITEMS, MAX_ITEMS, randomComponent, START_ITEMS } from "./items.ts";
 import { type Threat, THREAT_ROUND, threatFor } from "./threats.ts";
+
+const isItem = (id: unknown): id is ItemId => typeof id === "string" && id in ITEMS;
 
 export const BENCH_SIZE = 8;
 export const SHOP_SIZE = 5;
@@ -40,6 +42,23 @@ export interface Player {
 }
 
 let nextUid = 1;
+
+// What a saved game holds (Match.save); the version goes up when that changes shape.
+const SAVE_VERSION = 1;
+export interface SavedMatch {
+  version: number;
+  players: Player[];
+  pool: [string, number][];
+  difficulty: Difficulty;
+  stage: number;
+  round: number;
+  roundsPlayed: number;
+  lastOpponent?: number;
+  nextUid: number;
+  current?: number;
+  versusRounds?: number;
+  rewards?: [number, { won: boolean; options: Reward[] }][];
+}
 const copies = (star: number) => 3 ** (star - 1);
 // A ★2 or ★3 sells for its copies less ₺1, except a one-cost, which sells for all it took.
 export const sellValue = (p: Piece) => UNIT[p.id].cost * copies(p.star) - (p.star > 1 && UNIT[p.id].cost > 1 ? 1 : 0);
@@ -53,6 +72,32 @@ export const streakBonus = (streak: number) => {
 // The team grows by itself every second round up to this size; beyond it, spots are bought.
 export const FREE_TEAM = 7;
 
+// What a player can pick after a threat round (pick one of three, see Match.rewardsFor).
+export type Reward =
+  | { kind: "items"; items: ItemId[] } // basic items for the chest
+  | { kind: "finished"; item: ItemId } // a finished item for the chest
+  | { kind: "gold"; gold: number }
+  | { kind: "neighbour"; id: string } // a character, onto the bench (or its price, if there's no room)
+  | { kind: "spot" } // one more team spot
+  | { kind: "health"; hp: number }; // health back
+
+// One human's fight in a round: against a bot, the other human, or (no opponent) the threat. A
+// ghost is a copy of a bot someone else is already fighting: it takes no damage.
+export interface FightResult {
+  human: Player;
+  opponent?: Player;
+  ghost?: boolean;
+  won: boolean | "draw";
+  left: { you: number; them: number }; // stars still standing on each side
+}
+
+// What a round did to one human.
+export interface RoundOutcome {
+  damage: number;
+  income: number;
+  rewards?: Reward[]; // after a threat: three to pick one from
+}
+
 export interface BuyResult {
   ok: boolean;
   reason?: "gold" | "bench";
@@ -60,25 +105,96 @@ export interface BuyResult {
   merged?: Piece[]; // the pieces that went up a star, if the buy completed a set
 }
 
+// How the bots play. Easy: they never buy spots or reroll, and field their strongest pieces
+// without building toward a trait, so a new player can win. Normal: careful spots, a few
+// rerolls, a trait plan. Hard: they buy every spot they can afford and reroll a little more.
+export type Difficulty = "easy" | "normal" | "hard";
+const BOT_STYLE: Record<Difficulty, { spots: "never" | "careful" | "eager"; rolls: number; plan: boolean }> = {
+  easy: { spots: "never", rolls: 0, plan: false },
+  normal: { spots: "careful", rolls: 2, plan: true },
+  hard: { spots: "eager", rolls: 3, plan: true },
+};
+
 export class Match {
   readonly players: Player[];
   readonly pool = new Map<string, number>();
+  readonly difficulty: Difficulty;
   stage = 1;
   round = 1;
   roundsPlayed = 0;
+  current = 0; // the human whose turn it is (whose board, shop and chest are shown)
+  versusRounds = 0; // rounds against people (not threats) so far, for who meets whom
+  readonly rewards = new Map<number, { won: boolean; options: Reward[] }>(); // by player: a threat's rewards still to pick
   private lastOpponent?: Player;
 
-  constructor(you: string, rivals: string[]) {
+  // `you`: your name, or two names for two players on one screen (they come first, in turn).
+  constructor(you: string | string[], rivals: string[], difficulty: Difficulty = "normal") {
+    this.difficulty = difficulty;
     for (const u of CAST) this.pool.set(u.id, POOL_SIZE[u.cost]);
     const make = (name: string, bot: boolean): Player => ({ name, bot, hp: START_HP, gold: 4, teamCap: 3, pieces: [], shop: [], locked: false, out: false, streak: 0, items: [] });
-    this.players = [make(you, false), ...rivals.map((r) => make(r, true))];
+    this.players = [...(Array.isArray(you) ? you : [you]).map((name) => make(name, false)), ...rivals.map((r) => make(r, true))];
     for (const p of this.players) this.roll(p);
     // everyone starts with a couple of basic items, so items are part of the game from the first round
     for (const p of this.players) this.loot(p, Array.from({ length: START_ITEMS }, randomComponent));
   }
 
   get you(): Player {
-    return this.players[0];
+    return this.players[this.current];
+  }
+
+  // The people playing (one, or two on one screen), in turn order.
+  get humans(): Player[] {
+    return this.players.filter((p) => !p.bot);
+  }
+
+  // ---- saving -------------------------------------------------------------------------
+
+  // Everything the game needs to carry on later: plain data, ready for JSON.
+  save(): SavedMatch {
+    return {
+      version: SAVE_VERSION,
+      players: structuredClone(this.players),
+      pool: [...this.pool],
+      difficulty: this.difficulty,
+      stage: this.stage,
+      round: this.round,
+      roundsPlayed: this.roundsPlayed,
+      lastOpponent: this.lastOpponent ? this.players.indexOf(this.lastOpponent) : undefined,
+      nextUid,
+      current: this.current,
+      versusRounds: this.versusRounds,
+      rewards: structuredClone([...this.rewards]),
+    };
+  }
+
+  // A game saved earlier, or undefined if it can't be (an older save, or one naming
+  // characters or items this build doesn't have).
+  static restore(saved: unknown): Match | undefined {
+    const s = saved as Partial<SavedMatch> | undefined;
+    if (!s || s.version !== SAVE_VERSION || !Array.isArray(s.players) || s.players.length < 2 || !Array.isArray(s.pool)) return undefined;
+    const known = (p: Player) =>
+      Array.isArray(p.pieces) &&
+      p.pieces.every((x) => UNIT[x.id] && [1, 2, 3].includes(x.star) && x.items.every((i) => isItem(i))) &&
+      p.shop.every((id) => id === null || UNIT[id]) &&
+      p.items.every((i) => isItem(i));
+    if (!s.players.every(known) || !s.pool.every(([id]) => UNIT[id])) return undefined;
+    const match = new Match(
+      s.players.filter((p) => !p.bot).map((p) => p.name),
+      s.players.filter((p) => p.bot).map((p) => p.name),
+      s.difficulty ?? "normal",
+    );
+    match.players.splice(0, match.players.length, ...structuredClone(s.players));
+    match.pool.clear();
+    for (const [id, left] of s.pool) match.pool.set(id, left);
+    match.stage = s.stage ?? 1;
+    match.round = s.round ?? 1;
+    match.roundsPlayed = s.roundsPlayed ?? 0;
+    match.lastOpponent = s.lastOpponent === undefined ? undefined : match.players[s.lastOpponent];
+    match.current = Math.min(Math.max(0, s.current ?? 0), match.players.length - 1);
+    match.versusRounds = s.versusRounds ?? 0;
+    for (const [who, waiting] of s.rewards ?? []) if (waiting?.options?.length) match.rewards.set(who, waiting);
+    nextUid = Math.max(nextUid, s.nextUid ?? 1, ...s.players.flatMap((p) => p.pieces.map((x) => x.uid + 1)));
+    return match;
   }
 
   alive(): Player[] {
@@ -208,14 +324,27 @@ export class Match {
     return true;
   }
 
-  // Gives the chest's item at `index` to a piece; false if it has no room for it. During a
-  // fight only the bench can be handed things.
-  equip(p: Player, piece: Piece, index: number, fighting = false): boolean {
+  // Gives the chest's item at `index` to a piece; false if it has no room for it. Fighters can be
+  // handed things in the middle of a fight too (the fight takes their new items in, see
+  // Fighter.setItems).
+  equip(p: Player, piece: Piece, index: number): boolean {
     const item = p.items.at(index);
-    if (!item || !p.pieces.includes(piece) || (fighting && piece.place.kind === "board")) return false;
+    if (!item || !p.pieces.includes(piece)) return false;
     if (!this.give(p, piece, item)) return false;
     p.items.splice(index, 1);
     return true;
+  }
+
+  // Two basic items in the chest put together: the finished item takes the place of the one it
+  // was dropped on. Returns what it made, or undefined if they don't go together.
+  combineInChest(p: Player, from: number, onto: number): ItemId | undefined {
+    const a = p.items[from];
+    const b = p.items[onto];
+    if (from === onto || !a || !b || !isComponent(a) || !isComponent(b)) return undefined;
+    const made = combineItems(a, b);
+    p.items[onto] = made;
+    p.items.splice(from, 1);
+    return made;
   }
 
   // Adds dropped items to a chest, as many as fit (selling a character always gives its items back,
@@ -307,62 +436,130 @@ export class Match {
   }
 
   // `opponent` is the rival you fought, or none in a threat round. `loot` is what your chest got.
-  endRound(opponent: Player | undefined, youWon: boolean | "draw", left: { you: number; them: number }): { damage: number; income: number; loot: ItemId[] } {
-    const you = this.you;
-    let damage = 0;
-    const loot: ItemId[] = [];
-    const results = new Map<Player, boolean>();
-    if (!opponent) {
-      // Everyone meets the threat (the bots in the quick estimate): two items for beating it,
-      // one for trying. Win and loss streaks run on through it.
+  // This round's fights for the people playing. A threat round: everyone meets the threat. With
+  // one of you: the bots take turns in seat order. With two: the first of you meets each bot
+  // and then the other of you, in turn (so every third round you face each other, with two bots
+  // left), and the second of you meets a bot the first isn't fighting (a ghost of the same bot
+  // when only one is left). Asking moves the turn on, so ask once a round.
+  fights(): { human: Player; opponent?: Player; ghost?: boolean }[] {
+    const humans = this.alive().filter((p) => !p.bot);
+    if (this.threatNow()) return humans.map((human) => ({ human }));
+    return this.pairUp(humans, true);
+  }
+
+  // The same without moving the turn on: who each of you will meet next (for the HUD).
+  peekFights(): { human: Player; opponent?: Player; ghost?: boolean }[] {
+    const humans = this.alive().filter((p) => !p.bot);
+    if (this.threatNow()) return humans.map((human) => ({ human }));
+    return this.pairUp(humans, false);
+  }
+
+  private pairUp(humans: Player[], commit: boolean): { human: Player; opponent?: Player; ghost?: boolean }[] {
+    if (humans.length < 2) {
+      const opponent = commit ? this.opponent() : this.nextOpponent();
+      return humans.length ? [{ human: humans[0], opponent }] : [];
+    }
+    const [first, second] = humans;
+    const bots = this.alive().filter((p) => p.bot);
+    const cycle = [...bots, second];
+    const meets = cycle[this.versusRounds % cycle.length];
+    if (meets === second) return [{ human: first, opponent: second }];
+    const others = bots.filter((b) => b !== meets);
+    const forSecond = others.length ? others[this.versusRounds % others.length] : meets;
+    return [
+      { human: first, opponent: meets },
+      { human: second, opponent: forSecond, ghost: forSecond === meets },
+    ];
+  }
+
+  // The round is over: health, streaks and income for everyone, the bots' own fights (a quick
+  // estimate of who'd win), knockouts, the next round's shops. `results`: how each of the
+  // people's fights went. Old one-player form: endRound(opponent, won, left).
+  endRound(opponent: Player | undefined, youWon: boolean | "draw", left: { you: number; them: number }): RoundOutcome & { loot: ItemId[] } {
+    const out = this.endRoundAll([{ human: this.you, opponent, won: youWon, left }]).get(this.you)!;
+    return { ...out, loot: [] };
+  }
+
+  endRoundAll(results: FightResult[]): Map<Player, RoundOutcome> {
+    const outcomes = new Map<Player, RoundOutcome>();
+    const won = new Map<Player, boolean>();
+    for (const r of results) outcomes.set(r.human, { damage: 0, income: 0 });
+    const hurt = (p: Player, n: number) => {
+      p.hp -= n;
+      const o = outcomes.get(p);
+      if (o) o.damage += n;
+    };
+    if (results.length && !results[0].opponent && this.threatNow()) {
+      // Everyone meets the threat (the bots in the quick estimate). Everyone then picks one of
+      // three rewards: the people from the menu, the bots at once. Win and loss streaks run on
+      // through it.
       const threat = threatFor(this.stage);
-      const drops = (p: Player, won: boolean) => this.loot(p, Array.from({ length: won ? 2 : 1 }, randomComponent));
-      results.set(you, youWon === true);
-      loot.push(...drops(you, youWon === true));
-      if (youWon !== true) you.hp -= damage = this.threatDamage();
+      for (const r of results) {
+        won.set(r.human, r.won === true);
+        if (r.won !== true) hurt(r.human, this.threatDamage());
+      }
       for (const p of this.alive().filter((x) => x.bot)) {
         const ours = power(this, p) ** 2;
-        const won = Math.random() < ours / (ours + threat.power ** 2);
-        results.set(p, won);
-        drops(p, won);
-        if (!won) p.hp -= this.threatDamage();
+        const beat = Math.random() < ours / (ours + threat.power ** 2);
+        won.set(p, beat);
+        if (!beat) p.hp -= this.threatDamage();
+      }
+      for (const [p, beat] of won) {
+        const options = this.rewardsFor(p, beat);
+        if (p.bot) this.claim(p, botPick(this, p, options));
+        else {
+          this.rewards.set(this.players.indexOf(p), { won: beat, options });
+          outcomes.get(p)!.rewards = options;
+        }
       }
     } else {
-      results.set(you, youWon === true).set(opponent, youWon === false);
-      if (youWon === true) opponent.hp -= this.damageFor(left.you);
-      else {
-        damage = this.damageFor(left.them);
-        you.hp -= damage;
-        if (youWon === "draw") opponent.hp -= this.damageFor(left.you);
+      const fought = new Set<Player>();
+      for (const r of results) {
+        fought.add(r.human);
+        won.set(r.human, r.won === true);
+        const them = r.opponent;
+        if (!them) continue;
+        const real = !r.ghost; // a ghost doesn't take damage or count as having fought
+        if (real) {
+          fought.add(them);
+          if (!won.has(them)) won.set(them, r.won === false);
+        }
+        if (r.won === true) {
+          if (real) hurt(them, this.damageFor(r.left.you));
+        } else {
+          hurt(r.human, this.damageFor(r.left.them));
+          if (r.won === "draw" && real) hurt(them, this.damageFor(r.left.you));
+        }
       }
-      const others = this.players.filter((p) => p.bot && !p.out && p !== opponent);
+      const others = this.players.filter((p) => p.bot && !p.out && !fought.has(p));
       for (let i = 0; i + 1 < others.length; i += 2) {
         const aWon = this.virtualFight(others[i], others[i + 1]);
-        results.set(others[i], aWon);
-        results.set(others[i + 1], !aWon);
+        won.set(others[i], aWon);
+        won.set(others[i + 1], !aWon);
       }
       if (others.length % 2 === 1 && others.length > 0) {
         // the odd one out fights a ghost of the strongest other team
         const odd = others[others.length - 1];
         const ghost = this.players.filter((p) => !p.out && p !== odd).sort((a, b) => power(this, b) - power(this, a))[0];
-        if (ghost) results.set(odd, this.virtualFight(odd, ghost, true));
+        if (ghost) won.set(odd, this.virtualFight(odd, ghost, true));
       }
-      for (const [p, won] of results) p.streak = won ? Math.max(0, p.streak) + 1 : Math.min(0, p.streak) - 1;
+      for (const [p, w] of won) p.streak = w ? Math.max(0, p.streak) + 1 : Math.min(0, p.streak) - 1;
+      this.versusRounds++;
     }
 
-    let income = 0;
     for (const p of this.players) {
       if (p.out) continue;
-      const won = results.get(p) ?? false;
-      const pay = 5 + Math.min(5, Math.floor(p.gold / 10)) + (won ? 1 : 0) + streakBonus(p.streak) + traitValue("esnaf", this.traits(p).esnaf ?? 0);
+      const pay = 5 + Math.min(5, Math.floor(p.gold / 10)) + (won.get(p) ? 1 : 0) + streakBonus(p.streak) + traitValue("esnaf", this.traits(p).esnaf ?? 0);
       p.gold += pay;
-      if (p === you) income = pay;
+      const o = outcomes.get(p);
+      if (o) o.income = pay;
     }
     this.roundsPlayed++;
     for (const p of this.players) {
       if (!p.out && p.hp <= 0) {
         p.out = true;
         p.outRound = this.roundsPlayed;
+        this.rewards.delete(this.players.indexOf(p));
         for (const piece of [...p.pieces]) this.sell(p, piece);
         for (const id of p.shop) if (id) this.pool.set(id, this.pool.get(id)! + 1);
         p.shop = [];
@@ -377,7 +574,87 @@ export class Match {
       if (!p.locked) this.roll(p);
       p.locked = false;
     }
-    return { damage, income, loot };
+    return outcomes;
+  }
+
+  // ---- threat rewards: pick one of three ---------------------------------------------------
+
+  // Three different rewards for `p` after a threat: better for beating it, a little better
+  // again for whoever is lowest on health (a way back), and health itself only for someone hurt.
+  rewardsFor(p: Player, won: boolean): Reward[] {
+    const stage = this.stage;
+    const lowest = this.alive().every((q) => q === p || q.hp >= p.hp) || p.hp <= 40;
+    const finished = () => {
+      const all = (Object.keys(ITEMS) as ItemId[]).filter((id) => !isComponent(id));
+      return all[Math.floor(Math.random() * all.length)];
+    };
+    const neighbour = (cost: number) => {
+      const ids = CAST.filter((c) => c.cost === cost && (this.pool.get(c.id) ?? 0) > 0).map((c) => c.id);
+      return ids.length ? ids[Math.floor(Math.random() * ids.length)] : undefined;
+    };
+    const offers: Reward[] = [];
+    const add = (r: Reward | undefined) => r && offers.push(r);
+    if (won) {
+      add({ kind: "items", items: Array.from({ length: lowest ? 3 : 2 }, randomComponent) });
+      add({ kind: "finished", item: finished() });
+      add({ kind: "gold", gold: 6 + 2 * stage + (lowest ? 3 : 0) });
+      const id = neighbour(Math.min(4, stage + 1));
+      add(id ? { kind: "neighbour", id } : undefined);
+      if (p.teamCap < MAX_TEAM && stage >= 2) add({ kind: "spot" });
+    } else {
+      add({ kind: "items", items: Array.from({ length: lowest ? 2 : 1 }, randomComponent) });
+      add({ kind: "gold", gold: 3 + stage + (lowest ? 3 : 0) });
+      const id = neighbour(Math.min(3, Math.max(1, stage)));
+      add(id ? { kind: "neighbour", id } : undefined);
+      if (p.hp < START_HP) add({ kind: "health", hp: 4 + 2 * stage + (lowest ? 4 : 0) });
+      if (lowest) add({ kind: "finished", item: finished() });
+    }
+    // three of them, all different kinds
+    for (let i = offers.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [offers[i], offers[j]] = [offers[j], offers[i]];
+    }
+    return offers.slice(0, 3);
+  }
+
+  // Picks `p`'s waiting reward the way a bot would (the balance tools, and anyone who leaves it).
+  autoPick(p: Player): void {
+    const options = this.rewards.get(this.players.indexOf(p))?.options;
+    if (options?.length) this.claim(p, botPick(this, p, options));
+  }
+
+  // Takes a reward. A neighbour with no room on the bench comes as its price instead.
+  claim(p: Player, reward: Reward): void {
+    this.rewards.delete(this.players.indexOf(p));
+    switch (reward.kind) {
+      case "items":
+        this.loot(p, reward.items);
+        return;
+      case "finished":
+        this.loot(p, [reward.item]);
+        return;
+      case "gold":
+        p.gold += reward.gold;
+        return;
+      case "spot":
+        p.teamCap = Math.min(MAX_TEAM, p.teamCap + 1);
+        return;
+      case "health":
+        p.hp = Math.min(START_HP, p.hp + reward.hp);
+        return;
+      case "neighbour": {
+        const slot = this.freeBenchSlot(p);
+        const left = this.pool.get(reward.id) ?? 0;
+        if (slot === undefined || left <= 0) {
+          p.gold += UNIT[reward.id].cost;
+          return;
+        }
+        this.pool.set(reward.id, left - 1);
+        p.pieces.push({ uid: nextUid++, id: reward.id, star: 1, place: { kind: "bench", slot }, items: [] });
+        this.combine(p);
+        return;
+      }
+    }
   }
 
   // Returns whether `a` won.
@@ -386,7 +663,9 @@ export class Match {
     const pb = power(this, b) ** 2;
     const aWins = Math.random() < pa / (pa + pb || 1);
     const loser = aWins ? b : a;
-    if (!(ghost && loser === b)) loser.hp -= this.damageFor(1 + Math.floor(Math.random() * 4)); // a ghost never takes damage
+    // the stars the winner has left, as a real fight would count them for you: about 3 to 5 (a
+    // ghost never takes damage)
+    if (!(ghost && loser === b)) loser.hp -= this.damageFor(3 + Math.floor(Math.random() * 3));
     return aWins;
   }
 
@@ -396,18 +675,24 @@ export class Match {
   // money to spare, and put its best team on the board.
   botTurn(p: Player): void {
     if (p.out) return;
-    // grow when it can keep ₺10 for interest after: early on only when rich, and the bought
-    // spots past FREE_TEAM from stage 3 (the 9th from stage 4)
-    const keep = this.stage >= 3 ? 10 : 20;
-    const allowed = p.teamCap < FREE_TEAM ? this.stage >= 2 : p.teamCap < 8 ? this.stage >= 3 : this.stage >= 4;
-    if (allowed && p.gold >= growCost(p) + keep) this.grow(p);
-    for (let rolls = 0; rolls < 3; rolls++) {
-      this.botBuy(p);
+    const style = BOT_STYLE[this.difficulty];
+    if (style.spots === "eager") {
+      // every spot it can afford, as soon as it can
+      while (p.teamCap < MAX_TEAM && p.gold >= growCost(p)) this.grow(p);
+    } else if (style.spots === "careful") {
+      // grow when it can keep ₺10 for interest after: early on only when rich, and the bought
+      // spots past FREE_TEAM from stage 3 (the 9th from stage 4)
+      const keep = this.stage >= 3 ? 10 : 20;
+      const allowed = p.teamCap < FREE_TEAM ? this.stage >= 2 : p.teamCap < 8 ? this.stage >= 3 : this.stage >= 4;
+      if (allowed && p.gold >= growCost(p) + keep) this.grow(p);
+    }
+    for (let rolls = 0; rolls <= style.rolls; rolls++) {
+      this.botBuy(p, style.plan);
       const keep = this.stage >= 2 ? 20 : 4;
-      if (p.gold - REROLL_COST < keep || rolls === 2) break;
+      if (p.gold - REROLL_COST < keep || rolls === style.rolls) break;
       this.reroll(p);
     }
-    this.botPlace(p);
+    this.botPlace(p, style.plan);
     this.botEquip(p);
   }
 
@@ -434,9 +719,9 @@ export class Match {
     return options.sort((a, b) => score(b) - score(a))[0] ?? p.focus;
   }
 
-  private botBuy(p: Player): void {
+  private botBuy(p: Player, plan = true): void {
     const team = traitCounts(p.pieces.map((x) => x.id));
-    p.focus = this.botFocus(p);
+    p.focus = plan ? this.botFocus(p) : undefined;
     const wants = (id: string) => {
       const owned = p.pieces.filter((x) => x.id === id).length;
       const shared = UNIT[id].traits.reduce((sum, t) => sum + (team[t] ? 1 : 0), 0);
@@ -463,12 +748,12 @@ export class Match {
   // The board a bot fields: its strongest pieces, then swaps with the bench while a swap makes
   // the team stronger counting its traits (the same estimate its fights among bots use), so it
   // plays a trait's members to wake the trait the way a player would.
-  botPlace(p: Player): void {
+  botPlace(p: Player, plan = true): void {
     for (const x of p.pieces) x.place = { kind: "bench", slot: -1 };
     const best = [...p.pieces].sort((a, b) => value(b) - value(a));
     let board = best.slice(0, p.teamCap);
     let bench = best.slice(p.teamCap);
-    for (let pass = 0; pass < 12 && bench.length; pass++) {
+    for (let pass = 0; pass < (plan ? 12 : 0) && bench.length; pass++) {
       let gain = 0;
       let swap: [number, number] | undefined;
       const now = strength(board);
@@ -520,4 +805,26 @@ function pickHex(free: Hex[], range: number): Hex {
   const centre = { col: 3, row };
   free.sort((a, b) => Math.abs(a.row - row) * 3 + distance(a, centre) - (Math.abs(b.row - row) * 3 + distance(b, centre)));
   return free.shift()!;
+}
+
+// A bot's pick of three threat rewards: a spot once it can use one, then a finished item, then
+// what it lacks most.
+function botPick(match: Match, p: Player, options: Reward[]): Reward {
+  const score = (r: Reward) => {
+    switch (r.kind) {
+      case "spot":
+        return match.stage >= 2 && p.teamCap < MAX_TEAM ? 5 : 1;
+      case "finished":
+        return 4;
+      case "items":
+        return 2 + r.items.length * 0.6;
+      case "neighbour":
+        return 2 + UNIT[r.id].cost * 0.4;
+      case "gold":
+        return r.gold / 4;
+      case "health":
+        return (START_HP - p.hp) / 12;
+    }
+  };
+  return options.reduce((best, r) => (score(r) > score(best) ? r : best), options[0]);
 }

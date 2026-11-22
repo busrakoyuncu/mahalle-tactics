@@ -1265,3 +1265,102 @@
     transition: none;
   }
 }
+
+/* ---- pause and fight speed, beside the clock --------------------------------------------- */
+.top-controls {
+  display: grid;
+  gap: 5px;
+}
+.top-control {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(255 250 238 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(199 162 74 / 0.45);
+  color: #f1e6c8;
+  font: 700 12px/1 "Grandstander", system-ui, sans-serif;
+  cursor: pointer;
+}
+.top-control:hover {
+  background: rgb(255 250 238 / 0.22);
+}
+.top-control:focus-visible {
+  outline: 2px solid var(--mustard);
+  outline-offset: 2px;
+}
+.top-control.speed.on {
+  background: #e3c35a;
+  color: #2f2636;
+}
+/* two bars */
+.pause-bars {
+  width: 10px;
+  height: 11px;
+  border-left: 3px solid currentColor;
+  border-right: 3px solid currentColor;
+}
+
+/* ---- the pause menu: the planner's paper panel, small, over a dimmed street --------------- */
+.planner-overlay.pause-overlay {
+  z-index: 11; /* under the items guide, which it opens */
+  place-items: center;
+  padding: 16px;
+}
+.planner.pause-panel {
+  display: grid;
+  gap: 10px;
+  width: min(360px, 100%);
+  min-height: 0;
+  padding: 20px 22px 22px;
+}
+.pause-title {
+  margin: 0 0 4px;
+  font: 400 30px/1 var(--font-hand, "Grandstander"), system-ui, sans-serif;
+  text-align: center;
+}
+.pause-button {
+  padding: 10px 14px;
+  border: 2px solid rgb(92 79 98 / 0.18);
+  border-radius: 14px 18px 12px 16px / 16px 12px 18px 14px;
+  background: #f6ecd2;
+  color: #2f2a35;
+  font: 600 16px/1.2 "Grandstander", system-ui, sans-serif;
+  cursor: pointer;
+}
+.pause-button:hover {
+  background: #fbf3df;
+}
+.pause-button.primary {
+  border-color: #4a7d55;
+  background: linear-gradient(#7fbf8c, #5c9d6b);
+  color: #fff;
+}
+.pause-button.quiet {
+  background: transparent;
+  color: #8a4a4f;
+}
+.pause-button.quiet.sure {
+  border-color: #a94f55;
+  background: #f7dcd8;
+}
+.pause-button:focus-visible {
+  outline: 3px solid var(--mustard);
+  outline-offset: 2px;
+}
+.pause-how {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #4a4150;
+}
+.pause-how summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.pause-how ol {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}

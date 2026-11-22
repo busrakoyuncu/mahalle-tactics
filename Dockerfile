@@ -7,9 +7,12 @@ FROM node:24.11.0-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
-COPY index.html tsconfig.json ./
+COPY index.html tsconfig.json vite.config.ts ./
 COPY src ./src
 COPY public ./public
+# the version shown in the menu: pass the commit, e.g. --build-arg APP_VERSION=$(git rev-parse --short HEAD)
+ARG APP_VERSION
+ENV APP_VERSION=$APP_VERSION
 RUN npm run build
 
 # 2. serve: just the built files and the web server

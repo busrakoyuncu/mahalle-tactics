@@ -10,6 +10,15 @@
     "hair": "Thin grey hair under a worn dusty mauve flat cap.",
     "outfit": "A patched brown corduroy jacket over a faded sage green sweater, baggy grey trousers held up with a rope belt and old rubber boots."
   },
+  "props": [
+    {
+      "id": "radyo",
+      "use": "held",
+      "image_prompt": {
+        "subject": "One old portable transistor radio: a boxy cream and dusty mauve case with a round speaker grille, two knobs, a small dial and a carrying handle on top. A bit scuffed."
+      }
+    }
+  ],
   "rig": {
     "animations": {
       "idle": "human_000090",

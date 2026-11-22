@@ -17,6 +17,8 @@ const USAGE = `Usage: npm run asset -- <id> <stage> [options]
   --model 002       rig this model (default: newest)
   --mesher <name>   tripo-h3.1 (default, $0.30), hyper3d-lowpoly (true low poly, $0.20–0.40)
                     or meshy-7.1 ($1.20)
+  --presets a,b,…   rig with these stock clips (up to 10) to see what they are: saved as
+                    trial-NNN.glb, clips named by id; the game's model is left alone
 
   npm run asset -- list     show every character and prop id`;
 
@@ -31,6 +33,7 @@ async function main(): Promise<void> {
       image: { type: "string" },
       model: { type: "string" },
       mesher: { type: "string" },
+      presets: { type: "string" },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -48,7 +51,9 @@ async function main(): Promise<void> {
 
   const asset = await loadAsset(root, id, { draft: values.draft, mesher: values.mesher });
   const stages = stagesFor(asset, stage);
-  const opts = { image: values.image, model: values.model };
+  const presets = values.presets?.split(",").map((p) => p.trim()).filter(Boolean);
+  if (presets && presets.length > 10) throw new Error("At most 10 stock clips per rig");
+  const opts = { image: values.image, model: values.model, presets };
   const { steps, total } = await describe(root, asset, stages, opts);
 
   console.log(`${asset.id} (${asset.kind})`);

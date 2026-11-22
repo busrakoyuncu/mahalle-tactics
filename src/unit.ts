@@ -179,42 +179,6 @@ export class Unit {
     if (how.level) this.levelled.push({ prop, turn: rootTurn.clone().invert().multiply(boneTurn).multiply(prop.quaternion) });
   }
 
-  // Something carried on a shoulder (the Gas Man's cylinder on his leather pad): set on the top
-  // of the shoulder, found from the skin around the upper arm's joint, and fixed to the
-  // collarbone so it rides with the shoulder through every clip. The prop's origin is where it
-  // touches the shoulder; its own axes are the character's (x to their left, y up, z forward).
-  carryOnShoulder(prop: THREE.Object3D, side: "Left" | "Right", label: string): void {
-    const collar = this.bone(`${side}Shoulder`);
-    const arm = this.bone(`${side}Arm`);
-    if (!collar || !arm) return;
-    prop.userData.label = label;
-    this.own(prop);
-    this.settle();
-    this.root.updateMatrixWorld(true);
-    const joint = arm.getWorldPosition(new THREE.Vector3());
-    // the highest skin over the joint, so it sits on the shoulder rather than in it
-    let top = joint.y;
-    const v = new THREE.Vector3();
-    this.model.traverse((o) => {
-      const mesh = o as THREE.SkinnedMesh;
-      if (!mesh.isSkinnedMesh) return;
-      const count = mesh.geometry.getAttribute("position").count;
-      for (let i = 0; i < count; i++) {
-        mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
-        if (Math.hypot(v.x - joint.x, v.z - joint.z) < 0.05 && v.y > top) top = v.y;
-      }
-    });
-    const point = new THREE.Vector3(joint.x, top, joint.z);
-    const rootTurn = this.root.getWorldQuaternion(new THREE.Quaternion());
-    const boneTurn = collar.getWorldQuaternion(new THREE.Quaternion());
-    const scale = collar.getWorldScale(new THREE.Vector3());
-    prop.quaternion.premultiply(rootTurn).premultiply(boneTurn.clone().invert());
-    prop.position.copy(collar.worldToLocal(point));
-    prop.scale.divide(scale);
-    prop.userData.held = `${side}Shoulder`;
-    collar.add(prop);
-  }
-
   // Something set down beside them rather than held (the Kid's football at her right foot):
   // it moves and turns with the character. `at` is in their own frame (x to their left, y up,
   // z forward), in board units at ★1.
@@ -456,6 +420,26 @@ export class Unit {
   }
 
   // A short flash of colour over the whole body.
+  // A glow round the edges of the body (not what it holds) that stays: how a ★2 (silver) and a
+  // ★3 (gold) show they're stronger. Lit from the edges facing away from the camera, so it reads
+  // as an outline of light rather than a tint.
+  aura(color: THREE.ColorRepresentation, strength: number): void {
+    const rim = new THREE.Color(color).multiplyScalar(strength);
+    for (const m of this.materials) {
+      m.onBeforeCompile = (shader) => {
+        shader.uniforms.uRim = { value: rim };
+        shader.fragmentShader = shader.fragmentShader
+          .replace("void main() {", "uniform vec3 uRim;\nvoid main() {")
+          .replace(
+            "#include <emissivemap_fragment>",
+            "#include <emissivemap_fragment>\n  totalEmissiveRadiance += uRim * pow(1.0 - max(dot(normalize(vViewPosition), normal), 0.0), 2.4);",
+          );
+      };
+      m.customProgramCacheKey = () => "unit-rim";
+      m.needsUpdate = true;
+    }
+  }
+
   flash(color: THREE.ColorRepresentation, strength = 0.9): void {
     this.flashColor.set(color);
     this.flashStrength = strength;
@@ -532,6 +516,7 @@ export class Unit {
     this.mixer.uncacheRoot(this.mixer.getRoot());
     for (const m of this.materials) m.dispose();
     for (const { m } of this.propMaterials) m.dispose();
+    for (const mesh of this.worn) mesh.geometry.dispose();
     for (const prop of this.props) {
       prop.traverse((o) => {
         const mesh = o as THREE.Mesh;
@@ -548,6 +533,20 @@ export class Unit {
   // character when they fall (the props' materials are otherwise shared by every copy).
   private readonly propMaterials: { m: THREE.Material; opacity: number; transparent: boolean }[] = [];
   private readonly props: THREE.Object3D[] = [];
+  private readonly worn: THREE.Mesh[] = [];
+
+  // Something drawn at their feet (the star rings): it moves with them, fades with them, and
+  // goes when they go. Its geometry and material are its own.
+  wear(mesh: THREE.Mesh): void {
+    const m = mesh.material as THREE.Material;
+    this.propMaterials.push({ m, opacity: m.opacity, transparent: m.transparent });
+    this.worn.push(mesh);
+    this.root.add(mesh);
+  }
+
+  get rings(): readonly THREE.Mesh[] {
+    return this.worn;
+  }
   private own(prop: THREE.Object3D): void {
     this.props.push(prop);
     prop.traverse((o) => {
@@ -694,11 +693,14 @@ export function contactTime(gltf: GLTF, clipName = "attack", boneName = "RightHa
   return contact(gltf, clipName, boneName).at;
 }
 
-// For a strike with either limb (a punch or a kick): whichever reaches further lands it.
+// For a strike with any limb (a punch with either hand, or a kick): whichever reaches furthest
+// lands it, a hand unless a foot reaches clearly further.
 export function strikeTime(gltf: GLTF, clipName: string): { at: number; bone: string } {
-  const hand = contact(gltf, clipName, "RightHand");
-  const foot = contact(gltf, clipName, "RightFoot");
-  return foot.reach > hand.reach * 1.1 ? { at: foot.at, bone: "RightFoot" } : { at: hand.at, bone: "RightHand" };
+  const best = (bones: string[]) => bones.map((bone) => ({ bone, ...contact(gltf, clipName, bone) })).reduce((a, b) => (b.reach > a.reach ? b : a));
+  const hand = best(["RightHand", "LeftHand"]);
+  const foot = best(["RightFoot", "LeftFoot"]);
+  const limb = foot.reach > hand.reach * 1.1 ? foot : hand;
+  return { at: limb.at, bone: limb.bone };
 }
 
 function contact(gltf: GLTF, clipName: string, boneName: string): { at: number; reach: number } {

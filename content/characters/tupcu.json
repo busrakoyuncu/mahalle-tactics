@@ -10,6 +10,15 @@
     "hair": "Very short black hair, a little grey at the sides.",
     "outfit": "One-piece work overalls in one plain pale mustard colour from chest to ankles, over a grey t-shirt with the sleeves rolled up, a thick leather pad on the right shoulder and sturdy brown work boots. No logos or writing."
   },
+  "props": [
+    {
+      "id": "tup",
+      "use": "held",
+      "image_prompt": {
+        "subject": "One household LPG gas cylinder as used in Turkish homes: a squat 12 kg steel bottle, dusty teal blue with a cream band, a domed top with a round carrying ring around the valve, and a foot ring at the bottom. A little dented and worn."
+      }
+    }
+  ],
   "rig": {
     "animations": {
       "idle": "human_000090",

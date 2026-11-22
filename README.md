@@ -6,12 +6,48 @@ A browser auto battler with everyday neighbourhood characters, built with Three.
 
 ```bash
 npm run dev      # http://localhost:5173
+npm test         # the game's rules and the asset pipeline, headless (also run by CI)
 ```
+
+While the game loads, the **Play** button is a bar that fills with the share done ("Mahalle
+hazırlanıyor… 45%"): the models and textures as they arrive (counted through one
+`THREE.LoadingManager`, against the number the last visit had, so it doesn't leap ahead), then
+the warm-up that prepares the graphics for the last tenth.
+
+**Two players, one screen** (*İki kişi, tek ekran*): type your two names (remembered) and you
+play together against two bot mahalles. Each round you plan in turn: a card with your name and
+portrait covers the board between your turns ("Takımını kurma sırası sende", with how your last
+round went), the clock waiting until you tap it, and each of you has your own board, bench, shop,
+chest and money. Then each of you fights in turn, on your own board, and the round is settled
+with the last fight (`Match.fights`, `Match.endRoundAll`). The first of you meets each bot in turn
+and then the other of you, so every third round you two face each other (one fight, while the
+bots fight each other); the second of you meets the bot the first isn't fighting, or a ghost of it
+(it takes no damage) when only one is left. Someone knocked out is told so and the other plays
+on; the end card names who took the mahalle and the order you all finished in. It saves and
+carries on like the one-player game.
+
+A game is saved in the browser as you go (`saveGame` in `src/main.ts`, `Match.save`/`restore`):
+when a round's planning starts, after the bots have shopped, and when its fight starts. If you
+leave (the menu, a closed tab, a reload), the menu offers **Carry on** (*Devam et*) with the
+round, your health and the rivals' level; it picks the game up at that round's planning with
+the clock full. A finished game is cleared; a save from a build that has other characters or
+items is ignored. **New game vs bots** starts afresh.
+
+Your first game has a coach (`src/hud/coach.ts`): a speech bubble beside one thing at a time,
+with a gold ring round it, moving on once you've done it: buy a neighbour, drag them onto the
+board, hand them an item from the chest, point at a trait to see who shares it, press Ready!,
+and after the first fight a word on pay and stars. **Skip the tips** ends it; finishing or
+skipping is remembered, leaving half-way isn't.
 
 The welcome screen sits over a painted poster of the whole cast lined up in a sunset mahalle
 street (`public/assets/keyart/login.webp`, from `art/keyart/login/`). It asks for a language
 first (English or Türkçe, remembered in the browser),
-then offers **Play vs bots**, with **Play online** and co-op marked as coming soon, and under
+then offers **Play vs bots**, with two choices under it, remembered in the browser
+(`src/settings.ts`): the **rivals** (Easy: the bots never add spots or restock and field their
+strongest pieces without building toward a trait, so a new player can win; Normal; Hard: they
+add every spot they can afford and restock a little more) and the **clock** (off: planning has no
+timer, the fight starts on Ready). Below those, **Two players, one screen** (*İki kişi, tek ekran*: see below);
+**Play online** is marked as coming soon, and under
 them **The neighbours** (once the models are in) and **Team plan**. On a small screen (under
 900 px wide or 560 px tall) a note says the game is made for a computer for now; the menu
 scrolls, and the players column steps aside under 820 px. The neighbours shows
@@ -22,7 +58,8 @@ closed; while the menu covers the screen the game's own drawing pauses. A game i
 against three bot mahalles (Yan Mahalle, Çarşı, Sanayi):
 
 - **Planning (30 s, 45 s the first round):** buy neighbours at the bakkal, drag them from the
-  bench (eight upturned bakkal crates) onto your half of the board, swap them around, or drag
+  bench (eight upturned bakkal crates, built from rounded slats with the dark inside showing
+  through the gaps) onto your half of the board, swap them around, or drag
   one onto the shop to sell it. Three copies of a character become a ★2, three ★2 a ★3: the
   two that go hop over to the one that stays and shrink into it, and it pops up a size in a
   burst of gold stars (the rival's star-ups play the same way). The one that stays is the one
@@ -34,7 +71,14 @@ against three bot mahalles (Yan Mahalle, Çarşı, Sanayi):
   **Ready!** starts the fight early.
 - **Fight:** everyone picks the nearest enemy, walks hex by hex into range and attacks. A
   ranged attack lets go at the throw's release frame. Attacks and hits fill mana; a full bar
-  sets off the character's special, shouted in a speech bubble.
+  sets off the character's special, shouted in a speech bubble. From 25 seconds it's
+  **overtime** (*Uzatma!*): every blow lands 15% harder for each second past it and healing
+  halves, with a warm glow breathing in from the screen's edges, so fights end (in the sims, 1–2%
+  still run past 35 s, where 5–8% did, and almost none reach the police). A fight still going after 40
+  seconds is stopped by the police: red and blue light washes in softly from the screen's edges
+  (about once a second each, well clear of flashing that could trouble anyone),
+  everyone left standing gets "Gözaltı!" over their head, and it counts as a draw ("Polis
+  geldi!").
 - **After the fight:** a card says who won, with the health lost and the income as two small
   labels; the round card keeps showing the round just fought until planning starts. Nobody
   jumps home: your characters still standing hop back to their spots and turn to face the far
@@ -49,6 +93,21 @@ against three bot mahalles (Yan Mahalle, Çarşı, Sanayi):
 Your half of the board is plain asphalt and the rival's half has a rose wash, and while you
 plan, as many empty hexes as you have free team spots are marked with a dashed outline and a
 plus, filling your back row from the left.
+
+Specials read at a glance. A special starts with a turning circle in its colour at the
+caster's feet (`castGlyph`). Where a thrown area special will come down (the Auntie's rumour,
+Grandma's yarn, the Mussel Seller's lemon, the Corn Seller's coals, the Market Woman's
+tomatoes), the hexes round the target are outlined in its colour and pulse while it flies,
+following the target (`telegraph`). When an area special lands, every hex it reaches lights up
+in its colour, rippling out from the middle (a filled hex with a bright rim that pops in and
+fades): a blow also flashes a starburst, rolls a shockwave out and throws puffs off every hex; a
+heal (the Water Man's, the Boza Seller's) sends pluses up instead (`areaBurst`). The Junk Man's
+loudspeaker lights its cone hex by hex. Some have their own touch: the Gas Man's slam cracks the
+ground and throws stones; the Caretaker's broom sweeps a full turn round him, kicking up dust;
+Grandma's yarn ties the enemies it caught together with threads while they're slowed; the
+Headman's announcement leaves a ring under every ally for as long as they attack faster; the
+Tea Boy's tea leaves a green ring as it goes down; the rolling simit lights every hex it
+crosses, and the Kid's ball and Mom's slipper the hex where they hit.
 
 Fights are drawn to feel like hits, comic-book style: each character has two attacks that
 alternate, a punch or kick lands at full reach (a throw when the hand lets go), with a small
@@ -100,19 +159,22 @@ Mom a slipper by the heel and the Grocer his tab book by the spine, both pointin
 of the fist; the Simit Seller a tray of simits resting on top of his cap (its height measured
 from the model, so his head never pokes through, and it rides with his head like a balanced
 load); the Tea Boy a hanging tea tray, kept level and a hand's width out from his leg; Grandma
-a ball of yarn in her fingers; Dad a rolled newspaper and the TV remote; the Barber his
+a ball of yarn in her palm; Dad a rolled newspaper and the TV remote; the Barber his
 scissors; the Auntie an oklava by one handle; the Headman his megaphone, hanging out from his
 side; the Doorman his broom and the Uncle his cane, standing to the ground; and the Kid's
-football rests at her right foot and rolls along as she moves. The street vendors: the Gas Man
-carries a household tüp (a fat 12 kg cylinder with its collar and foot ring) on his leather
-shoulder pad, and the Water Man a ridged 19-litre demijohn on his other shoulder
-(`Unit.carryOnShoulder`, set on the top of the shoulder found from the skin and fixed to the
-collarbone); the Boza Seller a glowing lantern, hanging from the fist; the Ice Cream Man his long
-paddle with two scoops and an upside-down cone on its tip; the Mussel Seller a tray of mussels
-held by its rim, out from his leg; the Corn Seller a roast corn cob (rows of kernels, grill
-marks, the husk peeled back) upright on its stick; the Junk Man a loudspeaker; the Market Woman
-one fat tomato in her fingers (her hand comes to her body in her clips, so a basket would go
-through her). Her head was lowered onto her shoulders as in her picture
+football rests at her right foot and rolls along as she moves. The street vendors carry painted
+things made like the cast (an image, then a 3D model, $0.45 each; `props` in their
+`content/characters/*.json`, `public/assets/props/`), so they don't look made in code next to
+them: the Gas Man a household tüp, teal with a cream band, by its carrying ring; the Water Man a
+19-litre demijohn by its neck (on the shoulder they looked stuck on); the Junk Man an old cream
+and mauve radio by its handle (no longer the Headman's megaphone); the Mussel Seller a teal pail
+heaped with stuffed mussels and lemon wedges, by its rim (its handle hangs down its side). Each
+hangs upright from the fist, sized to the body (`hanging` in `src/main.ts`; if a model fails to
+load, the old code-made one stands in). Their textures are cut to 512 px (`npm run optimize --
+--max 512 public/assets/props/tup.glb …`), about 90 KB a model. The Boza Seller a glowing lantern, hanging from the
+fist; the Ice Cream Man his long paddle with two scoops and an upside-down cone on its tip; the
+Corn Seller a big roast corn cob (rows of kernels, grill marks, the husk peeled back) held up on
+its stick, clear of his arm; the Market Woman one fat tomato cupped in her palm. Her head was lowered onto her shoulders as in her picture
 (`tools/assets/shorten_bone.py --bone Head --by 0.7`: the neck the model came with was too long). Each sits in the palm (worked
 out from the wrist and knuckle joints in one fixed moment of the idle, so every copy holds it
 the same way), points where it's aimed in the character's own frame (rigs turn their hands very
@@ -166,8 +228,10 @@ Every hit, throw, special, fall, purchase, sale, pick-up and set-down has a soun
 starts with a bell, wins and losses have a jingle, the last five planning seconds tick, the cat,
 the dog, the ball, the fountain, the washing and the simit cart answer back, and the street
 itself is heard: birds and chatter by day, crickets at night, rain in spring, wind in winter,
-fading into each other as the day turns. The fight has its own tune; the menu and planning have
-only the street. Repeated sounds come in a few takes played at slightly different pitches, with
+fading into each other as the day turns. Fights have a calm tune (`FIGHT_MUSIC` in
+`src/main.ts`): soft acoustic guitar, a quiet darbuka, upright bass and now and then an
+accordion, made again after players found the first one (bağlama and clarinet, fast) grating;
+the music starts at 35% for a new player. The menu and planning have only the street. Repeated sounds come in a few takes played at slightly different pitches, with
 a cap on how many play at once and how soon one may start again, panned by where they happen on
 screen, through a gentle limiter (`src/sound.ts`). The speaker in the bottom-left corner mutes;
 hovering it shows sliders for music and effects (kept in the browser). Browsers only let sound
@@ -191,9 +255,14 @@ gives slow motion and `game.debug.orbit = true` lifts the camera limits.
 
 The last round of every stage (1-5, 2-5, …) is a **threat** instead of a rival
 (`src/game/threats.ts`); on the round card that round's dot is a coral diamond, and the card
-names the threat. Everyone meets it, the bots in their quick estimate. Beat it and your chest
-gets **two items**; lose and it still gets **one**, for only 2 + stage health. Win and loss
-streaks run on through it.
+names the threat. Everyone meets it, the bots in their quick estimate; losing costs only 2 + stage
+health. Then everyone **picks one of three rewards** (`Match.rewardsFor`, the picker in
+`src/hud/turns.ts`, at the start of the next planning, the clock waiting): basic items, a finished
+item, money, a character for the bench (one cost above the stage), a team spot (from stage 2), or
+health back for someone hurt. Beating it brings the better ones; whoever is lowest on health gets
+a little more again (an extra item, more money, a finished item even after a loss), a way back.
+The bots pick at once (a spot when they can use one, then a finished item, then what they lack).
+A reward still waiting is kept with a saved game. Win and loss streaks run on through it.
 
 | Stage | Threat | How it fights |
 |---|---|---|
@@ -203,8 +272,12 @@ streaks run on through it.
 | 4 | **The Developer's Bulldozer** (*Müteahhidin Kepçesi*) | one huge machine whose scoop hits everyone around it and stuns |
 | 5+ | **The Developer** (*Müteahhit*) with his bulldozer | papers that stun a group, 10% stronger every stage |
 
-The seagull and the stray dog (with the ear tag Istanbul's strays wear) are built in code
-(`src/threat-models.ts`): the gull beats its wings and the dog trots. The snatchers are the Tea
+The seagull and the stray dog are built in code (`src/threat-models.ts`) from rounded,
+smooth-shaded shapes (they were boxes, and looked odd next to the cast): the gull white with a
+grey back, its wings in two parts with black tips beating a beat apart, a yellow beak with the red
+spot and its feet tucked under; the dog a big tan stray with a darker saddle, a cream chest and
+muzzle, floppy ears with the yellow ear tag Istanbul's strays wear, and a curled tail. The gull
+bobs as it flaps; the dog trots, nods and wags. The snatchers are the Tea
 Boy's model in hoodie dark. The developer and his bulldozer are generated like the cast
 (`content/characters/muteahhit.json`, with the bulldozer as its prop `kepce`, $1.10 for both):
 the developer is rigged with the cast's clips, and his special and second attack are the
@@ -231,11 +304,18 @@ casual game, so the Evil Eye Bead and the Sunflower Seeds went, with the 11 item
 Everyone starts a game with two random basic items (`START_ITEMS`), so items are part of the game
 from the first round; a toast points the player to them.
 
-Items wait in the **chest** (*Çeyiz sandığı*), one row just above the shop's left end. Drag one
-onto a character to give it to them; a basic item dropped on someone who holds one becomes a
-finished item, with a toast naming it. During a fight only the bench can be handed items. Selling
-a character puts its items back in the chest, and a star-up passes the copies' items on to the
-one that stays. Small icons under each health bar show who holds what, and every item has a
+Items wait in the **chest** (*Sandık*; the Dowry Chest, *Çeyiz Sandığı*, is a finished item), a wooden dowry chest with brass corners just above
+the shop's left end: its name and how full it is ("3/10") on the lid, and a slot for each of the
+ten items it holds, the empty ones sunk into the wood, so it reads as an inventory. An item that
+drops in pops in with a gold shine. Drag one onto a character to give it to them, on the bench or
+the board, in a fight too (the fighter's health, damage, attack speed and special power change at
+once, `Fighter.setItems`); a basic item dropped on someone who holds one becomes a finished item,
+with a toast naming it, and so does one dropped on another basic item in the chest. While a basic
+item is held over one it would combine with, there or on a character, the finished item's card
+shows beside the hand ("Birleşince olur"). Selling a character puts its items back in the chest,
+and a star-up passes the copies' items on to the one that stays. Small icons on a dark plate
+under each health bar (or under the stars, in planning), with a little pointer down to the
+character, show who holds what, and every item has a
 tooltip with its stats, its effect and its recipe (a basic item lists all six things it can
 become). Bots give their items to their strongest characters, finishing a basic item first.
 
@@ -272,16 +352,21 @@ with stand-in characters (no models, nothing drawn; a fight takes a few millisec
 
 - `node tools/balance/sim.ts teams 8000`: random teams of equal gold value (4 to 7 a side, a
   third of them ★2s): each character's share of wins on the teams it's in. With twenty
-  characters every one is between 46% and 57%, so each is worth its price (the street vendors
+  characters every one is between 45% and 54%, so each is worth its price (the street vendors
   were tuned in here: the Corn Seller's coals and the Junk Man's loudspeaker up, the Ice Cream
-  Man down). `early` does the same with 2 or 3 a side,
+  Man down; then a later pass took the Auntie, the Ice Cream Man, the Water Man and the Junk Man
+  down a little and the Grocer, the Caretaker, Dad, the Tea Boy, the Barber and the Boza Seller
+  up, after the tanks and the 2-costs had fallen to 40–46%). `early` does the same with 2 or 3 a side,
   as in the first rounds: the Barber is an early-game character (59%) and the Auntie grows
   into the game (43% early, 54% later).
 - `duels` and `mirrors`: one on one, and three copies against three, every pair. Ranged
   characters lose one on one to melee, as they should in a team game.
 - `traits`: each trait level switched on and off for the same kinds of teams; a first step
-  adds about +5 to +12 points of win share, a trait's top step about +26 to +41 (the three
-  six-member levels: Neighbours +36, Street Vendors +33, Gossips +31).
+  adds about +3 to +16 points of win share, a four-member step about +14 to +33, and the three
+  six-member levels the most (Gossips +47, Street Vendors +37, Neighbours +35). Household at
+  four (+42) used to beat every six, so it went from 25% to 19% faster; Gossips (18/28/60% more
+  damage taken) and Street Vendors (26/32/60 mana) went up, their first steps having done
+  almost nothing.
 - `node tools/balance/economy.ts 100`: whole matches with four bots on the real shop, pool,
   income and damage. A match lasts about 20 rounds, the first player is out around round 20;
   income is about two thirds base, a seventh streaks, the rest interest, wins and Esnaf.
@@ -295,7 +380,9 @@ six on about one board in ten by round 20. A bigger cast thins the shop: about 3
 at round 10 (4.3 with twelve characters), and ★3s are rare.
 
 Stars follow the usual rule: health ×1.8 at ★2 and ×3.24 at ★3, attack damage and specials
-×1.5 and ×2.25 (with both at ×1.8, a ★2 one-cost beat a ★1 three-cost of the same gold by far).
+×1.5 and ×2.25 (with both at ×1.8, a ★2 one-cost beat a ★1 three-cost of the same gold by far). A ★2 or ★3 also looks it: a glow round the
+edges of the body (silver at ★2, gold at ★3, `Unit.aura`), a ring on the ground under them (two
+gold ones at ★3), and bigger stars over the head, silver or gold, glowing.
 `python3 tools/balance/tune.py <id> hp=… damage=… value=…` and `tools/balance/trait.py <id>
 <values>` change a character or a trait together with the numbers in its card texts.
 
@@ -310,7 +397,7 @@ Twenty neighbours, each with two or three of nine traits, so a team can be built
 | 1 | Kid | Household, Sharpshooter | kicks her football | Window Breaker: the ball bounces between 3 enemies |
 | 1 | Tea Boy | Shopkeeper, Kahvehane | sugar cubes | Tea's on Me: heals the two most hurt allies |
 | 2 | Dad | Household, Kahvehane, Unbothered | newspaper swat | Remote Control: 160 and a 2 s stun |
-| 2 | Grocer | Shopkeeper, Unbothered | tab-book smack | On the Tab: nearby enemies must hit him; a shield and ₺1 |
+| 2 | Grocer | Shopkeeper, Unbothered | a kick off the doorstep | On the Tab: nearby enemies must hit him; a shield and ₺1 |
 | 2 | Auntie | Neighbours, Gossip, Sharpshooter | sunflower-seed shells | Did You Hear?: area damage, +30% damage taken |
 | 2 | Barber | Shopkeeper, Gossip | scissor snips | Close Shave: leaps to the weakest enemy nearby; a cologne shield after |
 | 3 | Grandma | Household, Elder, Gossip | hard candies | Ball of Yarn: area damage, 40% slower |
@@ -326,15 +413,23 @@ Twenty neighbours, each with two or three of nine traits, so a team can be built
 | 4 | Boza Seller | Street Vendor, Elder, Neighbours | roasted chickpeas | Boozaa!: a lantern light heals allies within 2 over 4 s, more on night rounds |
 | 4 | Ice Cream Man | Street Vendor, Gossip | paddle jabs | Maraş Trick: twirls, hitting, slowing and stealing mana from everyone next to him; the first attack on him misses |
 
-Every card shows two badges, explained in a tooltip: **melee** or **ranged** (with the reach in
-hexes), and a role. **Tank** (Dad, Grocer, Caretaker, Water Man, Gas Man) takes the hits for
+Every card shows two badges, explained in a tooltip: **melee** (a red badge with a fist) or
+**ranged** (a green one with a bow, and the reach in hexes on a little tag), and a role. **Tank** (Dad, Grocer, Caretaker, Water Man, Gas Man) takes the hits for
 the team: in the sims they take by far the most damage. **Skill** (Kid, Tea Boy, Barber,
 Grandma, Uncle, Headman, Mussel Seller, Corn Seller, Market Woman, Junk Man, Boza Seller): the
 special does the work, half their damage or more, or their healing (the Tea Boy, the Boza
 Seller) or help (the Headman's announcement). **Attack** (Mom, Simit Seller, Auntie, Ice Cream
 Man): most of their damage comes from basic attacks. `node
-tools/balance/sim.ts roles` measures it. On shop cards and planner tiles they're two dots in
-the top-right corner; on the character card and in the gallery, labelled chips.
+tools/balance/sim.ts roles` measures it. Each role has its own colour and shape: tank a blue
+shield, attack an orange sword, skill a purple sparkle (`src/hud/roles.ts`). On shop cards and
+planner tiles they're two solid round badges in the top-right corner; on the character card and
+in the gallery, labelled chips in the same colours.
+
+Every trait has its own colour (`TRAIT_COLOR` in `src/hud/trait-icons.ts`): the family red,
+street vendors orange, shopkeepers yellow, sharpshooters green, neighbours teal, the unbothered
+blue, elders purple, gossips magenta, Kahvehane coffee brown. It's the same wherever the trait
+shows (the traits list, the round badges on shop cards and planner tiles, the character card,
+the gallery, the marks in the scene), so characters who share a trait match at a glance.
 
 Traits (counting different characters on the board): **Household** (2/4: the family attacks
 faster, twice as fast once anyone on the team falls), **Shopkeepers** (2/4: extra lira after every fight),
@@ -358,7 +453,10 @@ in `src/game/i18n.ts`.
 - `src/atmosphere.ts`: time of day and seasons (light, sky, snow, stars).
 - `src/game/coins.ts`, `src/game/infobox.ts`: the gold coins and the character card.
 - `src/hud/`: the HUD; `tools/viewer/hud.html` previews it without the 3D scene
-  (`?lang=tr`, `?phase=fight`, `?sell=3` …).
+  (`?lang=tr`, `?phase=fight`, `?sell=3` …). `src/hud/coach.ts`: the first game's tips.
+- `tests/game.test.ts`: the rules headless (items, stars, the chest, saving, fights through the
+  balance tools' stand-in units). `.github/workflows/ci.yml` checks types, runs the tests and
+  builds on every push to main and every pull request.
 - `src/board.ts`, `src/street.ts`, `src/neighbours.ts`, `src/unit.ts`: the board, the
   mahalle around it, the background amcas, and one animated character.
 
@@ -372,11 +470,15 @@ Turkish letters; signs and names are lettered in Caveat Brush:
   as the planning clock runs out, and the **Ready!** sign, together on one dark plate with a
   brass edge so they read as one piece over the street.
 - **Traits:** a clean list down the left, halfway down the space above the shop (a badge pops
-  when its trait wakes or goes up a step): a hexagon badge (bronze or gold once active), the
+  when its trait wakes or goes up a step): a hexagon badge in the trait's own colour (dim until
+  it wakes, then with a bronze or gold rim), the
   count, the name and its breakpoints with the ones reached lit; traits not yet active follow,
   dimmer, as "1 / 2". Hovering one shows a line per breakpoint with the one you've reached lit,
   its flavour, and the portrait of every character who has it: in colour on your board, faded
-  on your bench, grey if you don't have them.
+  on your bench, grey if you don't have them. It also marks them in the scene: a thin hexagon
+  in the trait's colour round the tile of everyone on the board and bench (or the visited
+  rival's, or in a fight) who has it, pulsing and square to the tiles (smaller on a crate), and
+  the trait's icon bobbing over their heads.
 - **Players:** a column on the right: a name tag, health, and a round portrait ringed by the
   health left (the ring eases down when health is lost, with a short shake), with team size and a ✓ or ✕ for the last fight; your row is bigger, in gold,
   and ⚔ marks your next opponent. During planning, click a rival to see their board and bench
@@ -386,7 +488,10 @@ Turkish letters; signs and names are lettered in Caveat Brush:
   this stock) and **Plan**. On the left, **Add a spot** (*Takıma yer aç*) and **Restock**
   (*Tezgâhı yenile*). Five cards whose art fills the card, traits on the art, name and price
   on a strip in the cost's colour (₺1 stone, ₺2 green, ₺3 blue, ₺4 gold); hover for the
-  special, a gold ring and dots for copies you already own, a pin for characters in your plan.
+  special, and a pin for characters in your plan. A character you already have says so on its
+  card: a cream "Sende" tag with your copies towards a set (●●○), or, when buying it completes
+  a set, a gold "Alırsan ★★" tag and a gold ring that breathes (★★★ when the new ★2 makes a ★3
+  too); the card's tooltip spells it out.
   Dragging a piece over the shop turns it into a "sell for ₺N" chalkboard.
 - **Team planner:** every character by cost; click to add or remove them from the team
   you're aiming for (nine at most) and see which traits it would wake. Kept in the browser.
@@ -395,7 +500,8 @@ Turkish letters; signs and names are lettered in Caveat Brush:
 
 The board is a stretch of a narrow mahalle street, after real Istanbul and Anatolian
 streets: chunky gray asphalt hex tiles on gray parke paving, between continuous rows of
-houses on both sides, with coral-and-cream painted kerbs, bollards, street lamps, concrete
+houses on both sides, with coral-and-cream painted kerbs (rounded stones with a seam between
+them), bollards, street lamps, concrete
 utility poles and tangled cables. Washing hangs on three lines across the street (behind
 the board, so it never hides a unit). At the far end: the büfe with a street dog asleep in
 front of it, a plane tree, a marble çeşme set into the stone retaining wall that closes the
@@ -450,11 +556,17 @@ Everything published is then made lighter with `npm run optimize` (`tools/assets
 Python with Pillow and numpy). Textures are scaled down and stored as WebP: characters, props
 and small scenery at 1024 px, the big buildings at 2048 px (from 4096, which took about 85 MB of
 graphics memory each). Animation keyframes that the keys around them already give are dropped
-(rotations compared along the slerp three.js plays them with). Geometry and skinning stay exactly
-as modelled, since grips, the tray on the Simit Seller's cap and the dev lab measure vertices.
-Street textures become `.webp` beside the published `.png`. Running it again changes nothing.
-This took the models from 65 MB to 23 MB (78 MB to 30 MB for the whole first load, about
-20 MB over the wire once the server compresses the models). The full-size
+(rotations compared along the slerp three.js plays them with). Tracks that never move a bone
+off its rest place (every bone's position but the hips', which the rig keys all the same) go,
+tracks with the same keyframe times share one list, the second set of bone influences (which
+three.js never reads: it skins with four and normalises them on load) goes, and bone turns,
+skin weights and texture coordinates are stored as 16-bit normalised integers (plain glTF;
+three.js turns them back into floats). Shapes and bone positions stay exactly as modelled,
+since grips, the tray on the Simit Seller's cap and the dev lab measure vertices. Street
+textures become `.webp` beside the published `.png`. Running it again changes nothing. The
+first passes took the models from 65 MB to 23 MB; the later ones took a character from about
+1.45 MB to 0.8 MB, and the whole first load from 40 MB to 25 MB (about 14 MB of models over the
+wire once the server compresses them). `borrow_clips.py` reads either kind of clip. The full-size
 originals stay in `art/` (the Auntie's and Grandma's retouched models as `retouched-001.glb`).
 
 ```bash
@@ -472,7 +584,26 @@ it in the review page before using it. Run it before `npm run optimize`.
 With `--replace` it swaps a clip the character already has: the Ice Cream Man's second attack
 folded his arm (and his long paddle) behind his back, so he has the Water Man's kick instead,
 and the Boza Seller calls out with the Headman's announcement pose, which keeps his lantern hand
-clear of his coat. `game.lab.clash(id)` measures held props against the body through every
+clear of his coat. `--as` puts a clip in under another name. That is how the attacks were spread
+out: ten characters threw with the same side flick and six swung the same haymaker, so everyone
+looked alike. Now the throwers use one of three throws (Mom, the Auntie, the Corn Seller and the
+Junk Man a forward throw; the Simit Seller, the Mussel Seller and the Headman an underhand toss,
+taken from Grandma's special; the Tea Boy, Grandma, the Boza Seller and the Uncle the side
+flick), and the fighters a haymaker (Dad, the Ice Cream Man, the Gas Man swinging his tüp), a
+kick (the Grocer, the Caretaker), a jab (the Barber's scissors), a slap (the Market Woman) or a
+splash from below (the Water Man), each with a different second attack. A strike lands with
+whichever limb reaches furthest (either hand or foot), worked out from the clip; where that's
+wrong (the kicking clip flails its arms further than the foot reaches), the cast names the limb:
+`attackBone` for the Grocer's kick, `attack2Bone` for the kicks Dad, the Gas Man, the Market Woman
+and the Ice Cream Man throw in now and then, so they land on the foot with a kick's sound.
+
+To look for more attacks among Hyper3D's stock clips (their names aren't published), `npm run
+asset -- <id> rig --model 001 --presets human_000005,human_000006,… --yes` rigs a model with up
+to ten of them ($0.20) into `trial-NNN.glb`, clips named by id, leaving the game's model alone.
+Two tries found no new attacks: 005 and 034 are falls, 017 a forward roll, 018 a dive, 056–058,
+061, 062, 065, 077, 078, 080 and 082 walking, sitting and idle gestures, 006–008, 016, 023 and 033
+idle gestures. The attacks found so far: 004 a haymaker, 059 a kicking flail, 064 a side throw,
+021 a forward throw, 020 an underhand toss, 035 a low sweep, 076, 084 and 032 kicks, 019 a leap. `game.lab.clash(id)` measures held props against the body through every
 clip and `game.lab.shots([[id, clip, seconds, view], …])` draws those moments (dev only).
 
 ```bash
@@ -480,6 +611,8 @@ python3 tools/assets/borrow_clips.py --source art/characters/muhtar/rigged-002.g
   public/assets/units/muteahhit.glb --clips special attack2
 python3 tools/assets/borrow_clips.py --replace --source art/characters/sucu/rigged-001.glb \
   public/assets/units/dondurmaci.glb --clips attack2
+python3 tools/assets/borrow_clips.py public/assets/units/simitci.glb --replace \
+  --source art/characters/babaanne/rigged-002.glb --clips special --as attack
 ```
 
 Shop cards and portraits come from the character's image with `tools/assets/cards.py <id>…`:
@@ -569,16 +702,18 @@ any Linux server with Docker:
 
 ```bash
 git clone https://github.com/busrakoyuncu/mahalle-tactics.git && cd mahalle-tactics
-SITE_ADDRESS=game.example.com docker compose up -d --build
+APP_VERSION=$(git rev-parse --short HEAD) SITE_ADDRESS=game.example.com docker compose up -d --build
 ```
 
 - With a domain whose DNS points at the server (an A record, and AAAA for IPv6), Caddy gets
   and renews the HTTPS certificate itself; ports 80 and 443 must be open. Without
   `SITE_ADDRESS` it serves plain HTTP on port 80 at the server's address.
-- An update is `git pull && docker compose up -d --build`. Vite's bundles have a hash in their
-  names and are cached for a year; everything else (the page, models, sounds) is checked on
-  each visit and answered with a quick "not modified" when it hasn't changed, so players never
-  keep an old model with new code.
+- An update is `git pull` and the same `docker compose up -d --build` line. Vite's bundles have
+  a hash in their names and are cached for a year; the page is checked on each visit; models,
+  sounds and pictures are kept for an hour, then checked again (answered with a quick "not
+  modified" when they haven't changed), so a game played again soon doesn't re-check some 150
+  files, and a new build reaches everyone within the hour. `APP_VERSION` (the commit) shows small
+  in the corner of the menu and on the error card.
 - Responses are compressed (zstd or gzip), the models too (24 MB of them travel as 14 MB);
   pictures and sounds are compressed already. They carry a strict Content-Security-Policy (only the
   game's own files; `blob:` and `data:` for the textures three.js unpacks from the models),
@@ -617,6 +752,26 @@ in the built game with the production headers turned up and fixed:
 - **Smaller things:** bench pieces don't hop after every fight, a resize keeps your zoom and
   pan, quality only steps down below 27 fps (a browser holding pages to 30 isn't a slow
   computer), and the console handle `window.game` exists only in development.
+
+In the game: **pause** (the button by the clock, or Escape when no panel is open) stops the
+clock, the fight and the street, with Resume, How to play, Items and Back to the menu (which asks
+once more, and keeps the game to carry on with); the **1× / 2×** button by it plays fights at double speed (remembered). When adding a
+spot would put a waiting neighbour into the fight, **Add a spot** pulses (and says so once a game:
+in tests a player who never adds spots finishes last nearly every game on Normal). A lost round
+says why the health went ("1 + stage 2 + 4 stars they had left"). If the game itself breaks, it
+stops with a card ("Something broke", the version, Try again) instead of a frozen picture.
+
+Difficulty, measured with whole simulated games (a casual player who buys but never restocks or
+adds spots; a spender who restocks; one who also adds spots; one who plays like a bot), wins:
+
+| | casual | spender | spender + spots | bot-like |
+|---|---|---|---|---|
+| Easy | 16% | 37% | 93% | 20% |
+| Normal | 0% | 0% | 25% | 36% |
+| Hard | 0% | 0% | 19% | 35% |
+
+A lost fight between two bots now costs what one against you would (1 + the stage + about 3 to
+5 stars left); it was a random 1 to 4, so bots lost about a fifth less health than you.
 
 Before the twenty-character version (street vendors, items, threats), again a review and
 playthroughs:

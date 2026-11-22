@@ -297,9 +297,17 @@
   color: #fffaee;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.55);
 }
+/* each trait's icon in a round badge of its colour (see TRAIT_COLOR) */
 .sh-trait .icon {
-  width: 14px;
-  height: 14px;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--trait);
+  color: #fffaee;
+  stroke-width: 2.2;
+  box-shadow: 0 0 0 1.5px rgb(255 250 238 / 0.9), 0 1px 3px rgb(0 0 0 / 0.4);
 }
 .sh-foot {
   display: flex;
@@ -336,7 +344,60 @@
   color: #ffd0c8;
 }
 .sh-card.owned {
-  box-shadow: 0 0 0 2px var(--tier), 0 0 0 5px rgb(242 201 92 / 0.9), 0 4px 10px rgb(40 30 45 / 0.3);
+  box-shadow: 0 0 0 2px var(--tier), 0 0 0 5px rgb(255 250 238 / 0.95), 0 4px 10px rgb(40 30 45 / 0.3);
+}
+/* buying this one completes a set: a gold ring that breathes */
+.sh-card.up {
+  box-shadow: 0 0 0 2px var(--tier), 0 0 0 5px #ffd65a, 0 0 16px 5px rgb(255 214 90 / 0.65);
+  animation: card-up 1.3s ease-in-out infinite alternate;
+}
+@keyframes card-up {
+  to { box-shadow: 0 0 0 2px var(--tier), 0 0 0 5px #ffd65a, 0 0 24px 9px rgb(255 214 90 / 0.9); }
+}
+/* what you have of it, top left: "Sende" with the copies towards a set, or "Alırsan ★★" in gold */
+.sh-own {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px 4px 7px;
+  border-radius: 999px;
+  background: #fffaee;
+  color: #4a3a52;
+  font: 700 11.5px/1 var(--font-display);
+  box-shadow: 0 2px 5px rgb(40 30 45 / 0.4);
+}
+.sh-own .owned-pips {
+  position: static;
+}
+.sh-own .owned-pips span {
+  border-color: #4a3a52;
+  background: transparent;
+}
+.sh-own .owned-pips span.on {
+  background: #e0a526;
+  border-color: #8a5a12;
+}
+.sh-own.up {
+  background: linear-gradient(#ffe9a0, #f5bd3a);
+  color: #5a3510;
+  box-shadow: 0 0 0 2px #fffaee, 0 2px 6px rgb(40 30 45 / 0.45);
+}
+.sh-own-stars {
+  font-size: 15px;
+  letter-spacing: -1px;
+  color: #c0601c;
+  text-shadow: 0 1px 0 #fff4c8;
+}
+.sh-card:not(.up) .sh-own-stars {
+  font-size: 12px;
+  color: #b07a1c;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sh-card.up { animation: none; }
 }
 /* role and reach, stacked in the top-right corner; the planner pin sits just left of them */
 .sh-card .role-dots {
@@ -390,8 +451,13 @@
   font: 400 22px/1 var(--font-hand, var(--font-display));
 }
 .tt-icon {
-  width: 22px !important;
-  height: 22px !important;
+  width: 26px !important;
+  height: 26px !important;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--trait);
+  color: #fffaee;
+  stroke-width: 2.1;
 }
 .tt-count {
   margin-left: auto;
@@ -510,4 +576,16 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sh-purse.up strong, .sh-purse.down strong { animation: none; }
+}
+
+/* "Add a spot" when it would put a waiting neighbour into the fight: a soft pulse */
+.sh-button.grow.nudge:not(:disabled) {
+  animation: grow-nudge 1.4s ease-in-out infinite;
+}
+@keyframes grow-nudge {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(227 195 90 / 0); }
+  50% { box-shadow: 0 0 0 4px rgb(227 195 90 / 0.85); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sh-button.grow.nudge:not(:disabled) { animation: none; box-shadow: 0 0 0 3px rgb(227 195 90 / 0.85); }
 }

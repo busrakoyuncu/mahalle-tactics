@@ -4,7 +4,16 @@
 #   - every embedded texture is scaled down to at most --max pixels a side and stored as WebP
 #     (EXT_texture_webp), which also cuts the memory it takes once uploaded;
 #   - animation keyframes that the keys around them already give (within a small tolerance,
-#     rotations compared along the same slerp three.js plays them with) are dropped.
+#     rotations compared along the same slerp three.js plays them with) are dropped;
+#   - tracks that never move a bone off its rest place (every bone's but the hips' position, which
+#     the rig keys all the same) go, since three.js keeps the rest value without one;
+#   - tracks with the same keyframe times share one list of times;
+#   - a second set of bone influences (JOINTS_1/WEIGHTS_1) goes: three.js skins with four per
+#     vertex and normalises them when it loads, so it never read them;
+#   - triangle indices are stored in 16 bits when there are fewer than 65,535 vertices;
+#   - bone turns in the clips, skin weights and texture coordinates are stored as 16-bit
+#     normalised integers rather than 32-bit floats (all allowed by glTF itself; three.js turns
+#     them back into floats). Shapes and bone positions stay floats, exactly as modelled.
 # A published street texture (png or jpg) is turned into a .webp beside it, which is what the
 # game loads. Running it again on an optimised file changes nothing. Needs Pillow (with WebP)
 # and numpy.
@@ -79,6 +88,21 @@ def floats(doc: dict, views: list[bytes], accessor: int) -> np.ndarray | None:
         return None
     data = views[a["bufferView"]]
     return np.frombuffer(data, np.float32, a["count"] * n, a.get("byteOffset", 0)).reshape(a["count"], n).astype(np.float64)
+
+
+NORMALISED = {5120: ("<i1", 127), 5121: ("<u1", 255), 5122: ("<i2", 32767), 5123: ("<u2", 65535)}
+
+
+def decode(doc: dict, views: list[bytes], accessor: int) -> np.ndarray:
+    """An accessor's values as floats, whether stored as floats or as normalised integers."""
+    a = doc["accessors"][accessor]
+    got = floats(doc, views, accessor)
+    if got is not None:
+        return got
+    dtype, scale = NORMALISED[a["componentType"]]
+    n = COMPONENTS[a["type"]]
+    raw = np.frombuffer(views[a["bufferView"]], dtype, a["count"] * n, a.get("byteOffset", 0)).reshape(a["count"], n)
+    return np.maximum(raw.astype(np.float64) / scale, -1.0)
 
 
 def add_accessor(doc: dict, views: list[bytes], values: np.ndarray, kind: str, bounds: bool) -> int:
@@ -163,9 +187,22 @@ def reduce_keys(times: np.ndarray, values: np.ndarray, path: str, tolerance: flo
     return keep
 
 
-def thin_animations(doc: dict, views: list[bytes]) -> tuple[int, int]:
+def dense(doc: dict, animation: dict) -> bool:
+    """Whether a clip still has every recorded keyframe (one copied in after thinning)."""
+    counts = [doc["accessors"][s["input"]]["count"] for s in animation["samplers"]]
+    return bool(counts) and float(np.median(counts)) > 0.8 * max(counts)
+
+
+def thin_animations(doc: dict, views: list[bytes], legacy: bool) -> tuple[int, int]:
+    """Thins the clips not thinned yet (marked in their extras; in a file thinned as a whole
+    before the marks, the clips that are still dense)."""
     before = after = 0
     for animation in doc.get("animations", []):
+        extras = animation.setdefault("extras", {})
+        if extras.get("thinned") or (legacy and not dense(doc, animation)):
+            extras["thinned"] = True
+            continue
+        extras["thinned"] = True
         for channel in animation["channels"]:
             sampler = animation["samplers"][channel["sampler"]]
             if sampler.get("interpolation", "LINEAR") != "LINEAR":
@@ -185,6 +222,131 @@ def thin_animations(doc: dict, views: list[bytes]) -> tuple[int, int]:
             sampler["input"] = add_accessor(doc, views, times[keep], "SCALAR", bounds=True)
             sampler["output"] = add_accessor(doc, views, values[keep], output_type, bounds=False)
     return before, after
+
+
+def drop_still_tracks(doc: dict, views: list[bytes]) -> int:
+    """Position and scale tracks of any bone but the hips that stay on the bone's rest value."""
+    removed = 0
+    for animation in doc.get("animations", []):
+        kept = []
+        for channel in animation["channels"]:
+            path = channel["target"]["path"]
+            node = doc["nodes"][channel["target"]["node"]]
+            if path in ("translation", "scale") and node.get("name") != "Hips":
+                values = floats(doc, views, animation["samplers"][channel["sampler"]]["output"])
+                rest = np.array(node.get(path, [0, 0, 0] if path == "translation" else [1, 1, 1]), float)
+                if values is not None and float(np.abs(values - rest).max()) < 1e-6 * max(1.0, float(np.abs(rest).max())):
+                    removed += 1
+                    continue
+            kept.append(channel)
+        used = sorted({c["sampler"] for c in kept})
+        remap = {old: new for new, old in enumerate(used)}
+        animation["samplers"] = [animation["samplers"][i] for i in used]
+        for c in kept:
+            c["sampler"] = remap[c["sampler"]]
+        animation["channels"] = kept
+    return removed
+
+
+def share_times(doc: dict, views: list[bytes]) -> int:
+    """Samplers whose keyframe times are the same point at one accessor."""
+    first: dict[bytes, int] = {}
+    shared = 0
+    for animation in doc.get("animations", []):
+        for sampler in animation["samplers"]:
+            times = floats(doc, views, sampler["input"])
+            if times is None:
+                continue
+            key = times.astype(np.float32).tobytes()
+            if key in first and first[key] != sampler["input"]:
+                sampler["input"] = first[key]
+                shared += 1
+            else:
+                first.setdefault(key, sampler["input"])
+    return shared
+
+
+def drop_extra_influences(doc: dict) -> int:
+    removed = 0
+    for mesh in doc.get("meshes", []):
+        for primitive in mesh["primitives"]:
+            extra = [k for k in primitive["attributes"] if k.startswith(("JOINTS_", "WEIGHTS_")) and k not in ("JOINTS_0", "WEIGHTS_0")]
+            for name in extra:
+                del primitive["attributes"][name]
+            removed += len(extra)
+    return removed
+
+
+UINT, USHORT = 5125, 5123
+
+
+def narrow_indices(doc: dict, views: list[bytes]) -> int:
+    narrowed = 0
+    for mesh in doc.get("meshes", []):
+        for primitive in mesh["primitives"]:
+            index = primitive.get("indices")
+            if index is None:
+                continue
+            accessor = doc["accessors"][index]
+            if accessor["componentType"] != UINT or "bufferView" not in accessor:
+                continue
+            view = views[accessor["bufferView"]]
+            start = accessor.get("byteOffset", 0)
+            values = np.frombuffer(view, dtype="<u4", count=accessor["count"], offset=start)
+            if values.max(initial=0) >= 65535:
+                continue
+            data = values.astype("<u2").tobytes()
+            views.append(data + b"\0" * (-len(data) % 4))
+            doc["bufferViews"].append({"buffer": 0, "byteLength": len(data), "target": 34963})
+            primitive["indices"] = len(doc["accessors"])
+            doc["accessors"].append({**{k: v for k, v in accessor.items() if k != "byteOffset"}, "bufferView": len(doc["bufferViews"]) - 1, "componentType": USHORT})
+            narrowed += 1
+    return narrowed
+
+
+def add_ints(doc: dict, views: list[bytes], values: np.ndarray, kind: str, component: int, target: int | None = None) -> int:
+    data = values.tobytes()
+    views.append(data + b"\0" * (-len(data) % 4))
+    view = {"buffer": 0, "byteLength": len(data)}
+    if target:
+        view["target"] = target
+    doc["bufferViews"].append(view)
+    doc["accessors"].append({"bufferView": len(doc["bufferViews"]) - 1, "componentType": component, "normalized": True, "count": len(values), "type": kind})
+    return len(doc["accessors"]) - 1
+
+
+SHORT = 5122
+
+
+def quantise(doc: dict, views: list[bytes]) -> int:
+    """Rotation keys to signed 16 bits; skin weights and texture coordinates (all within 0..1)
+    to unsigned 16 bits. Only what is still stored as floats."""
+    done = 0
+    for animation in doc.get("animations", []):
+        for channel in animation["channels"]:
+            if channel["target"]["path"] != "rotation":
+                continue
+            sampler = animation["samplers"][channel["sampler"]]
+            if doc["accessors"][sampler["output"]]["componentType"] != FLOAT:
+                continue
+            values = floats(doc, views, sampler["output"])
+            if values is None:
+                continue
+            sampler["output"] = add_ints(doc, views, np.round(np.clip(values, -1, 1) * 32767).astype("<i2"), "VEC4", SHORT)
+            done += 1
+    for mesh in doc.get("meshes", []):
+        for primitive in mesh["primitives"]:
+            for name in ("WEIGHTS_0", "TEXCOORD_0"):
+                index = primitive["attributes"].get(name)
+                if index is None or doc["accessors"][index]["componentType"] != FLOAT:
+                    continue
+                values = floats(doc, views, index)
+                if values is None or values.min() < 0 or values.max() > 1:
+                    continue  # texture coordinates outside 0..1 (a repeating texture) stay floats
+                kind = doc["accessors"][index]["type"]
+                primitive["attributes"][name] = add_ints(doc, views, np.round(values * 65535).astype("<u2"), kind, USHORT, 34962)
+                done += 1
+    return done
 
 
 # ---- tidy up ---------------------------------------------------------------------------
@@ -270,11 +432,17 @@ def optimize(path: str, limit: int, quality: int) -> None:
     shrink_textures(doc, views, limit, quality)
     extras = doc.setdefault("asset", {}).setdefault("extras", {})
     keys = ""
-    if not extras.get("thinned"):
-        before, after = thin_animations(doc, views)
-        extras["thinned"] = True
-        if before:
-            keys = f", keyframes {before} -> {after}"
+    before, after = thin_animations(doc, views, legacy=bool(extras.get("thinned")))
+    extras["thinned"] = True
+    if before:
+        keys = f", keyframes {before} -> {after}"
+    still = drop_still_tracks(doc, views)
+    shared = share_times(doc, views)
+    influences = drop_extra_influences(doc)
+    narrowed = narrow_indices(doc, views)
+    quantised = quantise(doc, views)
+    if still or shared or influences or narrowed or quantised:
+        keys += f", {still} still tracks, {shared} shared times, {influences} extra influences, {narrowed} index lists, {quantised} quantised"
     views = drop_unused(doc, views)
     write_glb(path, doc, views)
     print(f"{os.path.basename(path)}: {size / 1e6:.2f} MB -> {os.path.getsize(path) / 1e6:.2f} MB{keys}")

@@ -178,7 +178,7 @@
   color: #5c4f62;
   font: 500 12.5px/1.2 "Grandstander", system-ui, sans-serif;
 }
-.ib-trait .icon { width: 16px; height: 16px; }
+.ib-trait .icon { width: 19px; height: 19px; padding: 3px; border-radius: 50%; background: var(--trait); color: #fffaee; stroke-width: 2.2; }
 .ib-trait.on {
   background: #f6e4a3;
   color: #4a3a1c;

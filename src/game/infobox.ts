@@ -30,14 +30,14 @@ export interface InfoSubject {
 
 const LABELS = {
   health: { en: "Health", tr: "Can" },
-  damage: { en: "Attack", tr: "Saldırı" },
+  damage: { en: "Attack", tr: "Saldırı gücü" },
   speed: { en: "Speed", tr: "Hız" },
   range: { en: "Range", tr: "Menzil" },
   mana: { en: "Mana", tr: "Mana" },
   melee: { en: "melee", tr: "yakın" },
   hexes: { en: "hexes", tr: "kare" },
   attack: { en: "Attack", tr: "Saldırı" },
-  special: { en: "Special", tr: "Özel" },
+  special: { en: "Special", tr: "Özel hareket" },
   yours: { en: "Yours", tr: "Senin" },
   items: { en: "Items", tr: "Eşyalar" },
   rival: { en: "Rival", tr: "Rakip" },
@@ -117,7 +117,10 @@ export class InfoBox {
     for (const id of def.traits) {
       const count = s.traits[id] ?? 0;
       const active = traitLevel(id, count) > 0;
-      traits.append(el("span", `ib-trait ${active ? "on" : ""}`, traitIcon(id), `${tx(TRAITS[id].name)} ${count}/${TRAITS[id].breakpoints[0]}`));
+      // the count against the next step (or the top one, once reached), as in the traits list
+      const steps = TRAITS[id].breakpoints;
+      const next = steps.find((b) => b > count) ?? steps[steps.length - 1];
+      traits.append(el("span", `ib-trait ${active ? "on" : ""}`, traitIcon(id), `${tx(TRAITS[id].name)} ${count}/${next}`));
     }
 
     // what it holds, in its three places; each item shows its card on hover

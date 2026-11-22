@@ -190,6 +190,40 @@
   filter: saturate(0.6);
   opacity: 0.8;
 }
+/* loading: a cream bar filling along the bottom of the play button, with the share done */
+.w-load {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+}
+.w-load-track {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(60 20 24 / 0.35);
+  box-shadow: inset 0 1px 2px rgb(40 10 14 / 0.4);
+}
+.w-load-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(#fff6e6, #f3d9a6);
+  transition: width 0.25s ease-out;
+}
+.w-load-percent {
+  min-width: 3ch;
+  color: #fff6e6;
+  font: 700 12px/1 "Grandstander", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.w-option.primary:has(.w-load):disabled {
+  filter: none;
+  opacity: 1;
+}
 /* the neighbours and the planner: two smaller cards side by side */
 .w-extras {
   display: grid;
@@ -390,4 +424,70 @@
 }
 @media (max-width: 900px), (max-height: 560px) {
   .w-small-note { display: block; }
+}
+
+/* the game's options under Play: the rivals' difficulty and the planning clock */
+.w-play-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: -2px 0 2px;
+}
+.w-opt-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #6f6470;
+}
+.w-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+}
+.w-version {
+  justify-self: end;
+  margin-top: -6px;
+  font-size: 10.5px;
+  color: rgb(92 79 98 / 0.55);
+}
+
+/* two players on one screen: the button opens a little form for your names */
+.w-coop {
+  display: grid;
+  gap: 6px;
+}
+.w-coop-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgb(92 79 98 / 0.07);
+}
+.w-coop-form input {
+  flex: 1 1 110px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1.5px solid rgb(92 79 98 / 0.3);
+  border-radius: 10px;
+  background: #fffdf7;
+  color: #2f2a35;
+  font: 600 14px/1.2 "Grandstander", system-ui, sans-serif;
+}
+.w-coop-form input:focus {
+  outline: none;
+  border-color: #a94f55;
+  box-shadow: 0 0 0 3px rgb(200 110 111 / 0.25);
+}
+.w-coop-start {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(#c86e6f, #a94f55);
+  color: #fff;
+  font: 700 14px/1 "Grandstander", system-ui, sans-serif;
+  box-shadow: 0 3px 0 #7a3237;
+  cursor: pointer;
 }

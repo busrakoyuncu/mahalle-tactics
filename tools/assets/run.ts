@@ -14,6 +14,10 @@ export type Stage = "image" | "model" | "rig";
 export interface Options {
   image?: string; // which image to turn into a model (default: newest)
   model?: string; // which model to rig (default: newest)
+  // a trial rig with these stock clips instead of the character's own, to see what they are:
+  // each clip is named after its id ("human_000005"), the result is saved as trial-NNN.glb in
+  // the character's folder and the game's model is left as it is
+  presets?: string[];
 }
 
 export interface Ctx {
@@ -137,7 +141,9 @@ export async function describe(root: string, asset: Asset, stages: Stage[], opts
       const source = stages.includes("model") ? "the new model" : ((await pick(dir, "model", "glb", opts.model)) ?? "(no model yet)");
       steps.push({
         stage,
-        what: `${RIGGER.label}, ${asset.rig.bone_template} skeleton, clips ${Object.keys(asset.rig.animations).join(", ")}, from ${source} → ${rel(publicFile(root, asset))}`,
+        what: opts.presets
+          ? `${RIGGER.label}, ${asset.rig.bone_template} skeleton, trial clips ${opts.presets.join(", ")}, from ${source} → a trial-NNN.glb (the game's model stays)`
+          : `${RIGGER.label}, ${asset.rig.bone_template} skeleton, clips ${Object.keys(asset.rig.animations).join(", ")}, from ${source} → ${rel(publicFile(root, asset))}`,
         price: RIGGER.price,
       });
     }
@@ -159,7 +165,7 @@ export async function run(ctx: Ctx, asset: Asset, stages: Stage[], opts: Options
       model = await makeModel(ctx, asset, image ?? (await pickOrFail(dir, "image", "png", "image", opts.image)));
     }
     if (stage === "rig") {
-      await makeRig(ctx, asset, model ?? (await pickOrFail(dir, "model", "glb", "model", opts.model)));
+      await makeRig(ctx, asset, model ?? (await pickOrFail(dir, "model", "glb", "model", opts.model)), opts.presets);
     }
   }
 }
@@ -211,9 +217,10 @@ async function makeModel(ctx: Ctx, asset: Asset, image: string): Promise<string>
   return name;
 }
 
-async function makeRig(ctx: Ctx, asset: Asset, model: string): Promise<void> {
-  const rig = asset.rig;
-  if (!rig) throw new Error(`"${asset.id}" has no rig settings`);
+async function makeRig(ctx: Ctx, asset: Asset, model: string, trial?: string[]): Promise<void> {
+  const own = asset.rig;
+  if (!own) throw new Error(`"${asset.id}" has no rig settings`);
+  const rig = trial ? { ...own, animations: Object.fromEntries(trial.map((id) => [id, id])) } : own;
   const dir = workDir(ctx.root, asset);
 
   // Stock animation ids must be distinct; several roles may share one clip.
@@ -241,11 +248,11 @@ async function makeRig(ctx: Ctx, asset: Asset, model: string): Promise<void> {
   const stiff = stiffenHead(await ctx.fal.download(url));
   if (stiff.changed) ctx.say(`  ${stiff.changed} face and head vertices now move with the head alone`);
   const glb = renameAnimations(stiff.glb, names);
-  const name = await nextName(dir, "rigged", "glb");
+  const name = await nextName(dir, trial ? "trial" : "rigged", "glb");
   await writeFile(join(dir, name), glb);
   await log(ctx, asset, { stage: "rig", endpoint: RIGGER.endpoint, request_id: requestId, price_usd: RIGGER.price, from: model, to: name, input });
   ctx.say(`  saved ${relative(ctx.root, join(dir, name))}, clips: ${animationNames(glb).join(", ")}`);
-  await publish(ctx, asset, name);
+  if (!trial) await publish(ctx, asset, name);
 }
 
 // Maps each clip name in the returned GLB to its role. The rigger reports one clip per

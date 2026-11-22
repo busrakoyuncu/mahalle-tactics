@@ -361,6 +361,87 @@ export function twinkleTexture(color: number): THREE.CanvasTexture {
   });
 }
 
+// The circle a special is cast from, laid on the ground under the caster: two rings with a
+// row of diamonds between them and four little stars, white with a plum outline, so the
+// material's colour tints it and the outline stays dark.
+export function glyphTexture(): THREE.CanvasTexture {
+  return drawn("glyph", 256, (ctx, s) => {
+    const c = s / 2;
+    ctx.strokeStyle = "#4a3f50";
+    ctx.fillStyle = "#ffffff";
+    const ring = (r: number, w: number) => {
+      ctx.beginPath();
+      ctx.arc(c, c, r, 0, Math.PI * 2);
+      ctx.lineWidth = w + 6;
+      ctx.strokeStyle = "#4a3f50";
+      ctx.stroke();
+      ctx.lineWidth = w;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+    };
+    ring(s * 0.45, 7);
+    ring(s * 0.33, 4);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const r = s * 0.39;
+      ctx.save();
+      ctx.translate(c + Math.cos(a) * r, c + Math.sin(a) * r);
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(-9, 0);
+      ctx.lineTo(0, -5);
+      ctx.lineTo(9, 0);
+      ctx.lineTo(0, 5);
+      ctx.closePath();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#4a3f50";
+      ctx.stroke();
+      ctx.fill();
+      ctx.restore();
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      starPath(ctx, c + Math.cos(a) * s * 0.2, c + Math.sin(a) * s * 0.2, 4, s * 0.06, s * 0.018, [1]);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#4a3f50";
+      ctx.stroke();
+      ctx.fill();
+    }
+  });
+}
+
+// Cracks in the ground from a heavy slam: jagged dark lines running out from the middle, with a
+// pale lip along them, on clear ground.
+export function crackTexture(): THREE.CanvasTexture {
+  return drawn("crack", 256, (ctx, s) => {
+    const c = s / 2;
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + rand() * 0.4;
+      const pts: [number, number][] = [[c, c]];
+      let r = s * 0.06;
+      let dir = a;
+      while (r < s * 0.46) {
+        r += s * (0.05 + rand() * 0.06);
+        dir += (rand() - 0.5) * 0.7;
+        pts.push([c + Math.cos(dir) * r, c + Math.sin(dir) * r]);
+      }
+      for (const [w, colour] of [[9, "rgba(255,246,228,0.55)"], [4.5, "#3d3442"]] as const) {
+        ctx.beginPath();
+        pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.lineWidth = w * (1 - i * 0.03);
+        ctx.strokeStyle = colour;
+        ctx.stroke();
+      }
+    }
+    ctx.beginPath();
+    ctx.arc(c, c, s * 0.07, 0, Math.PI * 2);
+    ctx.fillStyle = "#3d3442";
+    ctx.fill();
+  });
+}
+
 // Effect shapes: a flat ring that grows and fades, used for impacts and auras.
 export function ring(color: number, inner = 0.3, outer = 0.42): THREE.Mesh {
   const m = new THREE.Mesh(
@@ -541,17 +622,15 @@ export function gasCylinder(): THREE.Group {
   return group(body, band, merge(collar, steel), foot, valve);
 }
 
-// The tüp lying across a shoulder, front to back, the valve forward (the origin is where it rests
-// on the shoulder; see Unit.carryOnShoulder).
-export function gasCylinderOnShoulder(): THREE.Group {
+// The tüp as carried: hanging from the fist by its collar (the origin), a little out from the leg.
+export function gasCylinderInHand(): THREE.Group {
   const cylinder = gasCylinder();
-  cylinder.rotation.x = Math.PI / 2; // lying down, its foot to the back, the valve forward
-  cylinder.position.set(-0.035, 0.1, -0.15);
+  cylinder.position.set(0.03, -0.31, 0);
   return group(cylinder);
 }
 
 // The Water Man's 19-litre demijohn: a ridged cylinder of blue water with a short neck and a blue
-// cap, lying across his shoulder, the neck forward (the origin is where it rests on the shoulder).
+// cap, carried by the neck (the origin), hanging a little out from the leg.
 export function waterJug(): THREE.Group {
   const r = 0.1;
   const water = new THREE.MeshStandardMaterial({ color: 0x6ec3e6, roughness: 0.2, transparent: true, opacity: 0.82 });
@@ -566,10 +645,39 @@ export function waterJug(): THREE.Group {
   );
   const ridges = merge([-0.08, 0, 0.08].map((y) => at(new THREE.TorusGeometry(r * 1.005, 0.006, 4, 24), 0, y, 0, Math.PI / 2)), new THREE.MeshStandardMaterial({ color: 0x9ad6ee, roughness: 0.2, transparent: true, opacity: 0.9 }));
   const cap = merge([at(new THREE.CylinderGeometry(0.036, 0.036, 0.03, 12), 0, 0.22, 0)], matte(0x0c85af));
-  const lying = group(jug, ridges, cap);
-  lying.rotation.x = Math.PI / 2 - 0.15; // its length along z, the neck forward and a little down
-  lying.position.set(0.035, r + 0.005, 0);
-  return group(lying);
+  const held = group(jug, ridges, cap);
+  held.position.set(0.04, -0.215, 0); // the neck in the fist
+  return group(held);
+}
+
+// The Junk Man's old portable radio, hanging from the fist by its handle (the origin): a wooden
+// box with a round speaker, a dial and a bent antenna. Junk, and his loudspeaker.
+export function oldRadio(): THREE.Group {
+  const box = merge([at(new THREE.BoxGeometry(0.17, 0.11, 0.065), 0.03, -0.1, 0)], matte(0x9a6a42));
+  const front = merge([at(new THREE.CircleGeometry(0.036, 18), -0.005, -0.1, 0.034), at(new THREE.BoxGeometry(0.035, 0.02, 0.004), 0.08, -0.08, 0.034)], matte(0x4a4250));
+  const dial = merge([at(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 10), 0.08, -0.12, 0.036, Math.PI / 2)], matte(0xe3c66a));
+  const metal = matte(0xb9b4ad, { roughness: 0.4, metalness: 0.4 });
+  const handle = merge([at(new THREE.TorusGeometry(0.035, 0.006, 4, 12, Math.PI), 0.03, -0.045, 0)], metal);
+  const antenna = merge([at(new THREE.CylinderGeometry(0.003, 0.003, 0.16, 4), 0.1, -0.0, 0, 0, 0, -0.5), at(new THREE.SphereGeometry(0.007, 6, 4), 0.137, 0.07, 0)], metal);
+  return group(box, front, dial, handle, antenna);
+}
+
+// The Mussel Seller's tin bucket of stuffed mussels with lemons on top, hanging from the fist by
+// its handle (the origin), a little out from the leg.
+export function musselBucket(): THREE.Group {
+  const tin = matte(0xb9b6bf, { roughness: 0.45, metalness: 0.35, side: THREE.DoubleSide });
+  const x = 0.035;
+  const bucket = merge([at(new THREE.CylinderGeometry(0.075, 0.058, 0.11, 16, 1, true), x, -0.16, 0), at(new THREE.CircleGeometry(0.058, 16), x, -0.215, 0, Math.PI / 2), at(new THREE.TorusGeometry(0.075, 0.005, 4, 20), x, -0.105, 0, Math.PI / 2)], tin);
+  const bail = merge([at(new THREE.TorusGeometry(0.075, 0.004, 4, 16, Math.PI), x, -0.105, 0)], matte(0x8a8794, { roughness: 0.4, metalness: 0.4 }));
+  const shells: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const g = new THREE.SphereGeometry(0.028, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2);
+    g.scale(1, 0.45, 0.6);
+    shells.push(at(g, x + Math.cos(a) * 0.04, -0.11, Math.sin(a) * 0.04, 0, a, 0));
+  }
+  const lemons = merge([at(new THREE.SphereGeometry(0.02, 8, 6), x + 0.01, -0.1, 0.01), at(new THREE.SphereGeometry(0.018, 8, 6), x - 0.025, -0.102, -0.015)], matte(0xf2d33c));
+  return group(bucket, bail, merge(shells, matte(0x3d3a4a)), lemons);
 }
 
 // The Ice Cream Man's long metal paddle, held at the grip; on its tip two scoops with a wafer cone
@@ -586,21 +694,6 @@ export function iceCreamPaddle(): THREE.Group {
     matte(0xb5823f),
   );
   return group(rod, grip, cream, pink, wafer, lines);
-}
-
-// The Mussel Seller's round tray of stuffed mussels, held by its rim: the tray reaches out from
-// the hand (x, away from his leg), level, just under the fingers.
-export function musselTray(out = 0.1): THREE.Group {
-  const tray = merge([at(new THREE.CylinderGeometry(0.11, 0.1, 0.014, 18), out, -0.03, 0), at(new THREE.TorusGeometry(0.108, 0.007, 4, 22), out, -0.022, 0, Math.PI / 2)], matte(0xd8d2c4, { roughness: 0.4, metalness: 0.2 }));
-  const shells: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
-    const g = new THREE.SphereGeometry(0.03, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2);
-    g.scale(1, 0.4, 0.6);
-    shells.push(at(g, out + Math.cos(a) * 0.065, -0.022, Math.sin(a) * 0.065, 0, a, 0));
-  }
-  const lemons = merge([at(new THREE.SphereGeometry(0.022, 8, 6), out, -0.015, 0)], matte(0xf2d33c));
-  return group(tray, merge(shells, matte(0x3d3a4a)), lemons);
 }
 
 // Rows of corn kernels, drawn once: rounded yellow cells, a few darker from the grill.
@@ -634,7 +727,7 @@ function kernelTexture(): THREE.CanvasTexture {
 
 // The Corn Seller's roast corn on its stick, held upright by the stick: the cob with its rows of
 // kernels, grill marks, and the husk peeled back round its foot.
-export function cornCob(): THREE.Group {
+export function cornCob(k = 1): THREE.Group {
   const stick = merge([at(new THREE.CylinderGeometry(0.007, 0.007, 0.13, 5), 0, 0.02, 0)], matte(0xd9b98a));
   const cob = new THREE.Mesh(new THREE.CapsuleGeometry(0.033, 0.13, 6, 14), new THREE.MeshStandardMaterial({ map: kernelTexture(), roughness: 0.7 }));
   cob.position.y = 0.17;
@@ -645,7 +738,9 @@ export function cornCob(): THREE.Group {
     leaf.position.set(Math.sin((i / 3) * Math.PI * 2) * 0.03, 0.09, Math.cos((i / 3) * Math.PI * 2) * 0.03);
     return leaf;
   });
-  return group(stick, cob, ...leaves);
+  const corn = group(stick, cob, ...leaves);
+  corn.scale.setScalar(k);
+  return corn;
 }
 
 // The Boza Seller's lantern, held by its ring, glowing warm.

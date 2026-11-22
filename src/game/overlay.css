@@ -28,8 +28,23 @@
   -webkit-text-stroke: 2.5px #4a3f50;
   paint-order: stroke fill;
 }
-.ub-stars[data-star="2"] { color: #e4e6f0; }
-.ub-stars[data-star="3"] { color: #f6cd52; font-size: 15px; }
+.ub-stars[data-star="2"] {
+  color: #e6efff;
+  font-size: 16px;
+  filter: drop-shadow(0 0 4px rgb(170 205 255 / 0.95));
+}
+.ub-stars[data-star="3"] {
+  color: #ffd24a;
+  font-size: 19px;
+  filter: drop-shadow(0 0 6px rgb(255 200 60 / 0.95));
+  animation: star3 1.6s ease-in-out infinite alternate;
+}
+@keyframes star3 {
+  to { filter: drop-shadow(0 0 10px rgb(255 214 90 / 1)) brightness(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ub-stars[data-star="3"] { animation: none; }
+}
 .ub-stars[data-star="1"] { visibility: hidden; }
 
 /* health: a plum-outlined pill with a cream rim, a painted highlight and a tick every 200 */
@@ -187,18 +202,65 @@
   @keyframes rise { 0%, 100% { transform: translate(-50%, -100%); } 0% { opacity: 0; } 20%, 80% { opacity: 1; } 100% { opacity: 0; } }
 }
 
-/* items a character holds: small icons under its bar (also on the bench and in planning) */
+/* items a character holds: on a small plate under its bar (also on the bench and in planning,
+   where it is all there is over the head), with a little pointer down to whoever holds them, so
+   they read as theirs rather than floating free */
 .ub-items {
+  position: relative;
   display: flex;
   justify-content: center;
   gap: 2px;
-  margin-top: 2px;
+  margin-top: 3px;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgb(47 40 56 / 0.9);
+  box-shadow: 0 0 0 1.5px rgb(255 248 232 / 0.92);
+}
+.ub-items::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 1px);
+  translate: -50% 0;
+  border: 5px solid transparent;
+  border-top-color: rgb(255 248 232 / 0.92);
+  border-bottom: 0;
 }
 .ub-items:empty {
   display: none;
 }
 .ub-items .item-icon {
-  width: 19px;
-  height: 19px;
-  filter: drop-shadow(0 1px 1.5px rgb(30 24 36 / 0.45));
+  width: 18px;
+  height: 18px;
+}
+
+/* the trait pointed at in the traits list: its icon in a gold drop over the head, bobbing */
+.ub-mark {
+  display: none;
+}
+.ub.marked .ub-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 2px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--trait, #f2b632) 70%, #fff), var(--trait, #f2b632));
+  box-shadow: 0 0 0 2px #fffaee, 0 0 0 3.5px #4a3f50, 0 0 12px 3px color-mix(in srgb, var(--trait, #f2b632) 70%, transparent);
+  animation: ub-mark 0.9s ease-in-out infinite alternate;
+}
+.ub-mark .icon {
+  width: 15px;
+  height: 15px;
+  color: #fffaee;
+  stroke-width: 2.3;
+  transform: rotate(45deg);
+}
+@keyframes ub-mark {
+  from { translate: 0 0; }
+  to { translate: 0 -5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ub.marked .ub-mark { animation: none; }
 }

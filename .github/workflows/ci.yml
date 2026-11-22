@@ -1,0 +1,28 @@
+# On every push to main and every pull request: the types check, the tests pass (the game's
+# rules and the asset pipeline, all headless) and the game builds.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # the Node (and npm) the Dockerfile builds with: newer npm rejects the lock file over
+          # the bundler's optional WebAssembly fallback, which npm leaves half-listed in it
+          node-version: 24.11.0
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Types
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Build
+        run: npm run build

@@ -114,23 +114,27 @@ function place(team: Member[]): (Member & { hex: Hex })[] {
 
 export interface Result {
   winner: 0 | 1 | "draw";
+  policed: boolean; // the time ran out: the police ended it (a draw)
   time: number;
   dealt: number[][]; // per side, per member
   alive: number[]; // survivors per side
 }
 
-export function fight(a: Member[], b: Member[], limit = 60): Result {
+// `prepare` gets the fight before it starts (the tests make it last, or hand out items).
+export function fight(a: Member[], b: Member[], limit = 60, prepare?: (combat: InstanceType<typeof Combat>) => void): Result {
   const specs = [
     ...place(a).map((m) => ({ def: m.def ?? UNIT[m.id], star: m.star, side: 0 as const, hex: m.hex, unit: new FakeUnit((m.def ?? UNIT[m.id]).height), release: RELEASE, items: m.items })),
     ...place(b).map((m) => ({ def: m.def ?? UNIT[m.id], star: m.star, side: 1 as const, hex: mirror(m.hex), unit: new FakeUnit((m.def ?? UNIT[m.id]).height), release: RELEASE, items: m.items })),
   ];
   // biome-ignore lint: the stand-ins only have what the fight uses
   const combat = new Combat(specs as never, context() as never);
+  prepare?.(combat);
   const dt = 1 / 30;
   for (let i = 0; i < limit / dt && combat.winner === undefined; i++) combat.update(dt);
   const fighters = combat.fighters;
   return {
     winner: combat.winner ?? "draw",
+    policed: combat.policed,
     time: combat.time,
     dealt: [0, 1].map((side) => fighters.filter((f) => f.side === side).map((f) => Math.round(f.dealt))),
     alive: [0, 1].map((side) => fighters.filter((f) => f.side === side && f.alive).length),

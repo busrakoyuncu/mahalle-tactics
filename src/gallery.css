@@ -202,7 +202,7 @@
   color: #4a3f50;
   font: 600 12.5px/1.2 "Grandstander", system-ui, sans-serif;
 }
-.ga-trait .icon { width: 16px; height: 16px; }
+.ga-trait .icon { width: 19px; height: 19px; padding: 3px; border-radius: 50%; background: var(--trait); color: #fffaee; stroke-width: 2.2; }
 .ga-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
