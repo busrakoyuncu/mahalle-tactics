@@ -9,6 +9,7 @@ import { UNIT } from "../game/cast.ts";
 import { icon } from "./icons.ts";
 import { itemIcon, statLine } from "./item-icons.ts";
 import "./turns.css";
+import "./rough.ts";
 
 type Child = Node | string | null | undefined | false;
 function el(tag: string, cls: string, ...children: Child[]): HTMLElement {

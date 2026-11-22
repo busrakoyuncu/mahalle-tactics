@@ -30,16 +30,18 @@ button.player {
   z-index: 0;
   margin-right: -14px;
   padding: 6px 24px 7px 14px;
-  border-radius: 999px 0 0 999px;
-  background: rgb(40 30 45 / 0.62);
+  /* a name tag cut from card */
+  border-radius: 14px 3px 3px 12px / 12px 3px 3px 14px;
+  --skin-bg: var(--tex-grain), rgb(40 30 45 / 0.66);
+  --skin-cut: url(#mh-paper-a);
   color: #fffaee;
   font: 600 14px/1 var(--font-display);
   white-space: nowrap;
-  transition: background 0.15s;
 }
+.player:nth-child(even) .pl-name { --skin-cut: url(#mh-paper-b); }
 button.player:hover .pl-name,
 button.player:focus-visible .pl-name {
-  background: rgb(40 30 45 / 0.85);
+  --skin-bg: var(--tex-grain), rgb(40 30 45 / 0.88);
 }
 button.player:focus-visible {
   outline: none;
@@ -53,12 +55,13 @@ button.player:focus-visible .pl-avatar {
   min-width: 38px;
   margin-right: -6px;
   padding: 5px 8px 6px;
-  border-radius: 8px;
-  background: linear-gradient(#3e3346, #2b2331);
+  border-radius: 8px 9px 7px 9px;
+  --skin-bg: var(--tex-grain), linear-gradient(#3e3346, #2b2331);
+  --skin-inset: inset 0 0 0 1.5px #c7a24a;
+  --skin-cut: url(#mh-edge-b);
   color: #fffaee;
   font: 700 15px/1 var(--font-display);
   text-align: center;
-  box-shadow: inset 0 0 0 1.5px #c7a24a;
 }
 .pl-last {
   position: absolute;
@@ -128,10 +131,11 @@ button.player:focus-visible .pl-avatar {
 }
 .player.you .pl-hp {
   min-width: 56px;
-  padding: 8px 12px 9px 16px;
+  padding: 8px 12px 9px;
   font-size: 24px;
-  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
-  box-shadow: inset 0 0 0 2px #e3b84a;
+  border-radius: 10px 12px 9px 11px;
+  --skin-inset: inset 0 0 0 2px #e3b84a;
+  --skin-drop: drop-shadow(0 2px 3px rgb(20 16 26 / 0.35));
 }
 .player.you .pl-last {
   left: 18px;
@@ -146,7 +150,7 @@ button.player:focus-visible .pl-avatar {
   box-shadow: 0 0 0 3px #fffaee, 0 0 14px rgb(255 240 200 / 0.8);
 }
 .player.visiting .pl-name {
-  background: #1f4f8e;
+  --skin-bg: var(--tex-grain), #1f4f8e;
 }
 
 /* the visiting sign */
@@ -312,7 +316,7 @@ button.player:focus-visible .pl-avatar {
   .rp-face { width: 30px; height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rp-bar span, .pl-name { transition: none; }
+  .rp-bar span { transition: none; }
 }
 
 /* health rings ease down when health is lost, and the row gives a short shake */

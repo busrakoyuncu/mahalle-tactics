@@ -413,8 +413,8 @@ Twenty neighbours, each with two or three of nine traits, so a team can be built
 | 4 | Boza Seller | Street Vendor, Elder, Neighbours | roasted chickpeas | Boozaa!: a lantern light heals allies within 2 over 4 s, more on night rounds |
 | 4 | Ice Cream Man | Street Vendor, Gossip | paddle jabs | Maraş Trick: twirls, hitting, slowing and stealing mana from everyone next to him; the first attack on him misses |
 
-Every card shows two badges, explained in a tooltip: **melee** (a red badge with a fist) or
-**ranged** (a green one with a bow, and the reach in hexes on a little tag), and a role. **Tank** (Dad, Grocer, Caretaker, Water Man, Gas Man) takes the hits for
+Every card shows two small icons, explained in a tooltip: **melee** (a red fist) or
+**ranged** (a green arrow, with the reach in hexes written under it), and a role. **Tank** (Dad, Grocer, Caretaker, Water Man, Gas Man) takes the hits for
 the team: in the sims they take by far the most damage. **Skill** (Kid, Tea Boy, Barber,
 Grandma, Uncle, Headman, Mussel Seller, Corn Seller, Market Woman, Junk Man, Boza Seller): the
 special does the work, half their damage or more, or their healing (the Tea Boy, the Boza
@@ -422,8 +422,8 @@ Seller) or help (the Headman's announcement). **Attack** (Mom, Simit Seller, Aun
 Man): most of their damage comes from basic attacks. `node
 tools/balance/sim.ts roles` measures it. Each role has its own colour and shape: tank a blue
 shield, attack an orange sword, skill a purple sparkle (`src/hud/roles.ts`). On shop cards and
-planner tiles they're two solid round badges in the top-right corner; on the character card and
-in the gallery, labelled chips in the same colours.
+planner tiles both sit on one small cream paper tag in the top-right corner; on the character
+card and in the gallery, labelled paper chips with the icon in its colour.
 
 Every trait has its own colour (`TRAIT_COLOR` in `src/hud/trait-icons.ts`): the family red,
 street vendors orange, shopkeepers yellow, sharpshooters green, neighbours teal, the unbothered
@@ -463,16 +463,21 @@ in `src/game/i18n.ts`.
 ### The HUD
 
 Each piece is taken from the mahalle and drawn as if hand-made (paper grain, torn edges,
-painted enamel, cork, brass, wood). Text is set in Grandstander, a rounded, playful face with
-Turkish letters; signs and names are lettered in Caveat Brush:
+painted enamel, brass, wood). Nothing has a ruler-straight edge: plates, signs, tags, cards and
+sheets draw their face on a layer bent by an SVG filter (`src/hud/rough.ts`, `rough.css`), a
+slow wave for sawn wood and enamel, a fine fray for paper, while their text stays sharp. Text is
+set in Grandstander, a rounded, playful face with Turkish letters; signs and names are lettered
+in Caveat Brush:
 
 - **Round:** a blue enamel street sign (with a swaying nazar) and a tulip tea glass that drains
   as the planning clock runs out, and the **Ready!** sign, together on one dark plate with a
-  brass edge so they read as one piece over the street.
-- **Traits:** a clean list down the left, halfway down the space above the shop (a badge pops
-  when its trait wakes or goes up a step): a hexagon badge in the trait's own colour (dim until
-  it wakes, then with a bronze or gold rim), the
-  count, the name and its breakpoints with the ones reached lit; traits not yet active follow,
+  brass edge so they read as one piece over the street. On a new round the sign swings over on
+  its top edge, like a sign turned by hand. Pause and fight speed are gazoz bottle caps (a
+  red one and a gold one) with a crimped edge; the Ready sign is nailed up at both ends.
+- **Traits:** a list down the left, halfway down the space above the shop, each on a small
+  dark enamel plate with a brass line that slides out a little on hover (a badge pops when its
+  trait wakes or goes up a step): a hexagon badge in the trait's own colour (dim until it wakes,
+  then with a bronze or gold rim), the count on a blue enamel plate like a door number, the name and its breakpoints with the ones reached lit; traits not yet active follow,
   dimmer, as "1 / 2". Hovering one shows a line per breakpoint with the one you've reached lit,
   its flavour, and the portrait of every character who has it: in colour on your board, faded
   on your bench, grey if you don't have them. It also marks them in the scene: a thin hexagon
@@ -483,18 +488,30 @@ Turkish letters; signs and names are lettered in Caveat Brush:
   health left (the ring eases down when health is lost, with a short shake), with team size and a ✓ or ✕ for the last fight; your row is bigger, in gold,
   and ⚔ marks your next opponent. During planning, click a rival to see their board and bench
   on the far half (a sign says whose; **Back to my board** returns).
-- **Shop:** the BAKKAL under its striped awning. Along the top: the team size, the odds of
-  each cost at that size, the purse and the win or loss streak, then **Hold** (*Ayır*, keep
+- **Shop:** the BAKKAL under its striped awning. Along the top: the team size on a blue
+  door plate, the odds of each cost at that size and the win or loss streak on paper tags, the
+  purse with a stitched edge, then **Hold** (*Ayır*, keep
   this stock) and **Plan**. On the left, **Add a spot** (*Takıma yer aç*) and **Restock**
-  (*Tezgâhı yenile*). Five cards whose art fills the card, traits on the art, name and price
+  (*Tezgâhı yenile*), painted wooden signs nailed up at the top corners that press down
+  (Restock's arrows turn as you press). Five cards, each a picture stuck on a hand-cut card in
+  the cost's colour (they tilt a little when hovered), traits on the art, name and price
   on a strip in the cost's colour (₺1 stone, ₺2 green, ₺3 blue, ₺4 gold); hover for the
   special, and a pin for characters in your plan. A character you already have says so on its
   card: a cream "Sende" tag with your copies towards a set (●●○), or, when buying it completes
   a set, a gold "Alırsan ★★" tag and a gold ring that breathes (★★★ when the new ★2 makes a ★3
   too); the card's tooltip spells it out.
   Dragging a piece over the shop turns it into a "sell for ₺N" chalkboard.
-- **Team planner:** every character by cost; click to add or remove them from the team
-  you're aiming for (nine at most) and see which traits it would wake. Kept in the browser.
+- **Cards over the street:** the round banners, the turn card between two players, the
+  reward picker and the pause menu are paper taped on with a strip of washi tape (green for a
+  win, coral for a loss); the three rewards are slightly crooked postcards.
+- **Team planner:** a page of the bakkal's veresiye defteri (the credit notebook): ruled
+  paper with a red margin and punched holes, its edge torn. Every character by cost, under a
+  little ₺ price tag, as a picture on a hand-cut card; click to add or remove them from the team
+  you're aiming for (nine at most, circled in red) and see which traits it would wake, run over
+  with a yellow highlighter. Empty places are boxes drawn in pencil; **Clear** is a pink
+  eraser, **Done** a red painted sign. Kept in the browser.
+- **The start menu** uses the same pieces: a torn paper sheet, paper cards for the choices, a
+  red painted sign for the main one.
 
 ### The mahalle
 

@@ -6,6 +6,7 @@
 
 import { streakBonus } from "../game/match.ts";
 import "./hud.css";
+import "./rough.ts";
 import "./game.css";
 import "./shop.css";
 import "./players.css";
@@ -259,6 +260,13 @@ export class Hud {
     p.ready.hidden = state.phase !== "Planning";
     const key = `${t("round")} ${state.stage}-${state.round}`;
     if (key !== p.key) {
+      // a new round: the street sign flips over on its hinge to show it (not on the first draw)
+      if (p.key && p.key.split(" ")[1] !== key.split(" ")[1]) {
+        const sign = this.top.querySelector(".street-sign");
+        sign?.classList.remove("flip");
+        void (sign as HTMLElement | null)?.offsetWidth;
+        sign?.classList.add("flip");
+      }
       p.key = key;
       p.track.setAttribute("aria-label", `${t("round")} ${state.stage}`);
       p.track.replaceChildren();
@@ -480,9 +488,9 @@ export class Hud {
           "aria-label": t("buy", { name: tx(c.name), n: c.cost }),
         },
         el("span", { class: "sh-art" }, el("img", { src: `/assets/cards/${c.id}.webp`, alt: "", draggable: "false" })),
-        roleDots(c),
+        // role and reach on a paper tag in the top-right corner, the plan pin under it
+        el("span", { class: "sh-corner" }, roleDots(c), planned ? el("span", { class: "sh-planned", "data-tip": t("inPlan") }, plannerIcon("sh-pin")) : null),
         own,
-        planned ? el("span", { class: "sh-planned", "data-tip": t("inPlan") }, plannerIcon("sh-pin")) : null,
         el("span", { class: "sh-traits" }, ...c.traits.map((tr) => el("span", { class: "sh-trait" }, traitIcon(tr), tx(TRAITS[tr].name)))),
         el("span", { class: "sh-foot" }, el("span", { class: "sh-name" }, tx(c.name)), el("span", { class: "sh-cost" }, icon("coin", "icon"), String(c.cost))),
         el(

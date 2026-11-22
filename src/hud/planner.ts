@@ -6,6 +6,7 @@ import { CAST, TRAITS, type TraitId, traitCounts, traitLevel } from "../game/cas
 import { t, tx } from "../game/i18n.ts";
 import { plannerIcon } from "./hud.ts";
 import "./planner.css";
+import "./rough.ts";
 import { roleDots } from "./roles.ts";
 import { traitIcon } from "./trait-icons.ts";
 

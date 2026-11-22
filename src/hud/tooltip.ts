@@ -5,6 +5,7 @@
 // (the trait cards, a shop card's ability) have their own.
 
 import "./tooltip.css";
+import "./rough.ts";
 
 const builders = new Map<string, (value: string) => HTMLElement>();
 export function richTip(kind: string, build: (value: string) => HTMLElement): void {

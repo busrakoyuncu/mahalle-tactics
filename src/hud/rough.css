@@ -1,0 +1,67 @@
+/* Hand-made pieces (see rough.ts): each one listed here draws its face on ::after, bent by a
+   rough-edge filter, under its own text. A piece sets its face with custom properties instead of
+   background and box-shadow:
+     --skin-bg      what background would be
+     --skin-inset   inset shadows (painted lines, bevels), bent with the face
+     --skin-border  a border, for pencil-drawn outlines
+     --skin-line    a painted line just inside the edge (an outline, with --skin-line-at its offset)
+     --skin-cut     which edge: url(#mh-edge-a|b|c), url(#mh-paper-a|b|c), url(#mh-sheet)
+     --skin-drop    drop-shadow()s, after the edge is bent, so shadows follow it
+   For no bending or no shadow, set them to opacity(1), which does nothing.
+   A piece that is positioned already (absolute, fixed) keeps that; the rest become relative. */
+
+:where(
+  .mh-skin,
+  /* the top bar */
+  .hud-top, .street-sign, .ready-button, .tea-time,
+  /* traits and players */
+  .tr-pill, .tr-count, .pl-name, .pl-hp,
+  /* the shop */
+  .sh-team, .sh-odds, .sh-purse, .sh-streak, .sh-chip, .sh-button, .sh-card, .sh-own, .sh-planned, .role-dots,
+  /* the planner */
+  .planner, .pl-close, .pl-cost, .pl-tile, .pl-slot, .pl-trait, .pl-button,
+  /* menus and cards over the street */
+  .pause-button, .pass-panel, .reward-panel, .pass-go, .rw-card, .banner-card, .toast,
+  /* the counter, the chest, notes and tips */
+  .shop, .chest, .sell-zone, .card-tip, .hint, .coach, .coach-ok,
+  /* the start menu */
+  .w-panel, .w-option, .w-extra, .w-lang
+) {
+  position: relative;
+  isolation: isolate;
+  /* custom properties inherit, so a piece inside another piece (a tag on a tile) would wear its
+     parent's face: each piece starts from nothing, and its own rule sets what it wears */
+  --skin-bg: none;
+  --skin-inset: none;
+  --skin-border: 0;
+  --skin-line: none;
+  --skin-line-at: 0;
+  --skin-cut: url(#mh-edge-a);
+  --skin-drop: opacity(1);
+}
+
+:where(
+  .mh-skin,
+  .hud-top, .street-sign, .ready-button, .tea-time,
+  .tr-pill, .tr-count, .pl-name, .pl-hp,
+  .sh-team, .sh-odds, .sh-purse, .sh-streak, .sh-chip, .sh-button, .sh-card, .sh-own, .sh-planned, .role-dots,
+  .planner, .pl-close, .pl-cost, .pl-tile, .pl-slot, .pl-trait, .pl-button,
+  .pause-button, .pass-panel, .reward-panel, .pass-go, .rw-card, .banner-card, .toast,
+  /* the counter, the chest, notes and tips */
+  .shop, .chest, .sell-zone, .card-tip, .hint, .coach, .coach-ok,
+  /* the start menu */
+  .w-panel, .w-option, .w-extra, .w-lang
+)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  border: var(--skin-border, 0);
+  background: var(--skin-bg, none);
+  box-shadow: var(--skin-inset, none);
+  outline: var(--skin-line, none);
+  outline-offset: var(--skin-line-at, 0);
+  filter: var(--skin-cut, url(#mh-edge-a)) var(--skin-drop, opacity(1));
+  pointer-events: none;
+}

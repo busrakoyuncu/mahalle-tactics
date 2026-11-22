@@ -34,15 +34,25 @@
   gap: 10px;
   min-height: 34px;
 }
+/* the team size on a blue enamel door-number plate, like the round's street sign */
 .sh-team {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  padding: 4px 12px 5px;
-  border-radius: 10px 12px 9px 11px;
-  background: linear-gradient(#2a5d9f, #1f4f8e);
-  color: #fff;
-  box-shadow: inset 0 0 0 1.5px #f4efe4, 0 2px 4px rgb(40 30 45 / 0.3);
+  padding: 5px 13px 6px;
+  border-radius: 9px 12px 8px 11px / 11px 8px 12px 9px;
+  --skin-bg:
+    var(--tex-chips),
+    var(--tex-grain),
+    var(--tex-paint) 0 0 / 320px 320px,
+    linear-gradient(var(--enamel-hi), var(--enamel) 55%, var(--enamel-lo));
+  --skin-line: 1.5px solid var(--enamel-line);
+  --skin-line-at: -4px;
+  --skin-inset: inset 0 1px 0 rgb(255 255 255 / 0.18);
+  --skin-cut: url(#mh-edge-b);
+  --skin-drop: drop-shadow(0 1px 1px rgb(var(--sh) / 0.3)) drop-shadow(0 3px 3px rgb(var(--sh) / 0.3));
+  color: #fbf7ec;
+  transform: rotate(-1deg);
 }
 .sh-team span {
   font: 600 11px/1 var(--font-display);
@@ -52,14 +62,17 @@
 }
 .sh-team strong {
   font: 700 18px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
 }
+/* the odds and the streak sit on small dark plates with a brass hairline, like the traits */
 .sh-odds {
   display: flex;
   gap: 4px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: rgb(40 30 45 / 0.35);
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25);
+  padding: 4px 9px;
+  border-radius: 10px 13px 9px 12px / 12px 9px 13px 10px;
+  --skin-bg: var(--tex-grain), rgb(40 30 45 / 0.42);
+  --skin-inset: inset 0 0 0 1px rgb(199 162 74 / 0.35), inset 0 1px 2px rgb(0 0 0 / 0.25);
+  --skin-cut: url(#mh-paper-b);
 }
 .sh-odd {
   display: inline-flex;
@@ -90,10 +103,15 @@
   align-items: center;
   gap: 6px;
   padding: 3px 16px 4px 10px;
-  border-radius: 999px;
-  background: linear-gradient(#5b4130, #3e2c21);
+  /* a leather purse, cut by hand, a stitched seam just inside the edge */
+  border-radius: 14px 18px 13px 17px / 17px 13px 18px 14px;
+  --skin-bg: var(--tex-grain), radial-gradient(ellipse 70% 60% at 40% 25%, rgb(255 220 170 / 0.16), transparent 70%), linear-gradient(#5b4130, #3e2c21);
+  --skin-line: 1.5px dashed rgb(255 220 150 / 0.42);
+  --skin-line-at: -4px;
+  --skin-inset: inset 0 1px 0 rgb(255 230 190 / 0.18);
+  --skin-cut: url(#mh-edge-c);
+  --skin-drop: drop-shadow(0 1px 1px rgb(var(--sh) / 0.3)) drop-shadow(0 3px 4px rgb(var(--sh) / 0.35));
   color: #ffe6a3;
-  box-shadow: inset 0 0 0 1.5px rgb(255 220 150 / 0.35), 0 2px 5px rgb(40 30 45 / 0.35);
 }
 .sh-purse .coin {
   width: 22px;
@@ -102,27 +120,35 @@
 }
 .sh-purse strong {
   font: 700 22px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
 }
 .sh-streak {
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 3px 10px 4px 7px;
-  border-radius: 999px;
-  background: rgb(40 30 45 / 0.35);
+  border-radius: 10px 12px 9px 11px / 11px 9px 12px 10px;
+  --skin-bg: var(--tex-grain), rgb(40 30 45 / 0.42);
+  --skin-inset: inset 0 0 0 1px rgb(199 162 74 / 0.35);
+  --skin-cut: url(#mh-paper-c);
   color: #d8d0c6;
   font: 700 16px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
 }
 .sh-streak .sh-streak-icon {
   width: 18px;
   height: 18px;
 }
 .sh-streak.win {
-  background: linear-gradient(#e8894a, #c65a3a);
+  --skin-bg: var(--tex-grain), linear-gradient(#e8894a, #c65a3a);
+  --skin-inset: inset 0 0 0 1px rgb(255 230 200 / 0.45);
+  --skin-drop: drop-shadow(0 2px 2px rgb(var(--sh) / 0.35));
   color: #fff6e6;
 }
 .sh-streak.loss {
-  background: linear-gradient(#6f8fb8, #4a6a96);
+  --skin-bg: var(--tex-grain), linear-gradient(#6f8fb8, #4a6a96);
+  --skin-inset: inset 0 0 0 1px rgb(220 232 255 / 0.45);
+  --skin-drop: drop-shadow(0 2px 2px rgb(var(--sh) / 0.35));
   color: #eef4ff;
 }
 .sh-top-actions {
@@ -130,28 +156,53 @@
   display: flex;
   gap: 6px;
 }
+/* Hold and Plan: paper tags tied to the counter, a punched hole at the left, a little crooked */
 .sh-chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 11px 5px 8px;
+  padding: 4px 11px 5px 18px;
   border: 0;
-  border-radius: 999px;
-  background: #f4ead2;
+  border-radius: 4px 9px 9px 4px / 4px 10px 8px 4px;
+  background: none;
+  --skin-bg: var(--tex-grain), linear-gradient(#fbf3df, #efe2c3);
+  --skin-cut: url(#mh-paper-a);
+  --skin-drop: drop-shadow(0 1px 1px rgb(var(--sh) / 0.3)) drop-shadow(0 2px 2px rgb(var(--sh) / 0.3));
   color: #4a3f50 !important;
   font: 600 13px/1 var(--font-display) !important;
-  box-shadow: 0 2px 0 rgb(60 40 30 / 0.35);
   cursor: pointer;
+  transform: rotate(-1.5deg);
+  transition: transform 0.15s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+.sh-chip + .sh-chip {
+  transform: rotate(1.2deg);
+  --skin-cut: url(#mh-paper-c);
+}
+.sh-chip::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: #5b4130;
+  box-shadow: 0 0 0 1.5px #d8c69c;
+}
+.sh-chip:hover {
+  transform: rotate(0deg) translateY(-1px);
+}
+.sh-chip:active {
+  transform: rotate(0deg) translateY(1px);
 }
 .sh-chip .icon {
   width: 16px;
   height: 16px;
 }
-.sh-chip:hover {
-  background: #fffaee;
-}
 .sh-chip.lock.on {
-  background: #e3c35a;
+  --skin-bg: var(--tex-grain), linear-gradient(#f2cf6e, #d9a83c);
   color: #3a2c10 !important;
 }
 .sh-chip:focus-visible,
@@ -181,26 +232,45 @@
   padding: 8px 10px 9px 12px;
   border: 0;
   border-radius: 12px 14px 11px 13px;
+  background: none;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
+  transition: transform 0.12s, filter 0.12s;
 }
+/* two painted wooden keys with a thick edge underneath, brush marks in the paint */
+/* painted wooden signs, nailed up at the top corners */
 .sh-button.grow {
-  background: linear-gradient(#2f6aa8, #1f4f8e);
+  --skin-bg: radial-gradient(circle at 9px 9px, #f1e8d2 0 1px, #6d5a44 1.4px 2.3px, rgb(40 30 20 / 0.25) 2.6px 3px, transparent 3.2px), radial-gradient(circle at calc(100% - 9px) 9px, #f1e8d2 0 1px, #6d5a44 1.4px 2.3px, rgb(40 30 20 / 0.25) 2.6px 3px, transparent 3.2px), var(--tex-grain), var(--tex-paint) 0 0 / 320px 320px, linear-gradient(#336fae, #1f4f8e);
+  --skin-inset: inset 0 0 0 1.5px rgb(244 239 228 / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.2);
+  --skin-drop: drop-shadow(0 4px 0 #163a69) drop-shadow(0 4px 5px rgb(var(--sh) / 0.45));
   color: #fff !important;
-  box-shadow: inset 0 0 0 1.5px rgb(244 239 228 / 0.85), 0 3px 0 #163a69;
 }
 .sh-button.reroll {
-  background: linear-gradient(#f0d27a, #d9ab3e);
+  --skin-bg: radial-gradient(circle at 9px 9px, #f1e8d2 0 1px, #6d5a44 1.4px 2.3px, rgb(40 30 20 / 0.25) 2.6px 3px, transparent 3.2px), radial-gradient(circle at calc(100% - 9px) 9px, #f1e8d2 0 1px, #6d5a44 1.4px 2.3px, rgb(40 30 20 / 0.25) 2.6px 3px, transparent 3.2px), var(--tex-grain), var(--tex-paint) 0 0 / 320px 320px, linear-gradient(#f2d680, #d9ab3e);
+  --skin-inset: inset 0 0 0 1.5px rgb(255 250 238 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  --skin-cut: url(#mh-edge-b);
+  --skin-drop: drop-shadow(0 4px 0 #9c7426) drop-shadow(0 4px 5px rgb(var(--sh) / 0.45));
   color: #3a2c10 !important;
-  box-shadow: inset 0 0 0 1.5px rgb(255 250 238 / 0.8), 0 3px 0 #9c7426;
 }
 .sh-button:hover:not(:disabled) {
   transform: translateY(-1px);
   filter: brightness(1.06);
 }
 .sh-button:active:not(:disabled) {
-  transform: translateY(2px);
+  transform: translateY(3px);
+}
+.sh-button.grow:active:not(:disabled) {
+  --skin-drop: drop-shadow(0 1px 0 #163a69) drop-shadow(0 2px 2px rgb(var(--sh) / 0.4));
+}
+.sh-button.reroll:active:not(:disabled) {
+  --skin-drop: drop-shadow(0 1px 0 #9c7426) drop-shadow(0 2px 2px rgb(var(--sh) / 0.4));
+}
+/* restocking: the arrows give a turn */
+.sh-button.reroll:active:not(:disabled) .sh-big-icon {
+  transform: rotate(-90deg);
+}
+.sh-big-icon {
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
 .sh-button:disabled {
   filter: grayscale(0.6) brightness(0.92);
@@ -242,27 +312,42 @@
   display: grid;
   grid-template-rows: 1fr auto;
   height: 150px;
-  padding: 0;
+  /* a picture stuck on a hand-cut card in the cost's colour (rough.css) */
+  padding: 3px 3px 0;
   border: 0;
   border-radius: 12px 14px 11px 13px;
-  background: var(--tier);
-  box-shadow: 0 0 0 2px var(--tier), 0 4px 10px rgb(40 30 45 / 0.3);
+  background: none;
+  --skin-bg: var(--tex-grain), var(--tier);
+  --skin-drop: drop-shadow(0 4px 5px rgb(40 30 45 / 0.3));
   cursor: pointer;
   text-align: left;
-  transition: transform 0.15s, box-shadow 0.15s;
+  transition: transform 0.15s;
 }
+.sh-card:nth-child(3n + 2) { --skin-cut: url(#mh-edge-b); }
+.sh-card:nth-child(3n) { --skin-cut: url(#mh-edge-c); }
 .sh-card.cost-2 { --tier: var(--tier-2); --tier-bg: var(--tier-2-bg); }
 .sh-card.cost-3 { --tier: var(--tier-3); --tier-bg: var(--tier-3-bg); }
 .sh-card.cost-4 { --tier: var(--tier-4); --tier-bg: var(--tier-4-bg); }
 .sh-card:hover:not(.sold) {
-  transform: translateY(-4px);
-  box-shadow: 0 0 0 2px var(--tier), 0 10px 18px rgb(40 30 45 / 0.35);
+  transform: translateY(-5px) rotate(-0.8deg);
+  --skin-drop: drop-shadow(0 10px 9px rgb(var(--sh) / 0.45));
   z-index: 3;
+}
+/* a card is its own layer (rough.css), so its note only rises over the awning when the card does */
+.sh-card:focus-visible {
+  z-index: 3;
+}
+.sh-card:nth-child(even):hover:not(.sold) {
+  transform: translateY(-5px) rotate(0.8deg);
+}
+.sh-card:active:not(.sold) {
+  transform: translateY(-1px) scale(0.98);
+  transition-duration: 0.06s;
 }
 .sh-art {
   position: relative;
   overflow: hidden;
-  border-radius: 10px 12px 0 0;
+  border-radius: 9px 11px 3px 3px;
   background:
     radial-gradient(ellipse at 50% 35%, rgb(255 255 255 / 0.85), transparent 70%),
     linear-gradient(var(--tier-bg), color-mix(in srgb, var(--tier-bg) 70%, var(--tier)));
@@ -314,9 +399,7 @@
   align-items: center;
   justify-content: space-between;
   height: 30px;
-  padding: 0 9px 0 10px;
-  border-radius: 0 0 11px 13px;
-  background: linear-gradient(color-mix(in srgb, var(--tier) 88%, white), var(--tier));
+  padding: 0 7px 0 7px;
   color: #fff;
 }
 .sh-name {
@@ -343,16 +426,19 @@
 .sh-card.poor .sh-cost {
   color: #ffd0c8;
 }
+/* yours already: a cream rim round the card's own edge */
 .sh-card.owned {
-  box-shadow: 0 0 0 2px var(--tier), 0 0 0 5px rgb(255 250 238 / 0.95), 0 4px 10px rgb(40 30 45 / 0.3);
+  --skin-drop: opacity(1);
+  filter: drop-shadow(0 0 0.8px #fffaee) drop-shadow(0 0 0.8px #fffaee) drop-shadow(0 0 0.8px #fffaee) drop-shadow(0 4px 4px rgb(40 30 45 / 0.3));
 }
 /* buying this one completes a set: a gold ring that breathes */
 .sh-card.up {
-  box-shadow: 0 0 0 2px var(--tier), 0 0 0 5px #ffd65a, 0 0 16px 5px rgb(255 214 90 / 0.65);
+  --skin-drop: opacity(1);
+  filter: drop-shadow(0 0 1px #ffd65a) drop-shadow(0 0 1px #ffd65a) drop-shadow(0 0 6px rgb(255 214 90 / 0.65));
   animation: card-up 1.3s ease-in-out infinite alternate;
 }
 @keyframes card-up {
-  to { box-shadow: 0 0 0 2px var(--tier), 0 0 0 5px #ffd65a, 0 0 24px 9px rgb(255 214 90 / 0.9); }
+  to { filter: drop-shadow(0 0 1px #ffd65a) drop-shadow(0 0 1.5px #ffd65a) drop-shadow(0 0 12px rgb(255 214 90 / 0.9)); }
 }
 /* what you have of it, top left: "Sende" with the copies towards a set, or "Alırsan ★★" in gold */
 .sh-own {
@@ -364,11 +450,12 @@
   align-items: center;
   gap: 5px;
   padding: 4px 8px 4px 7px;
-  border-radius: 999px;
-  background: #fffaee;
+  border-radius: 9px 12px 8px 11px / 11px 8px 12px 9px;
+  --skin-bg: var(--tex-grain), #fffaee;
+  --skin-cut: url(#mh-paper-b);
+  --skin-drop: drop-shadow(0 2px 2px rgb(40 30 45 / 0.4));
   color: #4a3a52;
   font: 700 11.5px/1 var(--font-display);
-  box-shadow: 0 2px 5px rgb(40 30 45 / 0.4);
 }
 .sh-own .owned-pips {
   position: static;
@@ -382,9 +469,9 @@
   border-color: #8a5a12;
 }
 .sh-own.up {
-  background: linear-gradient(#ffe9a0, #f5bd3a);
+  --skin-bg: var(--tex-grain), linear-gradient(#ffe9a0, #f5bd3a);
+  --skin-inset: inset 0 0 0 1.5px rgb(255 250 238 / 0.9);
   color: #5a3510;
-  box-shadow: 0 0 0 2px #fffaee, 0 2px 6px rgb(40 30 45 / 0.45);
 }
 .sh-own-stars {
   font-size: 15px;
@@ -399,34 +486,35 @@
 @media (prefers-reduced-motion: reduce) {
   .sh-card.up { animation: none; }
 }
-/* role and reach, stacked in the top-right corner; the planner pin sits just left of them */
-.sh-card .role-dots {
+/* role and reach on a paper tag in the top-right corner, the planner pin under it */
+.sh-corner {
   position: absolute;
   top: 6px;
   right: 6px;
   z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
 }
 .sh-planned {
-  position: absolute;
-  top: 6px;
-  right: 32px;
-  z-index: 2;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #fffaee;
+  width: 24px;
+  height: 24px;
+  border-radius: 11px 12px 10px 12px / 12px 10px 12px 11px;
+  --skin-bg: var(--tex-grain), #fffaee;
+  --skin-cut: url(#mh-paper-a);
+  --skin-drop: drop-shadow(0 1px 2px rgb(40 30 45 / 0.4));
   color: #a94f55;
-  box-shadow: 0 2px 4px rgb(40 30 45 / 0.35);
 }
 .sh-pin {
   width: 16px;
   height: 16px;
 }
 .sh-card.sold {
-  background: rgb(40 30 45 / 0.28);
-  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.3);
+  --skin-bg: rgb(40 30 45 / 0.28);
+  --skin-inset: inset 0 2px 6px rgb(0 0 0 / 0.3);
+  --skin-drop: opacity(1);
   cursor: default;
 }
 .sh-card:hover .card-tip,
@@ -560,7 +648,7 @@
 /* the purse pops when money comes in (gold) or goes out (a quick dip) */
 .sh-purse.up strong {
   display: inline-block;
-  animation: purse-up 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+  animation: purse-up 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
 .sh-purse.down strong {
   display: inline-block;
@@ -582,10 +670,11 @@
 .sh-button.grow.nudge:not(:disabled) {
   animation: grow-nudge 1.4s ease-in-out infinite;
 }
+/* a glow that follows the sign's hand-cut edge */
 @keyframes grow-nudge {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(227 195 90 / 0); }
-  50% { box-shadow: 0 0 0 4px rgb(227 195 90 / 0.85); }
+  0%, 100% { filter: drop-shadow(0 0 0 rgb(227 195 90 / 0)) drop-shadow(0 0 0 rgb(227 195 90 / 0)); }
+  50% { filter: drop-shadow(0 0 2px rgb(227 195 90 / 0.95)) drop-shadow(0 0 6px rgb(227 195 90 / 0.8)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sh-button.grow.nudge:not(:disabled) { animation: none; box-shadow: 0 0 0 3px rgb(227 195 90 / 0.85); }
+  .sh-button.grow.nudge:not(:disabled) { animation: none; filter: drop-shadow(0 0 2px rgb(227 195 90 / 0.95)) drop-shadow(0 0 4px rgb(227 195 90 / 0.8)); }
 }

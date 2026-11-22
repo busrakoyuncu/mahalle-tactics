@@ -18,7 +18,6 @@
 
   --paper: #f7f1dc;
   --note: #fbf6e7;
-  --note-yellow: #f4edc4;
   --ink: #2f2a35;
   --ink-soft: #5c4f62;
   --ink-faint: #6f6470;
@@ -138,20 +137,6 @@
 <path fill='%23f4e8c6' fill-rule='evenodd' d='M9.5 1.2H45.2C46.3 1.2 46.8 1.8 46.8 2.8V23.2C46.8 24.3 46.2 24.8 45.2 24.8H9.5L1.4 13.2ZM9.6 13a2.3 2.3 0 1 0 .01 0Z'/>\
 <circle cx='9.6' cy='15.3' r='3.6' fill='none' stroke='%23d8c597' stroke-width='1.1'/></svg>");
 
-  /* Hand-cut edges: displaces an element's outline by a few pixels. Two seeds, so notes
-     side by side don't share the same tear. Applied to background layers only, never text. */
-  --rough-a: url("data:image/svg+xml,\
-<svg xmlns='http://www.w3.org/2000/svg'><filter id='r' x='-10%25' y='-10%25' width='120%25' height='120%25' color-interpolation-filters='sRGB'>\
-<feTurbulence type='fractalNoise' baseFrequency='.045' numOctaves='4' seed='4'/>\
-<feDisplacementMap in='SourceGraphic' scale='6' xChannelSelector='R' yChannelSelector='G'/></filter></svg>#r");
-  --rough-b: url("data:image/svg+xml,\
-<svg xmlns='http://www.w3.org/2000/svg'><filter id='r' x='-10%25' y='-10%25' width='120%25' height='120%25' color-interpolation-filters='sRGB'>\
-<feTurbulence type='fractalNoise' baseFrequency='.05' numOctaves='4' seed='17'/>\
-<feDisplacementMap in='SourceGraphic' scale='6' xChannelSelector='R' yChannelSelector='G'/></filter></svg>#r");
-  --rough-small: url("data:image/svg+xml,\
-<svg xmlns='http://www.w3.org/2000/svg'><filter id='r' x='-15%25' y='-15%25' width='130%25' height='130%25' color-interpolation-filters='sRGB'>\
-<feTurbulence type='fractalNoise' baseFrequency='.09' numOctaves='3' seed='8'/>\
-<feDisplacementMap in='SourceGraphic' scale='3' xChannelSelector='R' yChannelSelector='G'/></filter></svg>#r");
 }
 
 #hud {
@@ -189,9 +174,10 @@
   gap: 14px;
   padding: 7px 14px 7px 9px;
   border-radius: 20px 24px 18px 22px / 22px 18px 24px 20px;
-  background: rgb(30 24 36 / 0.62);
-  box-shadow: inset 0 0 0 1.5px rgb(199 162 74 / 0.55), 0 8px 22px rgb(20 16 26 / 0.3);
-  backdrop-filter: blur(3px);
+  /* a dark board with a brass edge, its outline sawn by hand */
+  --skin-bg: var(--tex-grain), rgb(30 24 36 / 0.74);
+  --skin-inset: inset 0 0 0 1.5px rgb(199 162 74 / 0.55);
+  --skin-drop: drop-shadow(0 6px 10px rgb(20 16 26 / 0.3));
 }
 /* A blue enamel street sign: painted, with a cream rim line and a few chips at the edge. */
 .street-sign {
@@ -202,16 +188,18 @@
   min-width: 156px;
   padding: 8px 22px 10px;
   border-radius: 13px 16px 12px 15px / 15px 12px 16px 13px;
-  background:
+  --skin-bg:
     var(--tex-chips),
     var(--tex-grain),
     var(--tex-paint) 0 0 / 320px 320px,
     radial-gradient(ellipse 80% 60% at 50% 0%, rgb(255 255 255 / 0.16), transparent 70%),
     linear-gradient(var(--enamel-hi), var(--enamel) 55%, var(--enamel-lo));
+  --skin-line: 2px solid var(--enamel-line);
+  --skin-line-at: -6px;
+  --skin-inset: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -2px 2px rgb(20 30 50 / 0.25);
+  --skin-cut: url(#mh-edge-b);
+  --skin-drop: drop-shadow(0 3px 4px rgb(20 16 26 / 0.35));
   color: #fbf7ec;
-  outline: 2px solid var(--enamel-line);
-  outline-offset: -6px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -2px 2px rgb(20 30 50 / 0.25), var(--shadow);
   transform: rotate(-0.8deg);
 }
 .sign-nazar {
@@ -337,17 +325,18 @@
   min-width: 30px;
   margin-top: 3px;
   padding: 1px 8px 2px;
-  border-radius: 999px;
-  background: rgb(255 250 238 / 0.12);
+  border-radius: 9px 11px 8px 10px;
+  --skin-bg: rgb(255 250 238 / 0.12);
+  --skin-inset: inset 0 0 0 1px rgb(199 162 74 / 0.5);
+  --skin-cut: url(#mh-paper-c);
   color: var(--paper);
   font: 700 14px/1.2 var(--font-display);
   font-variant-numeric: tabular-nums;
   text-align: center;
-  box-shadow: inset 0 0 0 1px rgb(199 162 74 / 0.5);
 }
 .tea-time.urgent {
-  background: #a6505a;
-  box-shadow: inset 0 0 0 1px rgb(255 220 200 / 0.6);
+  --skin-bg: #a6505a;
+  --skin-inset: inset 0 0 0 1px rgb(255 220 200 / 0.6);
   animation: pulse 1s ease-in-out infinite;
 }
 @keyframes pulse {
@@ -356,198 +345,8 @@
   }
 }
 
-/* ---- synergies: notes on the muhtar's cork board ---------------------------------------- */
+/* ---- the trait card (src/hud/hud.ts traitTip): a taped paper note ---------------------- */
 
-.board-notes {
-  /* note sizes, made smaller when the board gets crowded or the window is short */
-  --badge: 36px;
-  --note-gap: 11px;
-  --note-pad: 9px 10px 7px 8px;
-  --trait-name: 19px;
-  --trait-count: 30px;
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  width: 242px;
-  padding: 10px 12px 16px;
-  border: 8px solid transparent;
-  border-radius: 14px 18px 12px 16px / 16px 12px 18px 14px;
-  background:
-    var(--tex-cork) padding-box,
-    radial-gradient(ellipse 90% 70% at 30% 15%, rgb(255 236 205 / 0.28), transparent 70%) padding-box,
-    linear-gradient(#cfa67c, #c0966c) padding-box,
-    linear-gradient(rgb(255 238 220 / 0.22), transparent 40%) border-box,
-    var(--tex-wood) border-box,
-    var(--tex-paint) border-box,
-    linear-gradient(160deg, #96705f, var(--frame) 50%, #775446) border-box;
-  box-shadow: inset 0 2px 7px rgb(70 45 30 / 0.45), inset 0 0 0 1px rgb(70 45 30 / 0.3), var(--shadow);
-}
-.board-title {
-  position: relative;
-  isolation: isolate;
-  display: inline-flex;
-  flex-direction: column;
-  margin: 0 0 2px;
-  padding: 5px 14px 6px 12px;
-  color: var(--ink);
-  font: 400 23px/0.95 var(--font-hand);
-  transform: rotate(-2.5deg);
-}
-/* the paper of the title, cut by hand */
-.board-title::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--tex-grain), linear-gradient(170deg, #fffbf1, var(--note) 50%, #f2e9d2);
-  filter: var(--rough-b) var(--paper-shadow);
-}
-/* a strip of washi tape holding it up */
-.board-title::after {
-  content: "";
-  position: absolute;
-  top: -6px;
-  left: -12px;
-  width: 42px;
-  height: 14px;
-  background:
-    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.3) 0 3px, transparent 3px 7px),
-    rgb(150 112 125 / 0.62);
-  clip-path: polygon(0 12%, 6% 0, 12% 14%, 19% 2%, 100% 4%, 94% 22%, 100% 40%, 95% 60%, 100% 82%, 96% 100%, 4% 96%, 0 80%, 5% 58%, 0 38%);
-  transform: rotate(-34deg);
-}
-.board-title-tr {
-  margin-top: 1px;
-  font: 400 14px/1.1 var(--font-hand);
-  letter-spacing: 0.02em;
-  color: var(--ink-soft);
-}
-.note {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: var(--note-gap);
-  padding: var(--note-pad);
-  border-radius: 4px;
-  outline: none;
-  transition: transform 0.2s cubic-bezier(0.3, 0.7, 0.4, 1.4);
-}
-/* The paper sits on its own layer so the hand-cut edge never distorts the writing. */
-.note::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--tex-grain), linear-gradient(172deg, #fffcf3, var(--note) 45%, #f1e8d0);
-  filter: var(--rough-a) var(--paper-shadow);
-  transition: filter 0.2s;
-}
-.note.tilt-left {
-  transform: rotate(-1.4deg);
-}
-.note.tilt-right {
-  transform: rotate(1.1deg) translateX(2px);
-}
-.note.tilt-right::before {
-  background: var(--tex-grain), linear-gradient(172deg, #f8f2d2, var(--note-yellow) 45%, #ebe1b2);
-  filter: var(--rough-b) var(--paper-shadow);
-}
-.note:hover,
-.note:focus-visible {
-  transform: rotate(0) translateY(-2px) scale(1.03);
-}
-.note:hover::before,
-.note:focus-visible::before {
-  filter: var(--rough-a) drop-shadow(0 2px 2px rgb(var(--sh) / 0.25)) drop-shadow(0 9px 8px rgb(var(--sh) / 0.24));
-}
-.note.tilt-right:hover::before,
-.note.tilt-right:focus-visible::before {
-  filter: var(--rough-b) drop-shadow(0 2px 2px rgb(var(--sh) / 0.25)) drop-shadow(0 9px 8px rgb(var(--sh) / 0.24));
-}
-.note:focus-visible {
-  outline: 2.5px solid var(--teal-deep);
-  outline-offset: 3px;
-  border-radius: 6px;
-}
-/* A push pin: a glossy painted head casting a short shadow down and to the right. */
-.pin {
-  position: absolute;
-  top: -7px;
-  left: 50%;
-  z-index: 1;
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  border-radius: 50% 48% 52% 50%;
-  box-shadow: 2px 3px 2px -1px rgb(var(--sh) / 0.5), inset -1px -2px 2px rgb(40 25 40 / 0.25);
-}
-.pin-coral {
-  background: radial-gradient(circle at 35% 32%, #fff6ee 0 1.6px, #e0908e 2.6px, var(--coral) 55%, var(--coral-deep));
-}
-.pin-teal {
-  background: radial-gradient(circle at 35% 32%, #f0fbff 0 1.6px, #5fb0cf 2.6px, var(--teal) 55%, var(--teal-deep));
-}
-.trait.empty .trait-badge {
-  opacity: 0.7;
-}
-.trait.empty .trait-name,
-.trait.empty .trait-count {
-  color: var(--ink-soft);
-}
-/* A painted hexagon, its corners a little off. */
-.trait-badge {
-  display: grid;
-  place-items: center;
-  width: var(--badge);
-  height: calc(var(--badge) * 1.1);
-  flex: none;
-  clip-path: polygon(50% 1%, 97% 25%, 99% 74%, 52% 99%, 2% 76%, 1% 24%);
-  background-image: radial-gradient(circle at 38% 26%, rgb(255 255 255 / 0.38), transparent 55%), var(--tex-grain), linear-gradient(rgb(255 255 255 / 0), rgb(var(--sh) / 0.12));
-  background-color: var(--lavender);
-  color: var(--ink-soft);
-}
-.trait-badge .icon {
-  width: calc(var(--badge) * 0.56);
-  height: calc(var(--badge) * 0.56);
-}
-.tier-bronze .trait-badge {
-  background-color: var(--bronze);
-  color: #fff8ec;
-}
-.tier-gold .trait-badge {
-  background-color: var(--gold);
-  color: #43350c;
-}
-.trait-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-.trait-name {
-  overflow: hidden;
-  font: 400 var(--trait-name)/1.05 var(--font-hand);
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.trait-steps {
-  display: flex;
-  gap: 4px;
-  font: 500 13px/1.25 var(--font-display);
-  color: var(--ink-soft);
-}
-.trait-steps .on {
-  color: var(--ink);
-  font-weight: 700;
-}
-.trait-count {
-  min-width: 18px;
-  font: 400 var(--trait-count)/0.9 var(--font-hand);
-  text-align: right;
-}
 .tip {
   position: absolute;
   top: -4px;
@@ -587,31 +386,11 @@
   inset: 0;
   z-index: -1;
   background: var(--tex-grain), linear-gradient(170deg, #fffcf3, var(--note) 50%, #f2e9d1);
-  filter: var(--rough-b) drop-shadow(0 2px 2px rgb(var(--sh) / 0.22)) drop-shadow(0 10px 12px rgb(var(--sh) / 0.26));
-}
-.note:hover .tip,
-.note:focus-visible .tip {
-  visibility: visible;
-  opacity: 1;
-  transform: rotate(1.5deg);
-  transition-delay: 0s;
+  filter: url(#mh-paper-b) drop-shadow(0 2px 2px rgb(var(--sh) / 0.22)) drop-shadow(0 10px 12px rgb(var(--sh) / 0.26));
 }
 .tip strong {
   font: 400 19px/1.1 var(--font-hand);
   letter-spacing: 0.01em;
-}
-.tip-text {
-  margin: 5px 0 0;
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--ink-soft);
-}
-.tip-on {
-  color: var(--coral-deep);
-  font-weight: 700;
-}
-.tip-off {
-  color: var(--ink-faint);
 }
 
 /* ---- players: a brass doorbell panel, rivals on street signs ---------------------------- */
@@ -646,159 +425,23 @@
   border-radius: 6px 7px 6px 7px;
   background: radial-gradient(circle, rgb(74 58 34 / 0.62) 1.5px, rgb(255 250 230 / 0.35) 2px, transparent 2.4px) 1px 0 / 8px 5.5px;
 }
-.screw {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 38% 35%, #fbf3dc, #c8b68a 55%, #8f7d55);
-  box-shadow: inset 0 0 0 0.75px rgb(80 64 34 / 0.45), 0.5px 1px 1px rgb(255 250 230 / 0.6);
-}
-.screw::after {
-  content: "";
-  position: absolute;
-  top: 4px;
-  left: 1px;
-  right: 1px;
-  height: 1.2px;
-  border-radius: 1px;
-  background: rgb(70 56 30 / 0.7);
-  transform: rotate(35deg);
-}
-.screw.tl {
-  top: 7px;
-  left: 7px;
-}
-.screw.tr {
-  top: 7px;
-  right: 7px;
-}
-.screw.tr::after {
-  transform: rotate(-20deg);
-}
-.screw.bl {
-  bottom: 7px;
-  left: 7px;
-}
-.screw.bl::after {
-  transform: rotate(80deg);
-}
-.screw.br {
-  bottom: 7px;
-  right: 7px;
-}
-.screw.br::after {
-  transform: rotate(8deg);
-}
+
 /* engraved in the brass */
-.plate-title,
-.plate-subtitle {
-  margin: 0 0 10px;
-  font: 700 12px/1 var(--font-display);
-  letter-spacing: 0.14em;
-  text-align: center;
-  text-transform: uppercase;
-  color: #3d3322;
-  text-shadow: 0 1px 0 rgb(255 250 232 / 0.65);
-}
-.plate-subtitle {
-  margin: 16px 0 9px;
-}
+
 .bell {
   display: flex;
   align-items: center;
   gap: 10px;
   margin: 8px 2px;
 }
-.bell-button {
-  width: 22px;
-  height: 22px;
-  flex: none;
-  border-radius: 50%;
-  box-shadow:
-    inset 0 -2px 3px rgb(30 20 40 / 0.3),
-    inset 0 1px 1px rgb(255 255 255 / 0.35),
-    0 0 0 3px #c9b583,
-    0 0 0 4px #8f7d55,
-    0 1px 0 4px rgb(255 250 230 / 0.5);
-}
-.bell-button.you {
-  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.55), transparent 45%), var(--teal-deep);
-}
-.bell-button.partner {
-  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.55), transparent 45%), var(--coral-deep);
-}
+
 /* A handwritten name slip behind the little plastic window. */
-.bell-label {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  padding: 3px 10px 4px;
-  border-radius: 5px 7px 6px 5px / 6px 5px 7px 6px;
-  background:
-    linear-gradient(160deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 42%),
-    var(--tex-grain),
-    linear-gradient(#fdf9ee, #f5eedb);
-  font: 400 19px/1 var(--font-hand);
-  letter-spacing: 0.01em;
-  box-shadow: inset 0 0 0 1.5px #b9a575, inset 0 2px 3px rgb(var(--sh) / 0.22), 0 1px 0 rgb(255 250 230 / 0.6);
-}
-.bell-label small {
-  font: 600 10px/1.25 var(--font-display);
-  letter-spacing: 0.05em;
-  color: var(--ink-soft);
-}
-.team-hp,
-.rival {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 8px;
-}
-.team-hp {
-  margin-top: 11px;
-}
+
 .heart {
   color: var(--coral-deep);
 }
-.rivals {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.rival {
-  grid-template-columns: 94px 1fr auto;
-}
+
 /* tiny enamel street signs */
-.rival-sign {
-  overflow: hidden;
-  padding: 3px 7px 4px;
-  border-radius: 6px 7px 5px 7px / 7px 5px 7px 6px;
-  background:
-    var(--tex-chips),
-    var(--tex-grain),
-    var(--tex-paint) 0 0 / 320px 320px,
-    linear-gradient(var(--enamel-hi), var(--enamel-lo));
-  color: #fbf7ec;
-  font: 400 16px/1 var(--font-hand);
-  letter-spacing: 0.02em;
-  text-align: center;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  outline: 1px solid var(--enamel-line);
-  outline-offset: -3px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(var(--sh) / 0.4);
-}
-.rival.next .rival-sign {
-  background:
-    var(--tex-chips),
-    var(--tex-grain),
-    var(--tex-paint) 0 0 / 320px 320px,
-    linear-gradient(#a6505a, #8f3e46);
-}
 
 /* ---- the bakkal: awning, sign and counter ---------------------------------------------- */
 
@@ -868,157 +511,39 @@
   margin-top: -18px;
   padding: 28px 12px 16px;
   border-radius: 6px 6px 18px 15px / 6px 6px 15px 18px;
-  background:
+  /* not its own stacking context: the card notes inside have to rise over the awning */
+  isolation: auto;
+  /* the counter, its boards sawn by hand (rough.css), a lighter plank along the front */
+  --skin-bg:
+    linear-gradient(rgb(255 244 228 / 0.55), rgb(255 244 228 / 0.55)) left calc(100% - 10px) / 100% 1px no-repeat,
+    linear-gradient(rgb(var(--sh) / 0.32), rgb(var(--sh) / 0.32)) left calc(100% - 11px) / 100% 1px no-repeat,
+    linear-gradient(transparent, rgb(var(--sh) / 0.18)) left calc(100% - 12px) / 100% 5px no-repeat,
+    linear-gradient(#d6b89c, #c09f84 60%, #a88a72) left bottom / 100% 11px no-repeat,
     var(--tex-wood) 0 0 / 520px 160px,
     var(--tex-grain),
     var(--tex-paint) 0 0 / 320px 320px,
     linear-gradient(var(--wood-hi), var(--wood) 55%, var(--wood-lo));
-  box-shadow: inset 0 1px 0 rgb(255 240 220 / 0.35), inset 1px 0 0 rgb(255 240 220 / 0.2), var(--shadow);
-}
-.shop::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 11px;
-  border-radius: 0 0 18px 15px / 0 0 15px 18px;
-  background: var(--tex-wood) 0 40px / 520px 160px, linear-gradient(#d6b89c, #c09f84 60%, #a88a72);
-  box-shadow: 0 -1px 0 rgb(var(--sh) / 0.28), 0 -3px 4px rgb(var(--sh) / 0.18), inset 0 1px 0 rgb(255 244 228 / 0.55);
-  pointer-events: none;
+  --skin-inset: inset 0 1px 0 rgb(255 240 220 / 0.35), inset 1px 0 0 rgb(255 240 220 / 0.2);
+  --skin-cut: url(#mh-edge-b);
+  --skin-drop: drop-shadow(0 1px 1px rgb(var(--sh) / 0.2)) drop-shadow(0 8px 10px rgb(var(--sh) / 0.3));
 }
 /* the apartment-number plate, in enamel */
-.door-plate {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  padding: 8px 4px;
-  border-radius: 11px 14px 10px 13px / 13px 10px 14px 11px;
-  background:
-    var(--tex-chips),
-    var(--tex-grain),
-    var(--tex-paint) 0 0 / 320px 320px,
-    linear-gradient(var(--enamel-hi), var(--enamel) 55%, var(--enamel-lo));
-  color: #fbf7ec;
-  text-align: center;
-  outline: 1.5px solid var(--enamel-line);
-  outline-offset: -5px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), var(--shadow-small);
-  transform: rotate(-1deg);
-}
-.plate-label {
-  font: 700 10px/1 var(--font-display);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--enamel-text);
-}
-.door-plate strong {
-  font: 400 34px/0.95 var(--font-hand);
-  letter-spacing: 0.02em;
-}
-.plate-hint {
-  font-size: 10.5px;
-  line-height: 1.2;
-  color: var(--enamel-text);
-}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
 /* Character cards: postcards set out on the counter by hand, each a little crooked. */
-.card {
-  --cost-color: var(--cost-1);
-  --tilt: 0deg;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 0 0 8px;
-  border: 0;
-  border-radius: 9px 12px 10px 13px / 12px 9px 13px 10px;
-  background: var(--tex-grain), linear-gradient(#fffbf2, #f6eedb);
-  box-shadow: inset 0 0 0 1px rgb(var(--sh) / 0.08), var(--shadow-small);
-  text-align: left;
-  cursor: pointer;
-  transform: rotate(var(--tilt));
-  transition: transform 0.2s cubic-bezier(0.3, 0.7, 0.4, 1.4), box-shadow 0.2s;
-}
-.card:nth-child(5n + 1) {
-  --tilt: -1deg;
-}
-.card:nth-child(5n + 2) {
-  --tilt: 0.6deg;
-}
-.card:nth-child(5n + 3) {
-  --tilt: -0.4deg;
-}
-.card:nth-child(5n + 4) {
-  --tilt: 0.9deg;
-}
-.card:nth-child(5n + 5) {
-  --tilt: -0.7deg;
-}
+
 /* The cost colour as a painted band across the top. The card doesn't clip its children
    (its ability note pops out above it), so the band follows the top corners itself, and a
    mask keeps it 5px tall whatever colour it is given. */
-.card::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 1;
-  height: 20px;
-  border-radius: 9px 12px 0 0 / 12px 9px 0 0;
-  background: linear-gradient(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0) 5px), var(--cost-color);
-  -webkit-mask: linear-gradient(#000 0 5px, transparent 5.5px);
-  mask: linear-gradient(#000 0 5px, transparent 5.5px);
-  pointer-events: none;
-}
-.card.cost-2 {
-  --cost-color: var(--cost-2);
-}
-.card.cost-3 {
-  --cost-color: var(--cost-3);
-}
-.card.cost-4 {
-  --cost-color: var(--cost-4);
-}
+
 /* lifted above the awning, so the card's ability note isn't hidden behind it */
-.card:hover,
-.card:focus-visible {
-  z-index: 3;
-}
-.card:hover:not(:disabled) {
-  transform: translateY(-6px) rotate(calc(var(--tilt) * -1.2));
-  box-shadow: inset 0 0 0 1px rgb(var(--sh) / 0.08), 0 2px 3px rgb(var(--sh) / 0.2), 0 14px 20px -6px rgb(var(--sh) / 0.4);
-}
-.card:active:not(:disabled) {
-  transform: translateY(-2px) rotate(0deg);
-  transition-duration: 0.06s;
-}
-.card:focus-visible,
-.shop-button:focus-visible {
-  outline: 3px solid var(--teal-deep);
-  outline-offset: 2px;
-}
+
 /* each portrait on a painted backdrop tinted with its cost colour */
-.card-art {
-  display: block;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: 9px 12px 0 0 / 12px 9px 0 0;
-  background:
-    var(--tex-paint) 0 0 / 320px 320px,
-    radial-gradient(ellipse 70% 80% at 50% 30%, color-mix(in srgb, var(--cost-color) 10%, #f6ecd5), color-mix(in srgb, var(--cost-color) 26%, #e3d3b3));
-}
-.card-art img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 25%;
-}
+
 .silhouette {
   display: block;
   width: 62%;
@@ -1027,64 +552,7 @@
   color: color-mix(in srgb, var(--cost-color) 30%, rgb(92 79 98 / 0.32));
 }
 /* A paper price tag, its hole punched and its edge cut with scissors. */
-.price-tag {
-  position: absolute;
-  top: 9px;
-  right: 4px;
-  isolation: isolate;
-  padding: 1px 8px 2px 17px;
-  color: color-mix(in srgb, var(--cost-color) 82%, var(--ink));
-  font: 400 19px/1.1 var(--font-hand);
-  transform: rotate(4deg);
-}
-.price-tag::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--tag-shape) 0 0 / 100% 100% no-repeat;
-  filter: var(--rough-small) drop-shadow(0 1px 1px rgb(var(--sh) / 0.3)) drop-shadow(1px 3px 3px rgb(var(--sh) / 0.22));
-}
-.card-name {
-  overflow: hidden;
-  padding: 6px 9px 0;
-  font: 400 19px/1.05 var(--font-hand);
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.card-traits {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 2px 9px 0;
-}
-.card-trait {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font: 600 11.5px/1 var(--font-display);
-  color: var(--ink-soft);
-}
-.card-trait .icon {
-  width: 14px;
-  height: 14px;
-}
-.card.poor .price-tag {
-  filter: saturate(0.35);
-  opacity: 0.8;
-}
-.card.sold {
-  cursor: default;
-  background: var(--tex-grain), linear-gradient(#f4ecd8, #ebe0c6);
-  box-shadow: inset 0 0 0 1px rgb(var(--sh) / 0.1), 0 1px 2px rgb(var(--sh) / 0.2);
-}
-.card.sold::before {
-  display: none;
-}
-.card.sold > :not(.sold-stamp) {
-  opacity: 0.35;
-}
+
 /* A rubber stamp: uneven ink, a double rim, pressed on at an angle. */
 .sold-stamp {
   position: absolute;
@@ -1105,12 +573,7 @@
   mask: var(--tex-speckle) 0 0 / 120px 120px;
 }
 /* only the card just bought gets stamped; the others keep their stamp still */
-.card.just-sold .sold-stamp {
-  animation: stamp 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
-}
-.card.sold:hover .sold-stamp {
-  animation: stamp-wobble 0.5s ease-in-out;
-}
+
 @keyframes stamp {
   0% {
     opacity: 0;
@@ -1132,11 +595,7 @@
     transform: translateX(-50%) rotate(-16.5deg);
   }
 }
-.shop-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+
 /* a stitched leather purse */
 .purse {
   display: flex;
@@ -1161,28 +620,7 @@
   color: var(--mustard);
 }
 /* Painted wooden keys with a thick edge underneath, pressed down when clicked. */
-.shop-button {
-  --edge: #c9b994;
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border: 0;
-  border-radius: 11px 14px 10px 13px / 13px 10px 14px 11px;
-  font: 600 13.5px/1.1 var(--font-display) !important;
-  cursor: pointer;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 3px 0 var(--edge), 0 4px 6px rgb(var(--sh) / 0.3);
-  transition: transform 0.1s, box-shadow 0.1s;
-}
-.shop-button:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 4px 0 var(--edge), 0 6px 8px rgb(var(--sh) / 0.3);
-}
-.shop-button:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 0 var(--edge), 0 2px 3px rgb(var(--sh) / 0.3);
-}
+
 .reroll {
   --edge: #164f66;
   background: var(--tex-grain), var(--tex-paint) 0 0 / 320px 320px, linear-gradient(#2b7d9c, var(--teal-deep) 60%, #1b6683);
@@ -1212,32 +650,11 @@
 /* ---- smaller windows ------------------------------------------------------------------- */
 
 @media (max-width: 1100px) {
-  .board-notes,
   .doorbells {
     width: 196px;
   }
   .shop {
     grid-template-columns: 70px 1fr 104px;
-  }
-  .card-traits {
-    display: none;
-  }
-}
-/* a crowded notice board, or a short window: smaller notes */
-.board-notes:has(> .note:nth-of-type(6)) {
-  --badge: 30px;
-  --note-gap: 8px;
-  --note-pad: 6px 9px 4px 7px;
-  --trait-name: 18px;
-  --trait-count: 25px;
-}
-@media (max-height: 760px) {
-  .board-notes {
-    --badge: 30px;
-    --note-gap: 9px;
-    --note-pad: 6px 9px 5px 7px;
-    --trait-name: 18px;
-    --trait-count: 26px;
   }
 }
 @media (max-width: 820px) {
@@ -1245,23 +662,15 @@
   .players {
     display: none;
   }
-  .plate-hint {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .sign-nazar,
   .tea-steam path,
   .tea-time.urgent,
-  .sold-stamp,
-  .card.sold:hover .sold-stamp {
+  .sold-stamp {
     animation: none;
   }
-  .note,
-  .note::before,
-  .tip,
-  .card,
-  .shop-button {
+  .tip {
     transition: none;
   }
 }
@@ -1271,30 +680,44 @@
   display: grid;
   gap: 5px;
 }
+/* little brushed-brass buttons, like the ones on the players column's doorbells */
 .top-control {
+  /* gazoz bottle caps: crimped edge, a domed face; pause a red one, speed a gold one */
   display: grid;
   place-items: center;
   width: 30px;
-  height: 26px;
+  height: 30px;
   padding: 0;
   border: 0;
-  border-radius: 9px;
-  background: rgb(255 250 238 / 0.12);
-  box-shadow: inset 0 0 0 1px rgb(199 162 74 / 0.45);
-  color: #f1e6c8;
-  font: 700 12px/1 "Grandstander", system-ui, sans-serif;
+  border-radius: 50%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cdefs%3E%3CradialGradient id='f' cx='.38' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23d0686c'/%3E%3Cstop offset='1' stop-color='%23a8434b'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M14.0 0.3L15.8 1.7L18.0 0.9L19.4 2.8L21.7 2.7L22.4 4.9L24.7 5.5L24.7 7.8L26.8 9.0L26.1 11.2L27.7 13.0L26.4 14.9L27.4 17.0L25.5 18.5L25.9 20.8L23.7 21.7L23.3 24.0L21.0 24.2L19.9 26.3L17.7 25.8L16.0 27.5L14.0 26.4L12.0 27.5L10.3 25.8L8.1 26.3L7.0 24.2L4.7 24.0L4.3 21.7L2.1 20.9L2.5 18.5L0.6 17.0L1.6 14.9L0.3 13.0L1.9 11.2L1.2 9.0L3.3 7.8L3.3 5.5L5.6 4.9L6.3 2.7L8.6 2.8L10.0 0.9L12.2 1.7Z' fill='%238f3a40' stroke='%238f3a40' stroke-width='.8' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='14' r='10.7' fill='url(%23f)'/%3E%3Ccircle cx='14' cy='14' r='9.1' fill='none' stroke='rgb(255 235 215 / .45)' stroke-width='.9'/%3E%3Cellipse cx='10.6' cy='9.4' rx='4.6' ry='2.6' fill='%23fff' opacity='.22' transform='rotate(-30 10.6 9.4)'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 0 rgb(60 40 30 / 0.55)) drop-shadow(0 3px 3px rgb(20 16 26 / 0.3));
+  color: #fffaee;
+  font: 700 11px/1 "Grandstander", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+  transition: transform 0.1s, filter 0.1s;
+}
+.top-control.speed {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cdefs%3E%3CradialGradient id='f' cx='.38' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23f3d47e'/%3E%3Cstop offset='1' stop-color='%23c99b3e'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M14.0 0.3L15.8 1.7L18.0 0.9L19.4 2.8L21.7 2.7L22.4 4.9L24.7 5.5L24.7 7.8L26.8 9.0L26.1 11.2L27.7 13.0L26.4 14.9L27.4 17.0L25.5 18.5L25.9 20.8L23.7 21.7L23.3 24.0L21.0 24.2L19.9 26.3L17.7 25.8L16.0 27.5L14.0 26.4L12.0 27.5L10.3 25.8L8.1 26.3L7.0 24.2L4.7 24.0L4.3 21.7L2.1 20.9L2.5 18.5L0.6 17.0L1.6 14.9L0.3 13.0L1.9 11.2L1.2 9.0L3.3 7.8L3.3 5.5L5.6 4.9L6.3 2.7L8.6 2.8L10.0 0.9L12.2 1.7Z' fill='%239c7426' stroke='%239c7426' stroke-width='.8' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='14' r='10.7' fill='url(%23f)'/%3E%3Ccircle cx='14' cy='14' r='9.1' fill='none' stroke='rgb(110 70 10 / .35)' stroke-width='.9'/%3E%3Cellipse cx='10.6' cy='9.4' rx='4.6' ry='2.6' fill='%23fff' opacity='.22' transform='rotate(-30 10.6 9.4)'/%3E%3C/svg%3E");
+  color: #4a3510;
 }
 .top-control:hover {
-  background: rgb(255 250 238 / 0.22);
+  transform: translateY(-1px) rotate(-12deg);
+}
+.top-control:active {
+  transform: translateY(2px);
+  filter: drop-shadow(0 0 0 rgb(60 40 30 / 0.55)) drop-shadow(0 1px 1px rgb(20 16 26 / 0.3));
 }
 .top-control:focus-visible {
   outline: 2px solid var(--mustard);
   outline-offset: 2px;
 }
+/* double speed: the button stays pressed in, the brass a warmer gold */
 .top-control.speed.on {
-  background: #e3c35a;
-  color: #2f2636;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cdefs%3E%3CradialGradient id='f' cx='.38' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23dcb55a'/%3E%3Cstop offset='1' stop-color='%23b0832e'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M14.0 0.3L15.8 1.7L18.0 0.9L19.4 2.8L21.7 2.7L22.4 4.9L24.7 5.5L24.7 7.8L26.8 9.0L26.1 11.2L27.7 13.0L26.4 14.9L27.4 17.0L25.5 18.5L25.9 20.8L23.7 21.7L23.3 24.0L21.0 24.2L19.9 26.3L17.7 25.8L16.0 27.5L14.0 26.4L12.0 27.5L10.3 25.8L8.1 26.3L7.0 24.2L4.7 24.0L4.3 21.7L2.1 20.9L2.5 18.5L0.6 17.0L1.6 14.9L0.3 13.0L1.9 11.2L1.2 9.0L3.3 7.8L3.3 5.5L5.6 4.9L6.3 2.7L8.6 2.8L10.0 0.9L12.2 1.7Z' fill='%2386621f' stroke='%2386621f' stroke-width='.8' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='14' r='10.7' fill='url(%23f)'/%3E%3Ccircle cx='14' cy='14' r='9.1' fill='none' stroke='rgb(90 55 5 / .45)' stroke-width='.9'/%3E%3Cellipse cx='10.6' cy='9.4' rx='4.6' ry='2.6' fill='%23fff' opacity='.22' transform='rotate(-30 10.6 9.4)'/%3E%3C/svg%3E");
+  transform: translateY(1px);
+  filter: drop-shadow(0 1px 0 rgb(60 40 30 / 0.55)) drop-shadow(0 1px 1px rgb(20 16 26 / 0.3));
 }
 /* two bars */
 .pause-bars {
@@ -1311,11 +734,27 @@
   padding: 16px;
 }
 .planner.pause-panel {
+  position: relative;
   display: grid;
   gap: 10px;
   width: min(360px, 100%);
   min-height: 0;
-  padding: 20px 22px 22px;
+  padding: 24px 22px 22px;
+  --skin-bg: var(--tex-grain), linear-gradient(#fffaee, #f4e9cf);
+}
+/* taped to the street like the turn cards: a strip of sky-blue washi */
+.planner.pause-panel::before {
+  content: "";
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 92px;
+  height: 22px;
+  margin-left: -46px;
+  background: var(--tex-grain), rgb(120 160 196 / 0.62);
+  box-shadow: 0 1px 2px rgb(var(--sh) / 0.2);
+  transform: rotate(2.5deg);
+  clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 48%);
 }
 .pause-title {
   margin: 0 0 4px;
@@ -1324,28 +763,46 @@
 }
 .pause-button {
   padding: 10px 14px;
-  border: 2px solid rgb(92 79 98 / 0.18);
-  border-radius: 14px 18px 12px 16px / 16px 12px 18px 14px;
-  background: #f6ecd2;
+  border: 0;
+  border-radius: 12px 16px 11px 15px / 15px 11px 16px 12px;
+  background: none;
+  --skin-bg: var(--tex-grain), #f6ecd2;
+  --skin-inset: inset 0 0 0 2px rgb(92 79 98 / 0.18);
+  --skin-cut: url(#mh-paper-a);
+  --skin-drop: drop-shadow(0 2px 0 rgb(92 79 98 / 0.2));
   color: #2f2a35;
   font: 600 16px/1.2 "Grandstander", system-ui, sans-serif;
   cursor: pointer;
+  transition: transform 0.12s ease;
 }
+.pause-button:nth-of-type(even) { --skin-cut: url(#mh-paper-b); }
 .pause-button:hover {
-  background: #fbf3df;
+  --skin-bg: var(--tex-grain), #fbf3df;
+  transform: translateY(-1px);
 }
+.pause-button:active {
+  transform: translateY(2px);
+}
+/* "carry on": the same painted green sign as Ready */
 .pause-button.primary {
-  border-color: #4a7d55;
-  background: linear-gradient(#7fbf8c, #5c9d6b);
+  --skin-bg: var(--tex-grain), var(--tex-paint) 0 0 / 320px 320px, linear-gradient(#83c491, #5c9d6b);
+  --skin-inset: inset 0 0 0 2px #4a7d55, inset 0 2px 0 rgb(255 255 255 / 0.22);
+  --skin-cut: url(#mh-edge-a);
+  --skin-drop: drop-shadow(0 3px 0 #3f6e49) drop-shadow(0 4px 4px rgb(40 30 45 / 0.25));
   color: #fff;
+  text-shadow: 0 1px 0 rgb(40 70 46 / 0.45);
 }
 .pause-button.quiet {
-  background: transparent;
+  --skin-bg: none;
+  --skin-inset: none;
+  --skin-border: 1.5px dashed rgb(138 74 79 / 0.35);
+  --skin-drop: opacity(1);
   color: #8a4a4f;
 }
 .pause-button.quiet.sure {
-  border-color: #a94f55;
-  background: #f7dcd8;
+  --skin-bg: var(--tex-grain), #f7dcd8;
+  --skin-border: 0;
+  --skin-inset: inset 0 0 0 2px #a94f55;
 }
 .pause-button:focus-visible {
   outline: 3px solid var(--mustard);
@@ -1363,4 +820,34 @@
 .pause-how ol {
   margin: 8px 0 0;
   padding-left: 20px;
+}
+
+/* ---- small things the browser would otherwise draw plain ---------------------------------- */
+#hud ::selection,
+.planner-overlay ::selection,
+.pass-card ::selection,
+.reward-overlay ::selection {
+  background: rgb(227 195 90 / 0.5);
+  color: var(--ink);
+}
+#hud *,
+.planner-overlay *,
+.reward-overlay * {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(199 162 74 / 0.65) transparent;
+}
+
+/* a new round: the street sign swings over on its top edge, like a sign turned by hand */
+.street-sign.flip {
+  animation: sign-flip 0.55s cubic-bezier(0.3, 0.8, 0.3, 1.15);
+  transform-origin: 50% 0;
+}
+@keyframes sign-flip {
+  0% { transform: rotate(-0.8deg) perspective(400px) rotateX(0deg); }
+  40% { transform: rotate(-0.8deg) perspective(400px) rotateX(-88deg); }
+  100% { transform: rotate(-0.8deg) perspective(400px) rotateX(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .street-sign.flip { animation: none; }
+  .top-control, .sh-chip, .sh-big-icon, .pause-button { transition: none; }
 }

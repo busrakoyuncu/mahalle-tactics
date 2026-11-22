@@ -9,6 +9,7 @@ import { VERSION } from "./version.ts";
 import { COMPONENTS } from "./game/items.ts";
 import { itemIcon } from "./hud/item-icons.ts";
 import "./welcome.css";
+import "./hud/rough.ts";
 
 type Child = Node | string | null | undefined | false;
 

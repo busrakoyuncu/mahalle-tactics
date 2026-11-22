@@ -47,7 +47,8 @@
   transition-delay: 0s;
 }
 .tr-row:focus-visible .tr-pill {
-  box-shadow: 0 0 0 2px var(--mustard);
+  outline: 2px solid var(--mustard);
+  outline-offset: 2px;
 }
 
 /* the hexagon badge: an outer rim and an inner face, both cut as hexagons */
@@ -98,26 +99,47 @@
   stroke-width: 2.1;
 }
 
-/* the plate with the count, the name and the breakpoints */
+/* the plate with the count, the name and the breakpoints: dark enamel with a brass line, the
+   same plate the round card and the players column stand on, tucked behind the hexagon */
 .tr-pill {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-left: -10px;
   padding: 5px 14px 5px 16px;
-  border-radius: 0 10px 10px 0;
-  background: rgb(30 24 36 / 0.74);
+  border-radius: 3px 12px 10px 3px / 3px 10px 12px 3px;
+  --skin-bg: var(--tex-grain), linear-gradient(rgb(48 38 56 / 0.9), rgb(30 24 36 / 0.9));
+  --skin-inset: inset 0 0 0 1.5px rgb(199 162 74 / 0.45);
+  --skin-drop: drop-shadow(0 3px 4px rgb(20 16 26 / 0.35));
   color: #fffaee;
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.1);
 }
+/* sawn one by one: no two plates in a row bent the same way */
+.tr-row:nth-child(3n + 2) .tr-pill { --skin-cut: url(#mh-edge-b); }
+.tr-row:nth-child(3n) .tr-pill { --skin-cut: url(#mh-edge-c); }
+/* how many: a little blue enamel door-number plate, like the ones on every Istanbul house */
 .tr-count {
   display: grid;
   place-items: center;
   min-width: 26px;
-  height: 30px;
-  padding: 0 4px;
-  border-radius: 6px;
-  background: rgb(0 0 0 / 0.35);
-  font: 700 18px/1 var(--font-display);
+  height: 28px;
+  padding: 0 5px;
+  border-radius: 6px 7px 5px 6px;
+  --skin-bg: var(--tex-grain), linear-gradient(var(--enamel-hi), var(--enamel-lo));
+  --skin-line: 1.5px solid var(--enamel-line);
+  --skin-line-at: -3.5px;
+  --skin-cut: url(#mh-edge-c);
+  --skin-drop: drop-shadow(0 1px 1px rgb(10 14 24 / 0.45));
+  color: #fbf7ec;
+  font: 700 17px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+/* pointed at: the plate slides out a little, its brass line brighter */
+.tr-row:hover .tr-pill,
+.tr-row:focus-visible .tr-pill {
+  transform: translateX(3px);
+  --skin-inset: inset 0 0 0 1.5px rgb(226 192 104 / 0.85);
+  --skin-drop: drop-shadow(0 5px 6px rgb(20 16 26 / 0.4));
 }
 .tr-text {
   display: grid;
@@ -146,8 +168,10 @@
 
 /* not active yet: lighter, quieter */
 .tr-row.inactive .tr-pill {
-  background: rgb(30 24 36 / 0.45);
-  color: rgb(255 250 238 / 0.7);
+  --skin-bg: var(--tex-grain), rgb(30 24 36 / 0.6);
+  --skin-inset: inset 0 0 0 1px rgb(199 162 74 / 0.22);
+  --skin-drop: drop-shadow(0 3px 4px rgb(20 16 26 / 0.3));
+  color: rgb(255 250 238 / 0.78);
 }
 .tr-row.inactive .tr-steps {
   color: rgb(255 250 238 / 0.55);
@@ -163,7 +187,7 @@
 
 /* a trait just woke or went up a step: the badge pops */
 .tr-row.woke .tr-hex {
-  animation: tr-woke 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  animation: tr-woke 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
 @keyframes tr-woke {
   0% { transform: scale(0.7) rotate(-12deg); filter: brightness(1.6) drop-shadow(0 0 6px #f6dc92); }
@@ -172,4 +196,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .tr-row.woke .tr-hex { animation: none; }
+  .tr-pill { transition: none; }
 }

@@ -16,73 +16,39 @@
 
 .ready-button {
   align-self: center;
-  padding: 6px 18px 7px;
-  border: 2px solid #6b4a32;
+  padding: 8px 22px 9px;
+  border: 0;
   border-radius: 14px 18px 12px 16px / 16px 12px 18px 14px;
-  background: linear-gradient(#7fbf8c, #5c9d6b);
+  background: none;
+  --skin-bg:
+    radial-gradient(circle at 9px 50%, #f1e8d2 0 1px, #6d5a44 1.4px 2.3px, rgb(40 30 20 / 0.25) 2.6px 3px, transparent 3.2px),
+    radial-gradient(circle at calc(100% - 9px) 50%, #f1e8d2 0 1px, #6d5a44 1.4px 2.3px, rgb(40 30 20 / 0.25) 2.6px 3px, transparent 3.2px),
+    var(--tex-grain), var(--tex-paint) 0 0 / 320px 320px, linear-gradient(#83c491, #5c9d6b);
+  --skin-inset: inset 0 0 0 2px #6b4a32, inset 0 3px 0 rgb(255 255 255 / 0.18);
+  --skin-drop: drop-shadow(0 3px 0 #4a7d55) drop-shadow(0 6px 6px rgb(47 42 53 / 0.25));
   color: #fff !important;
   font: 400 18px/1.1 var(--font-hand, var(--font-display)) !important;
   letter-spacing: 0.02em;
   text-shadow: 0 1px 0 rgb(40 70 45 / 0.6);
-  box-shadow: 0 3px 0 #4a7d55, 0 8px 16px rgb(47 42 53 / 0.25);
   cursor: pointer;
   transform: rotate(-1.5deg);
-  transition: transform 0.15s, box-shadow 0.15s;
+  transition: transform 0.15s;
 }
 .ready-button:hover {
   transform: rotate(0.5deg) translateY(-2px);
-  box-shadow: 0 5px 0 #4a7d55, 0 12px 20px rgb(47 42 53 / 0.25);
+  --skin-drop: drop-shadow(0 5px 0 #4a7d55) drop-shadow(0 8px 8px rgb(47 42 53 / 0.25));
 }
 .ready-button:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 #4a7d55, 0 4px 8px rgb(47 42 53 / 0.25);
+  --skin-drop: drop-shadow(0 1px 0 #4a7d55) drop-shadow(0 3px 3px rgb(47 42 53 / 0.25));
 }
 .ready-button:focus-visible {
   outline: 3px solid var(--mustard);
   outline-offset: 3px;
 }
 
-/* ---- the door plate's chair -------------------------------------------------------------- */
+/* ---- shop cards: sets in the making, the ability note ------------------------------------ */
 
-.grow-button {
-  margin-top: 6px;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  padding: 2px 8px 3px;
-  border: 1.5px solid #f4efe4;
-  border-radius: 10px 12px 9px 11px;
-  background: rgb(255 255 255 / 0.12);
-  color: #fff !important;
-  font: 600 11px/1.2 var(--font-display) !important;
-  cursor: pointer;
-}
-.grow-button .price {
-  font-weight: 800;
-  color: var(--mustard);
-}
-.grow-button:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.24);
-}
-.grow-button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-/* ---- cards: cost 4, sets in the making, the ability note -------------------------------- */
-
-.card.cost-4 {
-  --cost: #b8862f;
-}
-.card.cost-4::before {
-  background: linear-gradient(90deg, #d9a843, #f0cf72, #c8902f);
-}
-.card {
-  position: relative;
-}
-.card.owned {
-  box-shadow: 0 0 0 2.5px var(--mustard), 0 6px 14px rgb(47 42 53 / 0.25);
-}
 .owned-pips {
   position: absolute;
   top: 6px;
@@ -112,10 +78,11 @@
   display: grid;
   gap: 4px;
   text-align: left;
-  background: var(--note);
+  --skin-bg: var(--tex-grain), var(--note);
+  --skin-cut: url(#mh-paper-a);
+  --skin-drop: drop-shadow(0 1px 0 rgb(47 42 53 / 0.08)) drop-shadow(0 8px 10px rgb(47 42 53 / 0.28));
   color: var(--ink);
   border-radius: 3px 5px 4px 6px;
-  box-shadow: 0 1px 0 rgb(47 42 53 / 0.08), 0 10px 22px rgb(47 42 53 / 0.28);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s, transform 0.15s;
@@ -154,33 +121,6 @@
   border-top: 1px dashed rgb(47 42 53 / 0.2);
   padding-top: 4px;
 }
-.card:hover .card-tip,
-.card:focus-visible .card-tip {
-  opacity: 1;
-  transform: translateX(-50%) rotate(-1deg) translateY(-3px);
-}
-
-/* ---- empty notice board ----------------------------------------------------------------- */
-
-.note.empty-hint {
-  display: block;
-  padding: 14px 12px 10px;
-}
-.hint-text {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--ink-soft);
-}
-
-/* ---- a rival that is out ---------------------------------------------------------------- */
-
-.rival.out {
-  opacity: 0.55;
-}
-.rival.out .rival-sign {
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-}
 
 /* ---- selling: the counter turns into a chalkboard "we buy" sign ------------------------- */
 
@@ -194,15 +134,19 @@
   display: grid;
   place-items: center;
   border-radius: 14px 18px 12px 16px / 16px 12px 18px 14px;
-  background: rgb(58 66 60 / 0.92);
-  border: 3px dashed rgb(247 241 220 / 0.7);
+  /* a chalkboard, a dashed chalk line round it */
+  --skin-bg: var(--tex-grain), rgb(58 66 60 / 0.94);
+  --skin-line: 3px dashed rgb(247 241 220 / 0.7);
+  --skin-line-at: -9px;
+  --skin-cut: url(#mh-edge-c);
+  --skin-drop: drop-shadow(0 4px 6px rgb(20 16 26 / 0.35));
   color: #f7f1dc;
   font: 400 26px/1 var(--font-hand, var(--font-display));
   pointer-events: none;
-  transition: background 0.15s, transform 0.15s;
+  transition: transform 0.15s;
 }
 .sell-over .sell-zone {
-  background: rgb(169 79 85 / 0.94);
+  --skin-bg: var(--tex-grain), rgb(169 79 85 / 0.95);
   transform: scale(1.02) rotate(-0.4deg);
 }
 
@@ -220,18 +164,19 @@
 .toast {
   padding: 6px 14px 7px;
   border-radius: 12px 16px 10px 14px / 14px 10px 16px 12px;
-  background: var(--note);
+  --skin-bg: var(--tex-grain), var(--note);
+  --skin-cut: url(#mh-paper-a);
+  --skin-drop: drop-shadow(0 4px 6px rgb(47 42 53 / 0.25));
   color: var(--ink);
   font: 600 14px/1.25 var(--font-display);
-  box-shadow: 0 6px 16px rgb(47 42 53 / 0.25);
   animation: toast 2.6s ease-out forwards;
 }
 .toast-warn {
-  background: #fde9e4;
+  --skin-bg: var(--tex-grain), #fde9e4;
   color: #7a3237;
 }
 .toast-good {
-  background: #e6f3e2;
+  --skin-bg: var(--tex-grain), #e6f3e2;
   color: #2f5a39;
 }
 @keyframes toast {
@@ -254,19 +199,41 @@
   animation: banner 3.4s ease-out forwards; /* long enough to read why the health went */
 }
 .banner-card {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 2px;
-  padding: 14px 34px 16px;
+  padding: 19px 37px 19px;
   border-radius: 18px 26px 20px 24px / 24px 18px 26px 20px;
-  background: var(--paper);
-  border: 3px solid #fffaf0;
-  box-shadow: 0 0 0 3px rgb(92 79 98 / 0.25), 0 18px 40px rgb(47 42 53 / 0.35);
+  --skin-bg: var(--tex-grain), var(--paper);
+  --skin-border: 3px solid #fffaf0;
+  --skin-cut: url(#mh-paper-b);
+  --skin-drop: drop-shadow(0 0 1.5px rgb(92 79 98 / 0.55)) drop-shadow(0 14px 18px rgb(47 42 53 / 0.35));
   transform: rotate(-2deg);
 }
 .banner-card strong {
   font: 400 44px/1 var(--font-hand, var(--font-display));
   color: var(--ink);
+}
+/* taped up on the street like a notice */
+.banner-card::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 84px;
+  height: 22px;
+  margin-left: -42px;
+  background: var(--tex-grain), rgb(227 195 90 / 0.72);
+  box-shadow: 0 1px 2px rgb(var(--sh) / 0.2);
+  transform: rotate(3deg);
+  clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 48%);
+}
+.banner-card.banner-win::before {
+  background: var(--tex-grain), rgb(111 154 114 / 0.65);
+}
+.banner-card.banner-loss::before {
+  background: var(--tex-grain), rgb(200 110 111 / 0.6);
 }
 .banner-notes {
   display: flex;

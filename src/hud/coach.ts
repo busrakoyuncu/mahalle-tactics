@@ -5,6 +5,7 @@
 
 import { type StringId, t } from "../game/i18n.ts";
 import "./coach.css";
+import "./rough.ts";
 
 export interface CoachStep {
   text: StringId | (() => StringId); // a function when it depends on a setting chosen later
