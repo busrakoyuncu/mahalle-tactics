@@ -19,6 +19,9 @@ interface Cue {
 // each model's crown, for carrying things on the head (see Unit.carryOnHead), found once
 const CROWNS = new WeakMap<GLTF, { crown: THREE.Vector3; top: THREE.Vector3[] }>();
 
+// The additive flinch made from each loaded hit clip, shared by every copy of that character.
+const FLINCHES = new WeakMap<THREE.AnimationClip, THREE.AnimationClip>();
+
 export class Unit {
   readonly root = new THREE.Group(); // position and facing on the board
   readonly height: number;
@@ -92,8 +95,13 @@ export class Unit {
     // doing, they make it flinch without stopping its attack.
     for (const clip of gltf.animations) {
       if (clip.name !== "hit" && clip.name !== "hit2") continue;
-      const additive = THREE.AnimationUtils.makeClipAdditive(clip.clone());
-      additive.name = `${clip.name}+`;
+      // made once per loaded clip and shared by every copy (a clip is only read)
+      let additive = FLINCHES.get(clip);
+      if (!additive) {
+        additive = THREE.AnimationUtils.makeClipAdditive(clip.clone());
+        additive.name = `${clip.name}+`;
+        FLINCHES.set(clip, additive);
+      }
       const action = this.mixer.clipAction(additive);
       action.blendMode = THREE.AdditiveAnimationBlendMode;
       action.setLoop(THREE.LoopOnce, 1);
@@ -510,7 +518,8 @@ export class Unit {
 
   // Frees what this copy made for itself once it's gone for good: its materials, its props'
   // geometry and materials, its skeleton and its animation state. The body's geometry and
-  // textures are shared with the loaded model and every other copy, so they stay.
+  // textures are shared with the loaded model and every other copy, so they stay, and so does a
+  // painted prop's geometry (userData.keep), which every vendor holding one shares.
   dispose(): void {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.mixer.getRoot());
@@ -520,7 +529,7 @@ export class Unit {
     for (const prop of this.props) {
       prop.traverse((o) => {
         const mesh = o as THREE.Mesh;
-        if (mesh.isMesh) mesh.geometry.dispose();
+        if (mesh.isMesh && !mesh.geometry.userData.keep) mesh.geometry.dispose(); // not a painted prop's shared shape
       });
     }
     this.root.traverse((o) => {

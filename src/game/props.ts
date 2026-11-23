@@ -28,6 +28,9 @@ const M = {
   glass: new THREE.MeshStandardMaterial({ color: 0xf6f2f0, roughness: 0.15, transparent: true, opacity: 0.45 }),
   dark: matte(0x4a4250),
 };
+// shared by every thrown thing: kept when one of them goes (combat.ts discard), or the next throw
+// would build its shader again
+for (const m of Object.values(M)) m.userData.keep = true;
 
 function group(...meshes: THREE.Object3D[]): THREE.Group {
   const g = new THREE.Group();

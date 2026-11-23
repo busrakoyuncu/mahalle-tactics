@@ -143,6 +143,8 @@ function strayDog(): THREE.Group {
 }
 
 const asGltf = (scene: THREE.Group) => ({ scene, animations: [] }) as unknown as GLTF;
+let gullModel: GLTF | undefined;
+let dogModel: GLTF | undefined;
 const tint = (unit: Unit, r: number, g: number, b: number) =>
   unit.root.traverse((o) => {
     const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
@@ -169,10 +171,12 @@ export function facingForward(bulldozer: GLTF): GLTF {
 // One threat's model.
 export function threatUnit(model: ThreatModel, height: number, looks: ThreatLooks): Unit {
   switch (model) {
+    // built once and copied like a loaded model: the copies share its shapes (a new build per
+    // gull or dog was never freed, as a unit keeps its body's geometry)
     case "gull":
-      return new Unit(asGltf(seagull()), height);
+      return new Unit((gullModel ??= asGltf(seagull())), height);
     case "dog":
-      return new Unit(asGltf(strayDog()), height);
+      return new Unit((dogModel ??= asGltf(strayDog())), height);
     case "bulldozer":
       return new Unit(looks.bulldozer, height);
     case "snatcher": {

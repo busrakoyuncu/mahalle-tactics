@@ -428,17 +428,28 @@
 }
 /* yours already: a cream rim round the card's own edge */
 .sh-card.owned {
-  --skin-drop: opacity(1);
-  filter: drop-shadow(0 0 0.8px #fffaee) drop-shadow(0 0 0.8px #fffaee) drop-shadow(0 0 0.8px #fffaee) drop-shadow(0 4px 4px rgb(40 30 45 / 0.3));
+  --skin-drop: drop-shadow(0 0 0.8px #fffaee) drop-shadow(0 0 0.8px #fffaee) drop-shadow(0 0 0.8px #fffaee) drop-shadow(0 4px 4px rgb(40 30 45 / 0.3));
 }
 /* buying this one completes a set: a gold ring that breathes */
+/* buying it makes a set: a gold rim round the card's edge, and a gold glow behind it that
+   breathes (the glow's opacity moves, which the graphics card does on its own) */
 .sh-card.up {
-  --skin-drop: opacity(1);
-  filter: drop-shadow(0 0 1px #ffd65a) drop-shadow(0 0 1px #ffd65a) drop-shadow(0 0 6px rgb(255 214 90 / 0.65));
+  --skin-drop: drop-shadow(0 0 1px #ffd65a) drop-shadow(0 0 1px #ffd65a) drop-shadow(0 4px 4px rgb(40 30 45 / 0.3));
+}
+.sh-card.up::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: 0 0 16px 6px rgb(255 214 90 / 0.8);
+  opacity: 0.55;
+  pointer-events: none;
   animation: card-up 1.3s ease-in-out infinite alternate;
+  will-change: opacity;
 }
 @keyframes card-up {
-  to { filter: drop-shadow(0 0 1px #ffd65a) drop-shadow(0 0 1.5px #ffd65a) drop-shadow(0 0 12px rgb(255 214 90 / 0.9)); }
+  to { opacity: 1; }
 }
 /* what you have of it, top left: "Sende" with the copies towards a set, or "Alırsan ★★" in gold */
 .sh-own {
@@ -484,7 +495,7 @@
   color: #b07a1c;
 }
 @media (prefers-reduced-motion: reduce) {
-  .sh-card.up { animation: none; }
+  .sh-card.up::before { animation: none; opacity: 0.8; }
 }
 /* role and reach on a paper tag in the top-right corner, the planner pin under it */
 .sh-corner {
@@ -666,15 +677,23 @@
   .sh-purse.up strong, .sh-purse.down strong { animation: none; }
 }
 
-/* "Add a spot" when it would put a waiting neighbour into the fight: a soft pulse */
-.sh-button.grow.nudge:not(:disabled) {
+/* "Add a spot" when it would put a waiting neighbour into the fight: a gold glow behind the
+   sign, breathing (its opacity moves, nothing is redrawn) */
+.sh-button.grow.nudge:not(:disabled)::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px rgb(227 195 90 / 0.9), 0 0 12px 3px rgb(227 195 90 / 0.7);
+  opacity: 0;
+  pointer-events: none;
   animation: grow-nudge 1.4s ease-in-out infinite;
+  will-change: opacity;
 }
-/* a glow that follows the sign's hand-cut edge */
 @keyframes grow-nudge {
-  0%, 100% { filter: drop-shadow(0 0 0 rgb(227 195 90 / 0)) drop-shadow(0 0 0 rgb(227 195 90 / 0)); }
-  50% { filter: drop-shadow(0 0 2px rgb(227 195 90 / 0.95)) drop-shadow(0 0 6px rgb(227 195 90 / 0.8)); }
+  50% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sh-button.grow.nudge:not(:disabled) { animation: none; filter: drop-shadow(0 0 2px rgb(227 195 90 / 0.95)) drop-shadow(0 0 4px rgb(227 195 90 / 0.8)); }
+  .sh-button.grow.nudge:not(:disabled)::before { animation: none; opacity: 1; }
 }

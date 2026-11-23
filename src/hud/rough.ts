@@ -11,6 +11,7 @@
 // in three seeds (-a, -b, -c).
 
 import "./rough.css";
+import { webkit } from "../browser.ts";
 
 const filter = (id: string, freq: number, octaves: number, scale: number, seed: number, margin: [number, number]) =>
   `<filter id="${id}" x="-${margin[0]}%" y="-${margin[1]}%" width="${100 + 2 * margin[0]}%" height="${100 + 2 * margin[1]}%" color-interpolation-filters="sRGB">` +
@@ -32,11 +33,17 @@ export function installRoughEdges(): void {
     filter("mh-edge-a", 0.03, 2, 5, 3, SMALL) +
     filter("mh-edge-b", 0.03, 2, 5, 11, SMALL) +
     filter("mh-edge-c", 0.03, 2, 5, 23, SMALL) +
-    filter("mh-paper-a", 0.05, 4, 6, 5, SMALL) +
-    filter("mh-paper-b", 0.05, 4, 6, 17, SMALL) +
-    filter("mh-paper-c", 0.05, 4, 6, 29, SMALL) +
-    filter("mh-sheet", 0.014, 5, 10, 7, [3, 3]);
+    // three octaves of noise: the fourth and fifth added detail finer than a pixel's worth of
+    // fray, at the price of more work per pixel (felt in Safari, which filters on the processor)
+    filter("mh-paper-a", 0.05, 3, 6, 5, SMALL) +
+    filter("mh-paper-b", 0.05, 3, 6, 17, SMALL) +
+    filter("mh-paper-c", 0.05, 3, 6, 29, SMALL) +
+    filter("mh-sheet", 0.014, 3, 10, 7, [3, 3]);
   document.body.prepend(svg);
+  // Safari draws SVG filters on the processor: bending ~80 faces cost ~0.4 s whenever the HUD was
+  // drawn anew. There the faces keep their shape, paint and shadows, with straight edges
+  // (rough.css, --mh-bend).
+  if (webkit) document.documentElement.classList.add("mh-flat");
 }
 
 installRoughEdges();

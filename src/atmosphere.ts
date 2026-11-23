@@ -193,7 +193,9 @@ export class Atmosphere {
             .replace("void main() {", "uniform float uSnow;\nuniform float uWet;\nuniform float uCoverScale;\nvoid main() {")
             .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${COVER_GLSL}`);
         };
-        m.customProgramCacheKey = () => `cover-${scale}`;
+        // one shader for every covered material: how thick the cover lies is a uniform, so the
+        // board, the crates and the street don't need a shader each
+        m.customProgramCacheKey = () => "cover";
         m.needsUpdate = true;
       }
     });

@@ -13,4 +13,9 @@ function version(): string {
   }
 }
 
-export default defineConfig({ define: { __APP_VERSION__: JSON.stringify(version()) } });
+// Safari and iOS 16 (Vite's default build is for 16.4 and up): three.js's class static blocks
+// are rewritten for them, where they'd stop the whole game with a syntax error before 16.4.
+export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(version()) },
+  build: { target: ["es2022", "safari16", "ios16"] },
+});

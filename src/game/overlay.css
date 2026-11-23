@@ -12,50 +12,74 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 72px;
   display: grid;
   justify-items: center;
   gap: 2px;
   will-change: transform;
-  filter: drop-shadow(0 2px 2px rgb(40 28 45 / 0.35));
+  filter: drop-shadow(0 1px 2px rgb(20 14 24 / 0.55));
 }
 
+/* After TFT: a hex badge with the stars, then a dark frame holding the health in segments and
+   the mana under it, items in a row beneath. Yours green, theirs red. */
+.ub-row {
+  display: flex;
+  align-items: center;
+}
+
+/* the badge: a hexagon with rounded corners in the star's metal (bronze, silver, gold), the
+   stars stamped on it, their points rounded too (nothing sharp over the street) */
 .ub-stars {
-  font-size: 13px;
-  line-height: 1;
-  letter-spacing: -1px;
-  color: #d9a843;
-  -webkit-text-stroke: 2.5px #4a3f50;
-  paint-order: stroke fill;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 0 1px;
+  width: 21px;
+  height: 23px;
+  margin-right: -4px;
+  padding: 0 3px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 23'%3E%3Cdefs%3E%3ClinearGradient id='m' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d29a63'/%3E%3Cstop offset='1' stop-color='%238a5a33'/%3E%3C/linearGradient%3E%3ClinearGradient id='f' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%236b4a33'/%3E%3Cstop offset='1' stop-color='%233f2a1c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M7.73 1.90 Q10.50 0.30 13.27 1.90L17.43 4.30 Q20.20 5.90 20.20 9.10L20.20 13.90 Q20.20 17.10 17.43 18.70L13.27 21.10 Q10.50 22.70 7.73 21.10L3.57 18.70 Q0.80 17.10 0.80 13.90L0.80 9.10 Q0.80 5.90 3.57 4.30Z' fill='url(%23m)'/%3E%3Cpath d='M8.25 3.90 Q10.50 2.60 12.75 3.90L15.96 5.75 Q18.21 7.05 18.21 9.65L18.21 13.35 Q18.21 15.95 15.96 17.25L12.75 19.10 Q10.50 20.40 8.25 19.10L5.04 17.25 Q2.79 15.95 2.79 13.35L2.79 9.65 Q2.79 7.05 5.04 5.75Z' fill='url(%23f)'/%3E%3Cpath d='M8.25 3.90 Q10.50 2.60 12.75 3.90L15.96 5.75 Q18.21 7.05 18.21 9.65L18.21 13.35 Q18.21 15.95 15.96 17.25L12.75 19.10 Q10.50 20.40 8.25 19.10L5.04 17.25 Q2.79 15.95 2.79 13.35L2.79 9.65 Q2.79 7.05 5.04 5.75Z' fill='none' stroke='rgba(255,255,255,0.18)' stroke-width='0.8'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
-.ub-stars[data-star="2"] {
-  color: #e6efff;
-  font-size: 16px;
-  filter: drop-shadow(0 0 4px rgb(170 205 255 / 0.95));
+.ub-stars[data-star="2"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 23'%3E%3Cdefs%3E%3ClinearGradient id='m' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f4f7fb'/%3E%3Cstop offset='1' stop-color='%239aa6b6'/%3E%3C/linearGradient%3E%3ClinearGradient id='f' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2356627a'/%3E%3Cstop offset='1' stop-color='%232f384a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M7.73 1.90 Q10.50 0.30 13.27 1.90L17.43 4.30 Q20.20 5.90 20.20 9.10L20.20 13.90 Q20.20 17.10 17.43 18.70L13.27 21.10 Q10.50 22.70 7.73 21.10L3.57 18.70 Q0.80 17.10 0.80 13.90L0.80 9.10 Q0.80 5.90 3.57 4.30Z' fill='url(%23m)'/%3E%3Cpath d='M8.25 3.90 Q10.50 2.60 12.75 3.90L15.96 5.75 Q18.21 7.05 18.21 9.65L18.21 13.35 Q18.21 15.95 15.96 17.25L12.75 19.10 Q10.50 20.40 8.25 19.10L5.04 17.25 Q2.79 15.95 2.79 13.35L2.79 9.65 Q2.79 7.05 5.04 5.75Z' fill='url(%23f)'/%3E%3Cpath d='M8.25 3.90 Q10.50 2.60 12.75 3.90L15.96 5.75 Q18.21 7.05 18.21 9.65L18.21 13.35 Q18.21 15.95 15.96 17.25L12.75 19.10 Q10.50 20.40 8.25 19.10L5.04 17.25 Q2.79 15.95 2.79 13.35L2.79 9.65 Q2.79 7.05 5.04 5.75Z' fill='none' stroke='rgba(255,255,255,0.18)' stroke-width='0.8'/%3E%3C/svg%3E"); }
+.ub-stars[data-star="3"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 23'%3E%3Cdefs%3E%3ClinearGradient id='m' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffe9a0'/%3E%3Cstop offset='1' stop-color='%23d49a35'/%3E%3C/linearGradient%3E%3ClinearGradient id='f' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237a5418'/%3E%3Cstop offset='1' stop-color='%234a3008'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M7.73 1.90 Q10.50 0.30 13.27 1.90L17.43 4.30 Q20.20 5.90 20.20 9.10L20.20 13.90 Q20.20 17.10 17.43 18.70L13.27 21.10 Q10.50 22.70 7.73 21.10L3.57 18.70 Q0.80 17.10 0.80 13.90L0.80 9.10 Q0.80 5.90 3.57 4.30Z' fill='url(%23m)'/%3E%3Cpath d='M8.25 3.90 Q10.50 2.60 12.75 3.90L15.96 5.75 Q18.21 7.05 18.21 9.65L18.21 13.35 Q18.21 15.95 15.96 17.25L12.75 19.10 Q10.50 20.40 8.25 19.10L5.04 17.25 Q2.79 15.95 2.79 13.35L2.79 9.65 Q2.79 7.05 5.04 5.75Z' fill='url(%23f)'/%3E%3Cpath d='M8.25 3.90 Q10.50 2.60 12.75 3.90L15.96 5.75 Q18.21 7.05 18.21 9.65L18.21 13.35 Q18.21 15.95 15.96 17.25L12.75 19.10 Q10.50 20.40 8.25 19.10L5.04 17.25 Q2.79 15.95 2.79 13.35L2.79 9.65 Q2.79 7.05 5.04 5.75Z' fill='none' stroke='rgba(255,255,255,0.18)' stroke-width='0.8'/%3E%3C/svg%3E"); }
+.ub-star {
+  width: 9px;
+  height: 9px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6.00 1.30L7.35 4.44L10.76 4.75L8.19 7.01L8.94 10.35L6.00 8.60L3.06 10.35L3.81 7.01L1.24 4.75L4.65 4.44Z' fill='%23f3cfa0' stroke='%23f3cfa0' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+.ub-stars[data-star="2"] .ub-star { width: 7px; height: 7px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6.00 1.30L7.35 4.44L10.76 4.75L8.19 7.01L8.94 10.35L6.00 8.60L3.06 10.35L3.81 7.01L1.24 4.75L4.65 4.44Z' fill='%23f4f8ff' stroke='%23f4f8ff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.ub-stars[data-star="3"] .ub-star { width: 6.5px; height: 6.5px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6.00 1.30L7.35 4.44L10.76 4.75L8.19 7.01L8.94 10.35L6.00 8.60L3.06 10.35L3.81 7.01L1.24 4.75L4.65 4.44Z' fill='%23ffe58a' stroke='%23ffe58a' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+/* a ★3 breathes, by scale and opacity (the graphics card animates those alone) */
 .ub-stars[data-star="3"] {
-  color: #ffd24a;
-  font-size: 19px;
-  filter: drop-shadow(0 0 6px rgb(255 200 60 / 0.95));
   animation: star3 1.6s ease-in-out infinite alternate;
+  will-change: transform;
 }
 @keyframes star3 {
-  to { filter: drop-shadow(0 0 10px rgb(255 214 90 / 1)) brightness(1.12); }
+  to { transform: scale(1.1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ub-stars[data-star="3"] { animation: none; }
 }
-.ub-stars[data-star="1"] { visibility: hidden; }
 
-/* health: a plum-outlined pill with a cream rim, a painted highlight and a tick every 200 */
+.ub-frame {
+  display: grid;
+  gap: 1px;
+  width: 62px;
+  padding: 2px 3px 2px 6px;
+  border-radius: 5px;
+  background: #15111a;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 0 0 1px rgb(0 0 0 / 0.6);
+}
+
+/* health in segments, a white band where it just went (the chunk you lost) */
 .ub-hp {
   position: relative;
-  width: 100%;
-  height: 10px;
+  height: 8px;
   overflow: hidden;
-  border-radius: 5px 6px 5px 6px;
-  background: #3b3142;
-  box-shadow: 0 0 0 1.5px #4a3f50, 0 0 0 3px rgb(255 248 232 / 0.9);
+  border-radius: 3px;
+  background: #2a2230;
 }
 .ub-hp-fill,
 .ub-trail,
@@ -69,47 +93,46 @@
 .ub-hp-fill {
   transition: width 0.12s ease-out;
 }
-.side-0 .ub-hp-fill { background: linear-gradient(#a6e0b0 0 30%, #6dbb80 30% 70%, #4f9d6a 70%); }
-.side-1 .ub-hp-fill { background: linear-gradient(#f2b1a6 0 30%, #e08378 30% 70%, #b55a5c 70%); }
+.side-0 .ub-hp-fill { background: linear-gradient(#8fe08f 0 25%, #4fb85a 25% 75%, #3a9447 75%); }
+.side-1 .ub-hp-fill { background: linear-gradient(#f39a8c 0 25%, #d4554a 25% 75%, #ad3e36 75%); }
 .ub-trail {
-  background: #fff1b8;
-  transition: width 0.45s ease-in 0.35s; /* waits a moment, then shrinks: the chunk you lost */
+  background: #fff6dc;
+  transition: width 0.45s ease-in 0.35s; /* waits a moment, then shrinks */
 }
 .ub-shield {
-  background: repeating-linear-gradient(135deg, #fffaf0 0 3px, #e1dacb 3px 6px);
+  background: linear-gradient(#ffffff, #d9d4cc);
 }
 .ub-ticks {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 calc(var(--tick, 25%) - 1px), rgb(50 38 56 / 0.55) calc(var(--tick, 25%) - 1px) var(--tick, 25%));
+  background: repeating-linear-gradient(90deg, transparent 0 calc(var(--tick, 25%) - 1px), rgb(21 17 26 / 0.85) calc(var(--tick, 25%) - 1px) var(--tick, 25%));
   pointer-events: none;
 }
 
-/* mana: a slim blue line under it, which glows when full */
+/* mana: a slim blue bar under the health, brightening when full */
 .ub-mana {
   position: relative;
-  width: 84%;
-  height: 5px;
-  margin-top: 1px;
+  height: 3px;
   overflow: hidden;
-  border-radius: 3px;
-  background: #3b3142;
-  box-shadow: 0 0 0 1px #4a3f50, 0 0 0 2.5px rgb(255 248 232 / 0.85);
+  border-radius: 2px;
+  background: #2a2230;
 }
 .ub-mana-fill {
-  background: linear-gradient(#a7dcf3, #3a93c4);
+  background: linear-gradient(#8fd0ff, #3a86d6);
   transition: width 0.15s ease-out;
 }
 .ub.full-mana .ub-mana-fill {
-  background: linear-gradient(#e8f7ff, #7cc6ea);
+  background: linear-gradient(#e6f6ff, #7cc6ff);
   animation: mana-full 0.6s ease-in-out infinite alternate;
 }
 @keyframes mana-full {
-  to { filter: brightness(1.35); }
+  to { opacity: 0.65; }
 }
 
-.ub.stars-only .ub-hp,
-.ub.stars-only .ub-mana { display: none; }
+/* on the bench and while planning: only the badge, and only from ★2 */
+.ub.stars-only .ub-frame { display: none; }
+.ub.stars-only .ub-stars { margin-right: 0; }
+.ub.stars-only .ub-stars[data-star="1"] { visibility: hidden; }
 
 .float {
   position: absolute;
@@ -202,36 +225,24 @@
   @keyframes rise { 0%, 100% { transform: translate(-50%, -100%); } 0% { opacity: 0; } 20%, 80% { opacity: 1; } 100% { opacity: 0; } }
 }
 
-/* items a character holds: on a small plate under its bar (also on the bench and in planning,
-   where it is all there is over the head), with a little pointer down to whoever holds them, so
-   they read as theirs rather than floating free */
+/* items a character holds: square tiles in a row under the bar (after TFT), lined up with the
+   frame; on the bench and while planning, under the badge */
 .ub-items {
-  position: relative;
   display: flex;
-  justify-content: center;
-  gap: 2px;
-  margin-top: 3px;
-  padding: 2px;
-  border-radius: 7px;
-  background: rgb(47 40 56 / 0.9);
-  box-shadow: 0 0 0 1.5px rgb(255 248 232 / 0.92);
+  gap: 1px;
+  justify-self: stretch;
+  padding-left: 18px;
 }
-.ub-items::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: calc(100% + 1px);
-  translate: -50% 0;
-  border: 5px solid transparent;
-  border-top-color: rgb(255 248 232 / 0.92);
-  border-bottom: 0;
+.ub.stars-only .ub-items {
+  justify-self: center;
+  padding-left: 0;
 }
 .ub-items:empty {
   display: none;
 }
 .ub-items .item-icon {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
 }
 
 /* the trait pointed at in the traits list: its icon in a gold drop over the head, bobbing */

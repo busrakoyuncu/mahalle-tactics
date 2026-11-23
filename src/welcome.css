@@ -217,10 +217,16 @@
 }
 .w-load-fill {
   display: block;
+  width: 100%;
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(#fff6e6, #f3d9a6);
-  transition: width 0.25s ease-out;
+  /* grows by scale, not width: the graphics card moves it, so loading doesn't repaint (and
+     refilter) the paper panel under it on every step */
+  transform: scaleX(var(--done, 0));
+  transform-origin: left center;
+  transition: transform 0.25s ease-out;
+  will-change: transform;
 }
 .w-load-percent {
   min-width: 3ch;

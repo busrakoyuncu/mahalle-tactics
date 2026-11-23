@@ -44,6 +44,7 @@ class Bar {
   private readonly mana: HTMLDivElement;
   private readonly stars: HTMLDivElement;
   private readonly hpBar: HTMLDivElement;
+  private star = 0;
   private last = "";
   private readonly items = div("ub-items");
   private lastItems = "";
@@ -55,9 +56,12 @@ class Bar {
     this.trail = div("ub-trail"); // lingers where health was, then catches up: you see the chunk
     this.shield = div("ub-shield");
     this.mana = div("ub-mana-fill");
+    // after TFT: a hex badge with the stars on the left, then a dark frame with the health in
+    // segments and the mana under it, and the items in a row beneath
     this.stars = div("ub-stars");
     this.hpBar = div("ub-hp", this.trail, this.hp, this.shield, div("ub-ticks"));
-    this.el = div("ub", this.mark, this.stars, this.hpBar, div("ub-mana", this.mana), this.items);
+    const frame = div("ub-frame", this.hpBar, div("ub-mana", this.mana));
+    this.el = div("ub", this.mark, div("ub-row", this.stars, frame), this.items);
   }
 
   set(source: BarSource, showBars: boolean): void {
@@ -78,9 +82,14 @@ class Bar {
     if (state === this.last) return;
     this.last = state;
     this.el.className = `ub side-${source.side} ${showBars ? "" : "stars-only"} ${source.mana >= source.maxMana ? "full-mana" : ""} ${source.mark ? "marked" : ""}`;
-    this.stars.textContent = "★".repeat(source.star);
-    this.stars.dataset.star = String(source.star);
-    this.hpBar.style.setProperty("--tick", `${Math.min(100, (200 / source.maxHp) * 100)}%`);
+    if (source.star !== this.star) {
+      this.star = source.star;
+      this.stars.replaceChildren(...Array.from({ length: source.star }, () => div("ub-star")));
+      this.stars.dataset.star = String(source.star);
+    }
+    // a segment every 100 health (every 250 for the big threats, or it would be all lines)
+    const step = source.maxHp > 2000 ? 250 : 100;
+    this.hpBar.style.setProperty("--tick", `${Math.min(100, (step / source.maxHp) * 100)}%`);
     this.hp.style.width = `${hp * 100}%`;
     this.trail.style.width = `${hp * 100}%`;
     this.shield.style.left = `${hp * 100}%`;

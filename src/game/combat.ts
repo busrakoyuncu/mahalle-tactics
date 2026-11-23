@@ -13,6 +13,7 @@ import { lang, tx } from "./i18n.ts";
 import { type ItemId, itemStats } from "./items.ts";
 import type { BarSource, Overlay } from "./overlay.ts";
 import * as props from "./props.ts";
+import * as poly from "./polyfx.ts";
 
 const MANA_PER_ATTACK = 10;
 const MOVE_SPEED = 2.2;
@@ -189,6 +190,7 @@ export interface CombatContext {
   camera: THREE.Camera;
   overlay: Overlay;
   center(h: Hex): THREE.Vector3; // top of a tile
+  tile?(h: Hex): { mesh: THREE.Object3D; top: THREE.MeshStandardMaterial } | undefined; // the tile itself, which specials jolt and light
   gold(side: 0 | 1, amount: number, at: THREE.Vector3): void;
   shake?(amount: number): void; // nudges the camera on big hits
   sound?(id: string, at?: THREE.Vector3): void; // a sound effect, panned by where it happens
@@ -256,6 +258,21 @@ const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 interface Effect {
   update(dt: number): boolean;
 }
+
+// The pebbles a heavy blow throws up share one material, kept for good, so its shader is built
+// once while the game loads (main.ts warmUp) and never again. Smooth and rounded, like worn
+// paving bits: nothing sharp flies about.
+let stones: THREE.MeshStandardMaterial | undefined;
+export function stoneMaterial(): THREE.MeshStandardMaterial {
+  if (!stones) {
+    stones = new THREE.MeshStandardMaterial({ color: 0x8f8590, roughness: 0.9 });
+    stones.userData.keep = true;
+  }
+  return stones;
+}
+// A low-poly piece's size over its life (0..1): it pops in a little past full size, holds, then
+// shrinks away to nothing (they shrink rather than fade, so their paints stay solid).
+const popShrink = (k: number) => (k < 0.15 ? Math.sin((k / 0.15) * Math.PI * 0.6) / Math.sin(Math.PI * 0.6) : k < 0.55 ? 1 : Math.max(0, 1 - ((k - 0.55) / 0.45) ** 1.5));
 
 export class Combat {
   readonly fighters: Fighter[];
@@ -747,7 +764,7 @@ export class Combat {
     if (healed <= 0) return;
     f.hp += healed;
     by.healed += healed;
-    this.risingFx(f.root.position, "plus");
+    this.risingFx(f.root.position, "leaf", 0xffffff, 4); // mint leaves float up off them
     this.sfx("heal", f.root.position);
     this.ctx.overlay.float(f.root.position.clone().setY(f.root.position.y + f.height * 0.9), `+${Math.round(healed)}`, "heal");
   }
@@ -1010,182 +1027,135 @@ export class Combat {
     });
   }
 
-  // A comic hit: a starburst snapping open where the blow lands and a few speed lines shooting
-  // out, gone in a fifth of a second. White for ordinary hits; specials in their own colour.
+  // Where a blow lands: a few round low-poly bits popping out of the spot and shrinking away
+  // (white for ordinary hits, a special's own colour for specials), gone in a quarter second.
+  // Round bits rather than a spiky comic burst: nothing sharp over the street.
   private impactFx(at: THREE.Vector3, size: number, color?: number): void {
-    const camera = this.ctx.camera;
-    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
-    const sprite = (map: THREE.Texture) => {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false }));
-      s.renderOrder = 10; // drawn over the bodies, like a comic panel
-      s.position.copy(at);
-      this.show(s);
-      return s;
-    };
-    const star = sprite(props.impactTexture(color));
-    star.material.rotation = Math.random() * Math.PI;
     const count = color === undefined ? 4 : 6;
-    const lines = Array.from({ length: count }, (_, i) => {
-      const a = (i / count) * Math.PI * 2 + Math.random() * 0.6;
-      const line = sprite(props.streakTexture());
-      line.material.rotation = a;
-      return { line, dir: right.clone().multiplyScalar(Math.cos(a)).addScaledVector(up, Math.sin(a)) };
-    });
-    let t = 0;
-    const life = color === undefined ? 0.22 : 0.3;
-    this.addEffect({
-      update: (dt) => {
-        t += dt;
-        const k = Math.min(1, t / life);
-        const open = k < 0.25 ? 1 - (1 - k / 0.25) ** 3 : 1 - 0.25 * ((k - 0.25) / 0.75);
-        star.scale.setScalar(size * open * 1.1);
-        star.material.opacity = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
-        for (const { line, dir } of lines) {
-          line.position.copy(at).addScaledVector(dir, size * (0.35 + k * 0.7));
-          line.scale.setScalar(size * 0.55 * (1 - k * 0.5));
-          line.material.opacity = 1 - k;
-        }
-        if (k < 1) return true;
-        this.drop(star, ...lines.map((l) => l.line));
-        return false;
-      },
-    });
+    const life = color === undefined ? 0.24 : 0.32;
+    this.pieces(
+      Array.from({ length: count }, (_, i) => {
+        const obj = poly.mote(color ?? 0xfff6e0, 0.03 * size);
+        const a = (i / count) * Math.PI * 2 + Math.random() * 0.6;
+        const dir = new THREE.Vector3(Math.cos(a), 0.3 + Math.random() * 0.6, Math.sin(a)).normalize();
+        const base = obj.scale.clone();
+        return {
+          obj,
+          update: (t: number) => {
+            const k = Math.min(1, t / life);
+            obj.position.copy(at).addScaledVector(dir, (1 - (1 - k) ** 2) * 0.32 * size);
+            obj.scale.copy(base).multiplyScalar(popShrink(k));
+            return k < 1;
+          },
+        };
+      }),
+    );
   }
 
-  // Small shapes rising from someone's feet: green plus signs for a heal, twinkles for a cast.
-  private risingFx(at: THREE.Vector3, kind: "plus" | "twinkle", color = 0xffffff, count = 5): void {
-    const map = kind === "plus" ? props.plusTexture() : props.twinkleTexture(color);
-    const bits = Array.from({ length: count }, (_, i) => {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
-      const a = (i / count) * Math.PI * 2;
-      const r = 0.18 + Math.random() * 0.12;
-      this.show(s);
-      return { s, x: Math.cos(a) * r, z: Math.sin(a) * r, delay: i * 0.07, speed: 0.7 + Math.random() * 0.3 };
-    });
-    let t = 0;
-    this.addEffect({
-      update: (dt) => {
-        t += dt;
-        let alive = false;
-        for (const b of bits) {
-          const k = Math.max(0, Math.min(1, (t - b.delay) / 0.75));
-          if (k < 1) alive = true;
-          b.s.position.set(at.x + b.x, at.y + 0.15 + k * b.speed, at.z + b.z);
-          b.s.scale.setScalar(0.16 * Math.sin(Math.min(1, k * 1.6) * Math.PI * 0.5) * (1 - k * 0.4));
-          b.s.material.opacity = k <= 0 ? 0 : k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
-        }
-        if (alive) return true;
-        this.drop(...bits.map((b) => b.s));
-        return false;
-      },
-    });
-  }
-
-  // Drops flying out from a point and falling: a lemon's squirt, water, tomato.
-  private splashFx(at: THREE.Vector3, color: number, size: number, count: number): void {
-    const drops = Array.from({ length: count }, (_, i) => {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: props.dotTexture(), color, transparent: true, depthWrite: false }));
-      this.show(s);
+  // Small low-poly things rising from someone's feet: mint leaves turning as they drift (a
+  // heal), puffs of tea steam, or glowing motes in a colour (a buff, a special).
+  private risingFx(at: THREE.Vector3, kind: "plus" | "twinkle" | "leaf" | "steam", color = 0xffffff, count = 5): void {
+    const list = Array.from({ length: count }, (_, i) => {
+      const obj = kind === "leaf" ? poly.leaf() : kind === "steam" ? poly.puff(poly.PAINT.steam) : poly.mote(kind === "plus" ? 0x7fd88a : color);
       const a = (i / count) * Math.PI * 2 + Math.random() * 0.5;
-      const out = (0.9 + Math.random() * 0.8) * size;
-      return { s, v: new THREE.Vector3(Math.cos(a) * out, 1.4 + Math.random() * 1.2, Math.sin(a) * out), p: at.clone().setY(at.y + 0.3), r: 0.06 + Math.random() * 0.05 };
+      const r = 0.16 + Math.random() * 0.14;
+      const delay = i * 0.07;
+      const rise = (kind === "steam" ? 0.5 : 0.8) + Math.random() * 0.3;
+      const size = kind === "steam" ? 0.55 : 1;
+      const spin = (Math.random() - 0.5) * 8;
+      const base = obj.scale.clone();
+      return {
+        obj,
+        update: (t: number) => {
+          const k = Math.max(0, Math.min(1, (t - delay) / 0.85));
+          obj.position.set(at.x + Math.cos(a) * r + Math.sin(t * 5 + i) * (kind === "leaf" ? 0.06 : 0), at.y + 0.15 + k * rise, at.z + Math.sin(a) * r);
+          obj.scale.copy(base).multiplyScalar(size * (k <= 0 ? 0 : popShrink(k)) * (kind === "steam" ? 1 + k : 1));
+          if (kind === "leaf") obj.rotation.set(Math.sin(t * 3 + i) * 0.8, t * spin, Math.cos(t * 2.5 + i) * 0.6);
+          return k < 1;
+        },
+      };
     });
-    let t = 0;
-    this.addEffect({
-      update: (dt) => {
-        t += dt;
-        for (const d of drops) {
-          d.v.y -= 6 * dt;
-          d.p.addScaledVector(d.v, dt);
-          d.s.position.copy(d.p);
-          d.s.scale.setScalar(d.r * (1 - t * 0.6));
-          d.s.material.opacity = Math.max(0, 1 - t / 0.65);
-        }
-        if (t < 0.65) return true;
-        this.drop(...drops.map((d) => d.s));
-        return false;
-      },
-    });
+    this.pieces(list);
   }
 
-  // A flat splat on the ground that fades: lemon juice, tomato.
-  private groundMark(at: THREE.Vector3, color: number, radius: number, seconds: number): void {
-    const mark = new THREE.Mesh(new THREE.CircleGeometry(radius, 20), new THREE.MeshBasicMaterial({ map: props.dotTexture(), color, transparent: true, opacity: 0, depthWrite: false }));
-    mark.rotation.x = -Math.PI / 2;
-    mark.position.copy(at).setY(at.y + 0.03);
-    this.show(mark);
-    let t = 0;
-    this.addEffect({
-      update: (dt) => {
-        t += dt;
-        const grow = Math.min(1, t / 0.12);
-        mark.scale.setScalar(0.4 + 0.6 * grow);
-        mark.material.opacity = 0.7 * Math.min(1, (seconds - t) / 0.5);
-        if (t < seconds) return true;
-        this.drop(mark);
-        return false;
-      },
-    });
+  // Drops flying out from a point and falling: a lemon's squirt, water, tomato. Low-poly drops in
+  // its colour (water's are water's own).
+  private splashFx(at: THREE.Vector3, color: number, size: number, count: number): void {
+    const from = at.clone().setY(at.y + 0.25);
+    this.hopBits(from, () => (color === ABILITY_COLOR.water ? poly.drop() : poly.mote(color, 0.028)), count, 0.7 * size);
   }
 
-  // An area special lands: every hex it reaches lights up in its colour, rippling out from the
-  // middle (a filled hex with a bright rim that pops in and fades), so you can see what it hit.
-  // A blow ("hit") also flashes a starburst in the middle, rolls a shockwave out and throws a
-  // couple of puffs in its colour off every hex; a heal ("heal") sends pluses up from every hex
-  // instead, gently. `tiles` overrides the round area (the Junk Man's cone).
+  // Something lying on the ground for a while: a splat of lemon juice or tomato (in its colour),
+  // or the stones gone wet (`wet`). A flat low-poly blob that spreads, stays, and shrinks away.
+  private groundMark(at: THREE.Vector3, color: number, radius: number, seconds: number, wet = false): void {
+    const blob = poly.flatBlob(wet ? poly.PAINT.wet : poly.splatPaint(color));
+    blob.position.copy(at).setY(at.y + 0.03);
+    const size = radius * 2;
+    this.pieces([
+      {
+        obj: blob,
+        update: (t) => {
+          const grow = Math.min(1, t / 0.14);
+          const end = Math.max(0, Math.min(1, (seconds - t) / 0.5));
+          blob.scale.setScalar(size * (0.5 + 0.5 * grow) * end);
+          return t < seconds;
+        },
+      },
+    ]);
+    if (!wet) for (let i = 0; i < 3; i++) this.later.push({ at: this.time + i * 0.05, fn: () => this.hopBits(at, () => poly.mote(color, 0.025), 3, 0.5) });
+  }
+
+  // Bits hopping out of a spot and falling back: pebbles, drops, flecks of juice.
+  private hopBits(at: THREE.Vector3, make: () => THREE.Object3D, count: number, speed = 1): void {
+    this.pieces(
+      Array.from({ length: count }, () => {
+        const obj = make();
+        const a = Math.random() * Math.PI * 2;
+        const out = (0.5 + Math.random() * 0.6) * speed;
+        const v = new THREE.Vector3(Math.cos(a) * out, (1.6 + Math.random() * 1.1) * speed, Math.sin(a) * out);
+        const p = at.clone().setY(at.y + 0.06);
+        const floor = at.y + 0.03;
+        const spin = new THREE.Vector3(Math.random() * 9, Math.random() * 9, 0);
+        const base = obj.scale.clone();
+        return {
+          obj,
+          update: (t: number, dt: number) => {
+            if (p.y > floor || v.y > 0) {
+              v.y -= 9 * dt;
+              p.addScaledVector(v, dt);
+              p.y = Math.max(floor, p.y);
+              obj.rotation.x += spin.x * dt;
+              obj.rotation.y += spin.y * dt;
+            }
+            obj.position.copy(p);
+            obj.scale.copy(base).multiplyScalar(t < 0.7 ? 1 : Math.max(0, 1 - (t - 0.7) / 0.3));
+            return t < 1;
+          },
+        };
+      }),
+    );
+  }
+
+  // An area special lands: every tile it reaches reacts, rippling out from the middle, so you
+  // can see what it hit. A blow ("hit") pushes the tiles down with a bounce, lights them in its
+  // colour and kicks dust and pebbles up off them, and rolls dust out across the paving; a heal
+  // ("heal") lights them softly and sends mint leaves up from them instead. `tiles` overrides the
+  // round area (the Junk Man's cone).
   private areaBurst(center: Hex, radius: number, color: number, opts: { tiles?: Hex[]; style?: "hit" | "heal"; quiet?: boolean } = {}): void {
     const style = opts.style ?? "hit";
     const hexes = opts.tiles ?? allHexes().filter((h) => distance(h, center) <= radius);
-    const light = new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.5);
-    const pieces = hexes.map((h) => {
-      const at = this.ctx.center(h);
-      const fill = new THREE.Mesh(new THREE.CircleGeometry(0.5, 6, Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false }));
-      const rim = new THREE.Mesh(new THREE.RingGeometry(0.43, 0.55, 6, 1, Math.PI / 2), new THREE.MeshBasicMaterial({ color: light, transparent: true, opacity: 0, depthWrite: false }));
-      for (const m of [fill, rim]) {
-        m.rotation.x = -Math.PI / 2;
-        m.position.copy(at).setY(at.y + 0.035);
-        m.renderOrder = 2;
-        this.show(m);
-      }
+    for (const h of hexes) {
       const delay = distance(h, center) * 0.07;
-      // what comes off the hex as it lights
-      if (!opts.quiet) {
-        this.later.push({
-          at: this.time + delay,
-          fn: () => (style === "heal" ? this.risingFx(at, "plus", 0xffffff, 2) : this.debrisFx(at, color, 3)),
-        });
-      }
-      return { fill, rim, delay };
-    });
-    const last = Math.max(0, ...pieces.map((p) => p.delay)) + 0.9;
-    const peak = style === "heal" ? 0.32 : 0.45;
-    let t = 0;
-    this.addEffect({
-      update: (dt) => {
-        t += dt;
-        for (const p of pieces) {
-          const k = t - p.delay;
-          const pop = THREE.MathUtils.clamp(k / 0.14, 0, 1);
-          const fade = THREE.MathUtils.clamp((0.9 - k) / 0.45, 0, 1);
-          const size = 0.5 + 0.5 * (1 + 2.2 * (pop - 1) ** 3 + 1.2 * (pop - 1) ** 2); // pops a little past full size
-          p.fill.scale.setScalar(size);
-          p.rim.scale.setScalar(size);
-          p.fill.material.opacity = k < 0 ? 0 : peak * fade;
-          p.rim.material.opacity = k < 0 ? 0 : 0.95 * fade;
-        }
-        if (t < last) return true;
-        this.drop(...pieces.flatMap((p) => [p.fill, p.rim]));
-        return false;
-      },
-    });
-    const middle = this.ctx.center(center);
+      this.touchTile(h, color, { delay, dip: style === "hit" ? (opts.quiet ? 0.035 : 0.07) : 0, glow: style === "hit" ? 0.55 : 0.4, seconds: 0.9 });
+      if (opts.quiet) continue;
+      const at = this.ctx.center(h);
+      this.later.push({ at: this.time + delay, fn: () => (style === "heal" ? this.risingFx(at, "leaf", 0xffffff, 2) : this.debrisFx(at, color, 2)) });
+    }
     if (opts.quiet) return;
+    const middle = this.ctx.center(center);
     if (style === "hit") {
       this.waveFx(middle, color, 0.9 + radius * 1.05, 0.5);
       this.flashFx(middle.clone().setY(middle.y + 0.45), color, 0.9 + radius * 0.25);
-    } else {
-      this.waveFx(middle, color, 0.7 + radius * 1.05, 0.8);
     }
     this.risingFx(middle, "twinkle", color, 8);
   }
@@ -1208,78 +1178,88 @@ export class Combat {
     return best;
   }
 
-  // A comic starburst in a special's colour, popping up big and gone in a third of a second.
+  // Where a blow lands: a burst of glowing motes in the special's colour flying out from the
+  // point, with a puff of dust, all shrinking away (round low-poly bits, nothing spiky).
   private flashFx(at: THREE.Vector3, color: number, size: number): void {
-    const star = new THREE.Sprite(new THREE.SpriteMaterial({ map: props.impactTexture(color), transparent: true, depthWrite: false }));
-    star.position.copy(at);
-    star.material.rotation = Math.random() * Math.PI;
-    star.renderOrder = 4;
-    this.show(star);
-    let t = 0;
-    this.addEffect({
-      update: (dt) => {
-        t += dt;
-        const k = Math.min(1, t / 0.34);
-        star.scale.setScalar(size * (0.35 + 0.65 * Math.min(1, k / 0.35)));
-        star.material.opacity = k < 0.45 ? 1 : 1 - (k - 0.45) / 0.55;
-        if (k < 1) return true;
-        this.drop(star);
-        return false;
+    const list: { obj: THREE.Object3D; update(t: number): boolean }[] = Array.from({ length: 7 }, (_, i) => {
+      const obj = poly.mote(color, 0.04 * size);
+      const dir = new THREE.Vector3(Math.cos((i / 7) * Math.PI * 2), 0.4 + Math.random() * 0.5, Math.sin((i / 7) * Math.PI * 2)).normalize();
+      const base = obj.scale.clone();
+      return {
+        obj,
+        update: (t: number) => {
+          const k = Math.min(1, t / 0.4);
+          obj.position.copy(at).addScaledVector(dir, (1 - (1 - k) ** 2) * 0.45 * size);
+          obj.scale.copy(base).multiplyScalar(popShrink(k));
+          return k < 1;
+        },
+      };
+    });
+    const dust = poly.puff();
+    dust.position.copy(at).setY(at.y - 0.25);
+    list.push({
+      obj: dust,
+      update: (t: number) => {
+        const k = Math.min(1, t / 0.5);
+        dust.scale.setScalar(size * 1.6 * popShrink(k));
+        return k < 1;
       },
     });
+    this.pieces(list);
   }
 
-  // Puffs in a colour flying up and out of a spot and falling back: what a blow knocks off
-  // the ground.
-  private debrisFx(at: THREE.Vector3, color: number, count: number): void {
-    const bits = Array.from({ length: count }, () => {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: props.puffTexture(), color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35), transparent: true, depthWrite: false }));
-      this.show(s);
-      const a = Math.random() * Math.PI * 2;
-      const out = 0.5 + Math.random() * 0.6;
-      return { s, p: at.clone().setY(at.y + 0.08), v: new THREE.Vector3(Math.cos(a) * out, 1.6 + Math.random() * 1.1, Math.sin(a) * out), r: 0.12 + Math.random() * 0.08 };
-    });
-    let t = 0;
-    this.addEffect({
-      update: (dt) => {
-        t += dt;
-        for (const b of bits) {
-          b.v.y -= 7 * dt;
-          b.p.addScaledVector(b.v, dt);
-          b.s.position.copy(b.p);
-          b.s.scale.setScalar(b.r * (1 + t * 0.8));
-          b.s.material.opacity = Math.max(0, 1 - t / 0.6);
-        }
-        if (t < 0.6) return true;
-        this.drop(...bits.map((b) => b.s));
-        return false;
-      },
-    });
+  // Dust and pebbles kicked up off a spot: low-poly puffs drifting up and shrinking, a couple of
+  // pebbles hopping out and back down.
+  private debrisFx(at: THREE.Vector3, _color: number, count: number): void {
+    this.pieces(
+      Array.from({ length: count }, () => {
+        const obj = poly.puff();
+        const a = Math.random() * Math.PI * 2;
+        const v = new THREE.Vector3(Math.cos(a) * 0.35, 0.55 + Math.random() * 0.3, Math.sin(a) * 0.35);
+        const p = at.clone().setY(at.y + 0.05);
+        const size = 1.1 + Math.random() * 0.5;
+        return {
+          obj,
+          update: (t: number, dt: number) => {
+            p.addScaledVector(v, dt);
+            v.multiplyScalar(1 - 2.5 * dt);
+            obj.position.copy(p);
+            obj.scale.setScalar(size * popShrink(Math.min(1, t / 0.6)));
+            return t < 0.6;
+          },
+        };
+      }),
+    );
+    this.hopBits(at, () => poly.pebble(0.03 + Math.random() * 0.02), 2, 0.8);
   }
 
-  // Where a thrown area special will come down: the hexes round the target, outlined in its
-  // colour and pulsing, following the target while it moves, until the thing lands (the
-  // returned function takes them away).
+  // Where a thrown area special will come down: the tiles round the target tremble and glow in
+  // its colour, following the target while it moves, until the thing lands (the returned
+  // function stops it). No outlines: the ground itself warns.
   private telegraph(target: Fighter, radius: number, color: number): () => void {
-    const outlines: THREE.Mesh[] = [];
-    const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false });
+    const tint = new THREE.Color(color);
+    let lit: { mesh: THREE.Object3D; top: THREE.MeshStandardMaterial; base: number }[] = [];
     let placed = "";
-    const place = () => {
-      const hexes = allHexes().filter((h) => distance(h, target.hex) <= radius);
-      while (outlines.length < hexes.length) {
-        const m = new THREE.Mesh(new THREE.RingGeometry(0.47, 0.53, 6, 1, Math.PI / 2), material);
-        m.rotation.x = -Math.PI / 2;
-        m.renderOrder = 2;
-        this.show(m);
-        outlines.push(m);
+    const letGo = () => {
+      for (const l of lit) {
+        l.mesh.position.y = l.base;
+        l.top.emissive.setRGB(0, 0, 0);
       }
-      outlines.forEach((m, i) => {
-        m.visible = i < hexes.length;
-        if (i < hexes.length) {
-          const at = this.ctx.center(hexes[i]);
-          m.position.copy(at).setY(at.y + 0.04);
+      lit = [];
+    };
+    const place = () => {
+      letGo();
+      for (const h of allHexes().filter((x) => distance(x, target.hex) <= radius)) {
+        const tile = this.ctx.tile?.(h);
+        if (!tile) continue;
+        let e = this.touched.get(tile.mesh);
+        if (!e) {
+          e = { base: tile.mesh.position.y, top: tile.top, token: 0 };
+          this.touched.set(tile.mesh, e);
         }
-      });
+        e.token++; // this warning has the tile now
+        lit.push({ mesh: tile.mesh, top: tile.top, base: e.base });
+      }
     };
     let t = 0;
     let done = false;
@@ -1291,40 +1271,46 @@ export class Combat {
           place();
         }
         if (!target.alive || this.winner !== undefined) done = true; // nothing will land there now
-        material.opacity = done ? 0 : Math.min(1, t / 0.15) * (0.55 + 0.35 * Math.sin(t * 18));
-        if (!done && t < 3) return true;
-        for (const m of outlines) {
-          this.hide(m);
-          m.geometry.dispose();
+        if (done || t >= 3) {
+          letGo();
+          return false;
         }
-        material.dispose();
-        return false;
+        const k = Math.min(1, t / 0.15);
+        lit.forEach((l, i) => {
+          l.mesh.position.y = l.base + Math.sin(t * 38 + i * 1.7) * 0.008 * k; // a tremble
+          l.top.emissive.copy(tint).multiplyScalar(k * (0.3 + 0.15 * Math.sin(t * 12)));
+        });
+        return true;
       },
     });
     return () => (done = true);
   }
 
-  // The circle a special is cast from: laid at the caster's feet in its colour, turning as it
-  // grows, gone once the special goes off.
+  // The wind-up of a special: low-poly dust swirling up round the caster's feet with a few
+  // glowing motes in its colour, tightening as it goes off.
   private castGlyph(f: Fighter, color: number, seconds: number): void {
-    const glyph = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: props.glyphTexture(), color, transparent: true, opacity: 0, depthWrite: false }));
-    glyph.rotation.x = -Math.PI / 2;
-    glyph.renderOrder = 2;
-    this.show(glyph);
-    let t = 0;
-    this.addEffect({
-      update: (dt) => {
-        t += dt;
-        glyph.position.copy(f.root.position).setY(f.root.position.y + 0.04);
-        glyph.rotation.z = t * 2.2;
-        const grow = Math.min(1, t / 0.2);
-        glyph.scale.setScalar(0.55 + 0.45 * grow + Math.max(0, t - seconds) * 1.5);
-        glyph.material.opacity = 0.95 * grow * THREE.MathUtils.clamp((seconds + 0.25 - t) / 0.25, 0, 1);
-        if (t < seconds + 0.25 && !f.dead) return true;
-        this.drop(glyph);
-        return false;
-      },
-    });
+    this.pieces(
+      Array.from({ length: 8 }, (_, i) => {
+        const dust = i % 2 === 0;
+        const obj = dust ? poly.puff() : poly.mote(color, 0.032);
+        const a0 = (i / 8) * Math.PI * 2;
+        const r = 0.38 + Math.random() * 0.16;
+        const h = Math.random() * 0.15;
+        const base = obj.scale.clone();
+        return {
+          obj,
+          update: (t: number) => {
+            const a = a0 + t * 3.4;
+            const tighten = 1 - 0.35 * Math.min(1, t / Math.max(0.1, seconds));
+            obj.position.set(f.root.position.x + Math.cos(a) * r * tighten, f.root.position.y + 0.06 + h + t * 0.3, f.root.position.z + Math.sin(a) * r * tighten);
+            const grow = Math.min(1, t / 0.2);
+            const end = THREE.MathUtils.clamp((seconds + 0.3 - t) / 0.3, 0, 1);
+            obj.scale.copy(base).multiplyScalar((dust ? 0.9 : 1) * grow * end);
+            return t < seconds + 0.3 && !f.dead;
+          },
+        };
+      }),
+    );
   }
 
   // A heavy blow cracks the ground: dark cracks running out from it, a few stones flying, and
@@ -1337,7 +1323,8 @@ export class Combat {
     cracks.renderOrder = 3;
     this.show(cracks);
     const stones = Array.from({ length: 7 }, () => {
-      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.035 + Math.random() * 0.03, 0), new THREE.MeshStandardMaterial({ color: 0x8f8590, roughness: 0.9, flatShading: true }));
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.035 + Math.random() * 0.03, 1), stoneMaterial());
+      m.scale.set(1, 0.65 + Math.random() * 0.2, 0.85 + Math.random() * 0.3); // a pebble, not a die
       m.castShadow = true;
       this.show(m);
       const a = Math.random() * Math.PI * 2;
@@ -1366,30 +1353,21 @@ export class Combat {
     });
   }
 
-  // The Caretaker's broom going round: a flat swoosh at ankle height sweeping a full turn
-  // round him, with dust kicked up along it.
-  private sweepArc(f: Fighter, color: number): void {
-    const arc = new THREE.Mesh(new THREE.RingGeometry(0.35, 1.05, 32, 1, 0, Math.PI * 0.7), new THREE.MeshBasicMaterial({ map: props.dotTexture(), color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
-    arc.rotation.x = -Math.PI / 2;
-    arc.renderOrder = 2;
-    this.show(arc);
+  // The Caretaker's broom going round: low-poly dust swept up along the circle it sweeps, at
+  // ankle height, a puff at a time.
+  private sweepArc(f: Fighter, _color: number): void {
     let t = 0;
     let puff = 0;
     this.addEffect({
       update: (dt) => {
         t += dt;
         puff -= dt;
-        arc.position.copy(f.root.position).setY(f.root.position.y + 0.12);
-        arc.rotation.z = -t * 16;
-        arc.material.opacity = 0.75 * Math.min(1, t / 0.05) * THREE.MathUtils.clamp((0.42 - t) / 0.15, 0, 1);
         if (puff <= 0 && t < 0.35) {
-          puff = 0.06;
+          puff = 0.05;
           const a = t * 16;
           this.dustFx(f.root.position.clone().add(new THREE.Vector3(Math.cos(a) * 0.75, 0, -Math.sin(a) * 0.75)));
         }
-        if (t < 0.42) return true;
-        this.drop(arc);
-        return false;
+        return t < 0.42;
       },
     });
   }
@@ -1426,70 +1404,92 @@ export class Combat {
     });
   }
 
-  // A small lavender cloud bobbing over someone asleep (the Uncle's lecture), for as long as
-  // they're out.
+  // Asleep: a small low-poly cloud of soft blobs in a colour floating over their head, bobbing,
+  // for as long as it lasts.
   private sleepCloud(f: Fighter, color: number, seconds: number): void {
-    const cloud = new THREE.Sprite(new THREE.SpriteMaterial({ map: props.puffTexture(), color, transparent: true, opacity: 0, depthWrite: false }));
-    cloud.renderOrder = 4;
-    this.show(cloud);
+    const cloud = poly.puff(poly.motePaint(color));
     let t = 0;
-    this.addEffect({
-      update: (dt) => {
-        t += dt;
-        cloud.position.copy(f.root.position).setY(f.root.position.y + f.height * 1.18 + Math.sin(t * 3) * 0.04);
-        cloud.scale.setScalar(0.42 + Math.sin(t * 2) * 0.03);
-        cloud.material.opacity = f.alive ? 0.9 * Math.min(1, t / 0.2) * THREE.MathUtils.clamp((seconds - t) / 0.3, 0, 1) : 0;
-        if (t < seconds && f.alive && this.winner === undefined) return true;
-        this.drop(cloud);
-        return false;
+    this.pieces([
+      {
+        obj: cloud,
+        update: (tt: number) => {
+          t = tt;
+          cloud.position.copy(f.root.position).setY(f.root.position.y + f.height * 1.12 + Math.sin(t * 3) * 0.04);
+          const k = Math.min(1, t / 0.2) * THREE.MathUtils.clamp((seconds - t) / 0.3, 0, 1);
+          cloud.scale.setScalar(1.6 * k * (1 + Math.sin(t * 2) * 0.04));
+          cloud.rotation.y = t * 0.6;
+          return t < seconds && f.alive && this.winner === undefined;
+        },
       },
-    });
+    ]);
   }
 
-  // A glowing ring at someone's feet for a while: a buff they carry (the Headman's announcement).
+  // A buff someone carries for a while: no ring, but now and then a little rises off them while
+  // it lasts (steam, for the tea; motes in its colour otherwise).
   private buffRing(f: Fighter, color: number, seconds: number): void {
-    const ring = props.ring(color, 0.42, 0.5);
-    (ring.material as THREE.MeshBasicMaterial).opacity = 0;
-    this.show(ring);
+    const tea = color === ABILITY_COLOR.tea;
     let t = 0;
+    let next = 0;
     this.addEffect({
       update: (dt) => {
         t += dt;
-        ring.position.copy(f.root.position).setY(f.root.position.y + 0.035);
-        ring.scale.setScalar(1 + Math.sin(t * 5) * 0.04);
-        (ring.material as THREE.MeshBasicMaterial).opacity = f.alive ? 0.85 * Math.min(1, t / 0.2) * THREE.MathUtils.clamp((seconds - t) / 0.4, 0, 1) : 0;
-        if (t < seconds && f.alive && this.winner === undefined) return true;
-        this.drop(ring);
-        return false;
+        next -= dt;
+        if (next <= 0 && f.alive) {
+          next = tea ? 0.5 : 1.3;
+          this.risingFx(f.root.position.clone().setY(f.root.position.y + f.height * 0.3), tea ? "steam" : "twinkle", color, 1);
+        }
+        return t < seconds && f.alive && this.winner === undefined;
       },
     });
   }
 
-  // A ring rolling out across the ground from someone: a shockwave, a splash of water.
+  // Something rolling out across the ground from someone: a shockwave raises a ring of low-poly
+  // dust off the paving; water throws drops out and leaves the stones wet.
   private waveFx(at: THREE.Vector3, color: number, radius: number, seconds: number): void {
-    const wave = props.ring(color, 0.86, 1);
-    wave.position.copy(at).setY(at.y + 0.04);
-    this.show(wave);
-    let t = 0;
-    this.addEffect({
-      update: (dt) => {
-        t += dt;
-        const k = Math.min(1, t / seconds);
-        wave.scale.setScalar(0.25 + (radius - 0.25) * (1 - (1 - k) ** 2));
-        (wave.material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - k);
-        if (k < 1) return true;
-        this.drop(wave);
-        return false;
-      },
-    });
+    const water = color === ABILITY_COLOR.water;
+    const count = Math.round(8 + radius * 5);
+    this.pieces(
+      Array.from({ length: count }, (_, i) => {
+        const obj = water ? poly.drop() : poly.puff();
+        const a = (i / count) * Math.PI * 2 + Math.random() * 0.2;
+        const lag = Math.random() * 0.08;
+        const size = water ? 1.4 : 1 + Math.random() * 0.5;
+        const base = obj.scale.clone();
+        return {
+          obj,
+          update: (t: number) => {
+            const k = THREE.MathUtils.clamp((t - lag) / seconds, 0, 1);
+            const r = 0.25 + (radius - 0.25) * (1 - (1 - k) ** 2);
+            obj.position.set(at.x + Math.cos(a) * r, at.y + 0.05 + (water ? Math.sin(k * Math.PI) * 0.35 : k * 0.08), at.z + Math.sin(a) * r);
+            obj.scale.copy(base).multiplyScalar(size * (k <= 0 ? 0 : popShrink(k)));
+            return t < seconds + lag;
+          },
+        };
+      }),
+    );
+    if (water) this.groundMark(at, 0, radius * 0.5, 2.2, true);
   }
 
-  // A tile of glowing coals, flickering, with sparks going up, for `seconds`.
+  // Coals lying on a tile for `seconds`: a few low-poly lumps glowing, the tile under them lit
+  // orange and flickering, embers going up now and then.
   private emberPatch(at: THREE.Vector3, seconds: number): void {
-    const glow = new THREE.Mesh(new THREE.CircleGeometry(0.48, 6), new THREE.MeshBasicMaterial({ map: props.dotTexture(), color: 0xff8a3c, transparent: true, opacity: 0, depthWrite: false }));
-    glow.rotation.x = -Math.PI / 2;
-    glow.position.copy(at).setY(at.y + 0.035);
-    this.show(glow);
+    const hex = this.hexUnder(at);
+    this.touchTile(hex, 0xff7a30, { glow: 0.45, seconds, flicker: true });
+    this.pieces(
+      Array.from({ length: 4 }, () => {
+        const obj = poly.coal();
+        obj.position.set(at.x + (Math.random() - 0.5) * 0.5, at.y + 0.03, at.z + (Math.random() - 0.5) * 0.5);
+        obj.rotation.y = Math.random() * Math.PI * 2;
+        const base = obj.scale.clone();
+        return {
+          obj,
+          update: (t: number) => {
+            obj.scale.copy(base).multiplyScalar(Math.min(1, t / 0.15) * Math.min(1, Math.max(0, (seconds - t) / 0.4)));
+            return t < seconds;
+          },
+        };
+      }),
+    );
     let t = 0;
     let spark = Math.random() * 0.4;
     this.addEffect({
@@ -1500,37 +1500,29 @@ export class Combat {
           spark = 0.45 + Math.random() * 0.3;
           this.risingFx(at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5)), "twinkle", 0xffa24a, 2);
         }
-        const fadeIn = Math.min(1, t / 0.2);
-        const fadeOut = Math.min(1, (seconds - t) / 0.4);
-        glow.material.opacity = (0.6 + Math.sin(t * 17 + at.x * 5) * 0.12) * fadeIn * fadeOut;
-        if (t < seconds) return true;
-        this.drop(glow);
-        return false;
+        return t < seconds;
       },
     });
   }
 
-  // The Boza Seller's lantern light: a warm glow on the ground two hexes round him, while it heals.
+  // The Boza Seller's lantern light: the tiles round him (two hexes) lit warm, softer further
+  // out, swaying a little, while it heals, with glowing motes drifting up.
   private lanternAura(f: Fighter, seconds: number): void {
-    const light = new THREE.Mesh(new THREE.CircleGeometry(2.3, 32), new THREE.MeshBasicMaterial({ map: props.dotTexture(), color: ABILITY_COLOR.boza, transparent: true, opacity: 0, depthWrite: false }));
-    light.rotation.x = -Math.PI / 2;
-    this.show(light);
+    for (const h of allHexes()) {
+      const d = distance(h, f.hex);
+      if (d <= 2) this.touchTile(h, ABILITY_COLOR.boza, { glow: 0.32 * (1 - d * 0.28), seconds, flicker: true });
+    }
     let t = 0;
     let motes = 0;
     this.addEffect({
       update: (dt) => {
         t += dt;
         motes -= dt;
-        light.position.copy(f.root.position).setY(f.root.position.y + 0.03);
-        const k = Math.min(1, t / 0.35) * Math.min(1, (seconds - t) / 0.5);
-        light.material.opacity = (0.5 + Math.sin(t * 4) * 0.08) * k;
         if (motes <= 0 && t < seconds - 0.4) {
           motes = 0.5;
           this.risingFx(f.root.position, "twinkle", ABILITY_COLOR.boza, 4);
         }
-        if (t < seconds && f.alive) return true;
-        this.drop(light);
-        return false;
+        return t < seconds && f.alive;
       },
     });
   }
@@ -1556,51 +1548,129 @@ export class Combat {
     this.risingFx(f.root.position, "twinkle", color, 8);
   }
 
-  // A faint ring round someone's feet for as long as they stand: an aura (the Water Man's).
-  private auraRing(f: Fighter, color: number): void {
-    const ring = props.ring(color, 0.95, 1.05);
-    (ring.material as THREE.MeshBasicMaterial).opacity = 0;
-    this.show(ring);
-    let t = Math.random() * 3;
+  // The paving wet round someone's feet for as long as they stand: the Water Man, dripping. A
+  // flat low-poly puddle under him, and a drop falling off him now and then.
+  private auraRing(f: Fighter, _color: number): void {
+    const puddle = poly.flatBlob(poly.PAINT.wet);
+    this.show(puddle);
+    let t = 0;
+    let drip = Math.random();
     this.addEffect({
       update: (dt) => {
         t += dt;
-        ring.position.copy(f.root.position).setY(f.root.position.y + 0.03);
-        (ring.material as THREE.MeshBasicMaterial).opacity = f.alive ? 0.22 + Math.sin(t * 2.2) * 0.08 : 0;
+        drip -= dt;
+        puddle.position.copy(f.root.position).setY(f.root.position.y + 0.03);
+        puddle.scale.setScalar(1.3 * Math.min(1, t / 0.4) * (1 + Math.sin(t * 1.6) * 0.04));
+        if (drip <= 0 && f.alive) {
+          drip = 0.9 + Math.random() * 0.8;
+          const from = f.root.position.clone().setY(f.root.position.y + f.height * (0.4 + Math.random() * 0.3));
+          from.x += (Math.random() - 0.5) * 0.3;
+          from.z += (Math.random() - 0.5) * 0.3;
+          const d = poly.drop();
+          this.pieces([
+            {
+              obj: d,
+              update: (tt: number) => {
+                d.position.copy(from).setY(Math.max(f.root.position.y + 0.04, from.y - 4.9 * tt * tt));
+                return d.position.y > f.root.position.y + 0.05 && tt < 1;
+              },
+            },
+          ]);
+        }
         if (f.alive && this.winner === undefined) return true;
-        this.drop(ring);
+        this.discard(puddle);
         return false;
       },
     });
   }
 
-  // A soft puff of dust where someone falls.
+  // A low-poly puff of dust where someone falls or something lands: a few puffs spreading out
+  // low over the paving and shrinking away.
   private dustFx(at: THREE.Vector3): void {
-    const puffs = Array.from({ length: 7 }, (_, i) => {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: props.dotTexture(), color: 0xd8ccb8, transparent: true, opacity: 0.7, depthWrite: false }));
-      this.show(s);
-      const a = (i / 7) * Math.PI * 2;
-      return { s, dir: new THREE.Vector3(Math.cos(a), 0, Math.sin(a)) };
-    });
-    let t = 0;
-    this.addEffect({
-      update: (dt) => {
-        t += dt;
-        const k = Math.min(1, t / 0.55);
-        for (const p of puffs) {
-          p.s.position.copy(at).addScaledVector(p.dir, 0.45 * (1 - (1 - k) ** 2)).setY(at.y + 0.08 + k * 0.1);
-          p.s.scale.setScalar(0.16 + k * 0.22);
-          p.s.material.opacity = 0.7 * (1 - k);
-        }
-        if (k < 1) return true;
-        this.drop(...puffs.map((p) => p.s));
-        return false;
-      },
-    });
+    this.pieces(
+      Array.from({ length: 5 }, (_, i) => {
+        const obj = poly.puff();
+        const a = (i / 5) * Math.PI * 2 + Math.random() * 0.4;
+        const size = 0.9 + Math.random() * 0.5;
+        return {
+          obj,
+          update: (t: number) => {
+            const k = Math.min(1, t / 0.55);
+            const r = 0.1 + 0.35 * (1 - (1 - k) ** 2);
+            obj.position.set(at.x + Math.cos(a) * r, at.y + 0.02 + k * 0.06, at.z + Math.sin(a) * r);
+            obj.scale.setScalar(size * popShrink(k));
+            return k < 1;
+          },
+        };
+      }),
+    );
   }
 
   // Takes finished effect pieces off the stage and frees what only they used: their own
   // material, and a mesh's own shape (sprites share one quad; drawn textures stay cached).
+  // The board's tiles a special has touched (moved, lit), with where they rest, so they're put
+  // back exactly: by the touch that moved them last, or by dispose when the fight ends.
+  private readonly touched = new Map<THREE.Object3D, { base: number; top: THREE.MeshStandardMaterial; token: number }>();
+
+  // A tile reacting to a special: pushed down a little and back with a small bounce (`dip`, a
+  // blow), glowing in its colour for a moment (`glow`), for `seconds`, after `delay`. The last
+  // touch on a tile wins. `flicker` makes the glow waver (coals).
+  private touchTile(h: Hex, color: number, o: { delay?: number; dip?: number; glow?: number; seconds?: number; flicker?: boolean } = {}): void {
+    const tile = this.ctx.tile?.(h);
+    if (!tile) return;
+    let entry = this.touched.get(tile.mesh);
+    if (!entry) {
+      entry = { base: tile.mesh.position.y, top: tile.top, token: 0 };
+      this.touched.set(tile.mesh, entry);
+    }
+    const e = entry;
+    const token = ++e.token;
+    const tint = new THREE.Color(color);
+    const seconds = o.seconds ?? 0.9;
+    const dip = o.dip ?? 0;
+    // pale colours glow less, or the tile washes out to a flat white
+    const glow = (o.glow ?? 0.5) * (1 - 0.5 * (tint.r * 0.3 + tint.g * 0.59 + tint.b * 0.11));
+    let t = -(o.delay ?? 0);
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        if (e.token !== token) return false; // a newer touch has the tile
+        if (t < 0) return true;
+        // down and back in a quarter second, then a small bounce
+        const press = t < 0.24 ? Math.sin((t / 0.24) * Math.PI) : t < 0.4 ? -0.25 * Math.sin(((t - 0.24) / 0.16) * Math.PI) : 0;
+        tile.mesh.position.y = e.base - dip * press;
+        const k = Math.min(1, t / 0.06) * Math.max(0, 1 - t / seconds);
+        e.top.emissive.copy(tint).multiplyScalar(glow * k * (o.flicker ? 0.8 + 0.2 * Math.sin(t * 17 + h.col * 3) : 1));
+        if (t < seconds) return true;
+        tile.mesh.position.y = e.base;
+        e.top.emissive.setRGB(0, 0, 0);
+        return false;
+      },
+    });
+  }
+
+  // Low-poly pieces (polyfx.ts) moving for a while: each has its own update (given the time
+  // since it started, and the step), saying whether it goes on; they all go when the last is
+  // done. Their shapes and paints are shared and kept.
+  private pieces(list: { obj: THREE.Object3D; update(t: number, dt: number): boolean }[]): void {
+    for (const p of list) this.show(p.obj);
+    let t = 0;
+    this.addEffect({
+      update: (dt) => {
+        t += dt;
+        let going = false;
+        for (const p of list) {
+          if (!p.obj.visible) continue;
+          if (p.update(t, dt)) going = true;
+          else p.obj.visible = false;
+        }
+        if (going) return true;
+        for (const p of list) this.discard(p.obj);
+        return false;
+      },
+    });
+  }
+
   private show(thing: THREE.Object3D): void {
     this.ctx.scene.add(thing);
     this.shown.add(thing);
@@ -1612,22 +1682,24 @@ export class Combat {
   }
 
   // A thrown thing is made for its one flight (new geometry and materials each time): it goes
-  // from the scene and from the graphics card. Shared textures stay (the props cache them).
+  // from the scene and from the graphics card. Shared textures stay (the props cache them), and
+  // so do shared geometry and materials (userData.keep: the props' paints, the stun stars).
   private discard(thing: THREE.Object3D): void {
     this.hide(thing);
     thing.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
-      mesh.geometry.dispose();
-      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) m.dispose();
+      if (!mesh.geometry.userData.keep) mesh.geometry.dispose();
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if (!m.userData.keep) m.dispose();
     });
   }
 
   private drop(...things: (THREE.Sprite | THREE.Mesh)[]): void {
     for (const thing of things) {
       this.hide(thing);
-      (thing.material as THREE.Material).dispose();
-      if (!(thing instanceof THREE.Sprite)) thing.geometry.dispose();
+      const material = thing.material as THREE.Material;
+      if (!material.userData.keep) material.dispose();
+      if (!(thing instanceof THREE.Sprite) && !thing.geometry.userData.keep) thing.geometry.dispose();
     }
   }
 
@@ -2070,6 +2142,11 @@ export class Combat {
   // The fight is over: anything still on its way (a heal's pluses, a thrown slipper, a spark)
   // goes too, without its effect playing out.
   dispose(): void {
+    for (const [mesh, e] of this.touched) {
+      mesh.position.y = e.base;
+      e.top.emissive.setRGB(0, 0, 0);
+    }
+    this.touched.clear();
     for (const f of this.fighters) this.ctx.overlay.untrack(f);
     for (const thing of [...this.shown]) {
       if (thing instanceof THREE.Sprite) this.drop(thing);

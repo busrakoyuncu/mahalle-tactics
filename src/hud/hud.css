@@ -144,6 +144,10 @@
   inset: 0;
   z-index: 3; /* over the unit bars and fight words (2), under the character card (8) */
   pointer-events: none;
+  /* on an iPhone or iPad a long press on a card would open the picture's menu */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
   color: var(--ink);
   font: 500 14px/1.35 var(--font-display);
 }
@@ -296,6 +300,7 @@
   height: 66px;
   margin-top: -6px;
   filter: drop-shadow(1px 4px 4px rgb(var(--sh) / 0.35));
+  will-change: transform; /* the steam moves every frame: its own layer, so the plate under it isn't repainted */
 }
 .tea-steam path {
   opacity: 0.55;
@@ -386,7 +391,7 @@
   inset: 0;
   z-index: -1;
   background: var(--tex-grain), linear-gradient(170deg, #fffcf3, var(--note) 50%, #f2e9d1);
-  filter: url(#mh-paper-b) drop-shadow(0 2px 2px rgb(var(--sh) / 0.22)) drop-shadow(0 10px 12px rgb(var(--sh) / 0.26));
+  filter: var(--mh-bend, url(#mh-paper-b)) drop-shadow(0 2px 2px rgb(var(--sh) / 0.22)) drop-shadow(0 10px 12px rgb(var(--sh) / 0.26));
 }
 .tip strong {
   font: 400 19px/1.1 var(--font-hand);
@@ -835,6 +840,22 @@
 .reward-overlay * {
   scrollbar-width: thin;
   scrollbar-color: rgb(199 162 74 / 0.65) transparent;
+}
+/* the same in Safari before 18.2, which only knows these */
+#hud ::-webkit-scrollbar,
+.planner-overlay ::-webkit-scrollbar,
+.reward-overlay ::-webkit-scrollbar,
+.planner-overlay::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+  background: transparent;
+}
+#hud ::-webkit-scrollbar-thumb,
+.planner-overlay ::-webkit-scrollbar-thumb,
+.reward-overlay ::-webkit-scrollbar-thumb,
+.planner-overlay::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: rgb(199 162 74 / 0.65);
 }
 
 /* a new round: the street sign swings over on its top edge, like a sign turned by hand */

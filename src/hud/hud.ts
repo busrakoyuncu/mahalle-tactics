@@ -246,18 +246,25 @@ export class Hud {
       this.topParts = parts;
     }
     const p = this.topParts;
+    // this runs four times a second: only what changed is written, as every write repaints
+    const text = (node: Element, value: string) => {
+      if (node.textContent !== value) node.textContent = value;
+    };
+    const attr = (node: Element, name: string, value: string) => {
+      if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+    };
     const fight = state.phase === "Fight";
     const urgent = state.timeLeft <= 5 && state.phase === "Planning";
     const seconds = Math.max(0, Math.ceil(state.timeLeft));
-    p.kicker.textContent = t("round");
-    p.main.textContent = `${state.stage}-${state.round}`;
-    p.phase.textContent = state.threat && state.phase !== "Result" ? `${state.threat}${fight ? "" : "!"}` : fight ? t("fight") : state.phase === "Result" ? t("result") : t("planning");
-    p.phase.className = `sign-phase ${fight ? "fight" : ""} ${state.threat ? "threat" : ""}`;
-    p.phase.dataset.tip = state.threat ? t("threatRound") : "";
-    p.ready.textContent = t("ready");
-    p.ready.setAttribute("aria-label", t("readyLabel"));
-    p.ready.dataset.tip = t("readyLabel");
-    p.ready.hidden = state.phase !== "Planning";
+    text(p.kicker, t("round"));
+    text(p.main, `${state.stage}-${state.round}`);
+    text(p.phase, state.threat && state.phase !== "Result" ? `${state.threat}${fight ? "" : "!"}` : fight ? t("fight") : state.phase === "Result" ? t("result") : t("planning"));
+    attr(p.phase, "class", `sign-phase ${fight ? "fight" : ""} ${state.threat ? "threat" : ""}`);
+    attr(p.phase, "data-tip", state.threat ? t("threatRound") : "");
+    text(p.ready, t("ready"));
+    attr(p.ready, "aria-label", t("readyLabel"));
+    attr(p.ready, "data-tip", t("readyLabel"));
+    if (p.ready.hidden !== (state.phase !== "Planning")) p.ready.hidden = state.phase !== "Planning";
     const key = `${t("round")} ${state.stage}-${state.round}`;
     if (key !== p.key) {
       // a new round: the street sign flips over on its hinge to show it (not on the first draw)
@@ -280,20 +287,20 @@ export class Hud {
     // no clock in relaxed planning: a full glass and no number
     const untimed = state.relaxed && state.phase === "Planning";
     const level = untimed ? 1 : state.timeLeft / state.timeTotal;
-    p.tea.setAttribute("aria-label", untimed ? t("noClock") : t("secondsLeft", { n: seconds }));
-    p.tea.dataset.tip = untimed ? t("noClock") : fight ? t("tipFightClock") : t("tipPlanClock");
-    p.time.className = `tea-time ${urgent && !untimed ? "urgent" : ""}`;
-    p.time.textContent = untimed ? "" : String(seconds);
+    attr(p.tea, "aria-label", untimed ? t("noClock") : t("secondsLeft", { n: seconds }));
+    attr(p.tea, "data-tip", untimed ? t("noClock") : fight ? t("tipFightClock") : t("tipPlanClock"));
+    attr(p.time, "class", `tea-time ${urgent && !untimed ? "urgent" : ""}`);
+    text(p.time, untimed ? "" : String(seconds));
     // the glass is made once and its tea moved after, so the steam and the pulse run smoothly
     const glass = p.tea.querySelector<SVGSVGElement>("svg.tea-glass");
     if (glass) setTeaLevel(glass, level, urgent && !untimed);
     else p.tea.replaceChildren(teaGlass(level, urgent && !untimed), p.time);
-    p.pause.setAttribute("aria-label", t("pause"));
-    p.pause.dataset.tip = t("pause");
-    p.speed.textContent = state.fast ? "2×" : "1×";
-    p.speed.classList.toggle("on", !!state.fast);
-    p.speed.dataset.tip = t("fightSpeed", { n: state.fast ? 2 : 1 });
-    p.speed.setAttribute("aria-label", t("fightSpeed", { n: state.fast ? 2 : 1 }));
+    attr(p.pause, "aria-label", t("pause"));
+    attr(p.pause, "data-tip", t("pause"));
+    text(p.speed, state.fast ? "2×" : "1×");
+    if (p.speed.classList.contains("on") !== !!state.fast) p.speed.classList.toggle("on", !!state.fast);
+    attr(p.speed, "data-tip", t("fightSpeed", { n: state.fast ? 2 : 1 }));
+    attr(p.speed, "aria-label", t("fightSpeed", { n: state.fast ? 2 : 1 }));
   }
 
   // Traits as a clean list down the left: a hexagon badge (bronze or gold once active), the

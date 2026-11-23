@@ -1150,6 +1150,7 @@ function autumnLeaves(street: Street): void {
   const colors = [0xd9823b, 0xc65a3a, 0xe3b04a, 0xa8683a, 0xb84a3a, 0xd59a45].map((c) => new THREE.Color(c));
   const MAX = 900;
   const pile = new THREE.InstancedMesh(geometry, matte(0xffffff, { side: THREE.DoubleSide }), MAX);
+  pile.setColorAt(0, colors[0]); // its colours exist from the start, so the first leaf to land doesn't change the shader
   pile.count = 0;
   pile.receiveShadow = true;
   street.group.add(pile);

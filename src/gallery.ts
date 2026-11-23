@@ -152,7 +152,7 @@ class Stage {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap; // three r187 dropped the soft kind (it fell back to this, with a warning)
     this.scene.add(new THREE.HemisphereLight(0xfff6e8, 0x8f8088, 1.9));
     const sun = new THREE.DirectionalLight(0xfff0dc, 2.4);
     sun.position.set(-2.5, 5, 3.5);

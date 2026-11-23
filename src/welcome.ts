@@ -81,7 +81,7 @@ export class Welcome {
   setProgress(progress: number): void {
     this.progress = Math.max(this.progress, Math.min(1, progress));
     const percent = Math.round(this.progress * 100);
-    this.root.querySelector<HTMLElement>(".w-load-fill")?.style.setProperty("width", `${percent}%`);
+    this.root.querySelector<HTMLElement>(".w-load-fill")?.style.setProperty("--done", String(this.progress));
     const label = this.root.querySelector<HTMLElement>(".w-load-percent");
     if (label) label.textContent = `${percent}%`;
   }
@@ -159,7 +159,7 @@ export class Welcome {
         ? el(
             "span",
             { class: "w-load", role: "progressbar", "aria-label": t("loadingTitle") },
-            el("span", { class: "w-load-track" }, el("span", { class: "w-load-fill", style: `width: ${Math.round(this.progress * 100)}%` })),
+            el("span", { class: "w-load-track" }, el("span", { class: "w-load-fill", style: `--done: ${this.progress}` })),
             el("span", { class: "w-load-percent" }, `${Math.round(this.progress * 100)}%`),
           )
         : null,

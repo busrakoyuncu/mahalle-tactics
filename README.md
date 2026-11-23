@@ -94,20 +94,30 @@ Your half of the board is plain asphalt and the rival's half has a rose wash, an
 plan, as many empty hexes as you have free team spots are marked with a dashed outline and a
 plus, filling your back row from the left.
 
-Specials read at a glance. A special starts with a turning circle in its colour at the
-caster's feet (`castGlyph`). Where a thrown area special will come down (the Auntie's rumour,
-Grandma's yarn, the Mussel Seller's lemon, the Corn Seller's coals, the Market Woman's
-tomatoes), the hexes round the target are outlined in its colour and pulse while it flies,
-following the target (`telegraph`). When an area special lands, every hex it reaches lights up
-in its colour, rippling out from the middle (a filled hex with a bright rim that pops in and
-fades): a blow also flashes a starburst, rolls a shockwave out and throws puffs off every hex; a
-heal (the Water Man's, the Boza Seller's) sends pluses up instead (`areaBurst`). The Junk Man's
-loudspeaker lights its cone hex by hex. Some have their own touch: the Gas Man's slam cracks the
-ground and throws stones; the Caretaker's broom sweeps a full turn round him, kicking up dust;
+Specials read at a glance, and they're made of the street's own stuff: low-poly pieces in the
+look of the scene (`src/game/polyfx.ts`: dust puffs of a few soft blobs, pebbles, mint leaves,
+water drops, flat puddles and splats, coals, small glowing motes in a special's colour), and the
+board's own tiles, which jolt and light up. Nothing draws a circle round anyone, and nothing has
+a sharp corner. The shapes and paints are made once and shared, and the pieces shrink away
+rather than fade, so effects build no shaders and stay solid.
+
+A special starts with dust swirling up round the caster's feet, a few motes in its colour in it
+(`castGlyph`). Where a thrown area special will come down (the Auntie's rumour, Grandma's yarn,
+the Mussel Seller's lemon, the Corn Seller's coals, the Market Woman's tomatoes), the tiles round
+the target tremble and glow in its colour while it flies, following the target (`telegraph`).
+When an area special lands, every tile it reaches reacts, rippling out from the middle: a blow
+pushes the tiles down with a little bounce, lights them in its colour and kicks dust and pebbles
+up off them, rolls a ring of dust out across the paving and bursts motes out of the middle; a
+heal (the Water Man's, the Boza Seller's) lights them softly and sends mint leaves up instead
+(`areaBurst`, `touchTile`). The Junk Man's loudspeaker lights its cone tile by tile. Some have
+their own touch: the Gas Man's slam cracks the ground and throws pebbles; the Caretaker's broom
+sweeps dust up all the way round him; the Water Man's splash throws drops and leaves a puddle,
+and he stands in one the whole fight, dripping; the Corn Seller's coals lie glowing on their
+tiles, which glow orange under them; the Boza Seller's lantern lights the tiles round him warm;
 Grandma's yarn ties the enemies it caught together with threads while they're slowed; the
-Headman's announcement leaves a ring under every ally for as long as they attack faster; the
-Tea Boy's tea leaves a green ring as it goes down; the rolling simit lights every hex it
-crosses, and the Kid's ball and Mom's slipper the hex where they hit.
+Headman's announcement sends a mote up off every ally now and then while they attack faster;
+the Tea Boy's tea sends steam up; the rolling simit jolts every tile it crosses, and the Kid's
+ball and Mom's slipper the tile where they hit.
 
 Fights are drawn to feel like hits, comic-book style: each character has two attacks that
 alternate, a punch or kick lands at full reach (a throw when the hand lets go), with a small
@@ -120,12 +130,12 @@ down to a small lean (death falls keep theirs). The Auntie and Grandma share an 
 a hand up to the chin; it went into the face (half of Grandma's hand inside her head), so their
 arm does 88% and 75% of that gesture, measured so that no finger is inside the head. Nobody stands inside anybody else: fighters who end up closer than a body's width are
 nudged apart a little (only how it looks; the hex each holds stays the same). The one hit
-doesn't react (with this many blows landing, any flinch reads as shaking); instead a jagged
-starburst with an ink outline snaps open where the blow lands, with a few speed lines, gone in
-a fifth of a second (specials burst bigger, in their colour), and the number and comic words
-pop out ("Pat!", "Çat!", "ŞAAP!", "ZIRT!"). Heals rise as little green plus signs, casts as
-twinkles; when a fight ends, whatever is still in the air (pluses, a thrown slipper, sparks) is
-cleared with it, never left frozen on the board. Specials have their own touches: the slipper and the ball leave trails, the yarn
+doesn't react (with this many blows landing, any flinch reads as shaking); instead a few round
+low-poly bits pop out where the blow lands and shrink away, gone in a quarter of a second (white
+for ordinary hits, a special's colour for specials), and the number and comic words pop out
+("Pat!", "Çat!", "ŞAAP!", "ZIRT!"). Heals send mint leaves up; when a fight ends, whatever is
+still in the air (leaves, a thrown slipper, motes) is cleared with it and every tile a special
+moved or lit is put back, never left frozen on the board. Specials have their own touches: the slipper and the ball leave trails, the yarn
 unrolls a thread, the remote puts a little old telly full of flickering static over its
 target's head while it's stunned, the Headman's announcement rolls out in sound waves, and
 big ones nudge the camera. Dad swats with
@@ -313,9 +323,8 @@ once, `Fighter.setItems`); a basic item dropped on someone who holds one becomes
 with a toast naming it, and so does one dropped on another basic item in the chest. While a basic
 item is held over one it would combine with, there or on a character, the finished item's card
 shows beside the hand ("Birleşince olur"). Selling a character puts its items back in the chest,
-and a star-up passes the copies' items on to the one that stays. Small icons on a dark plate
-under each health bar (or under the stars, in planning), with a little pointer down to the
-character, show who holds what, and every item has a
+and a star-up passes the copies' items on to the one that stays. Item tiles in a row under
+each health bar (or under the star badge, in planning) show who holds what, and every item has a
 tooltip with its stats, its effect and its recipe (a basic item lists all six things it can
 become). Bots give their items to their strongest characters, finishing a basic item first.
 
@@ -381,8 +390,16 @@ at round 10 (4.3 with twelve characters), and ★3s are rare.
 
 Stars follow the usual rule: health ×1.8 at ★2 and ×3.24 at ★3, attack damage and specials
 ×1.5 and ×2.25 (with both at ×1.8, a ★2 one-cost beat a ★1 three-cost of the same gold by far). A ★2 or ★3 also looks it: a glow round the
-edges of the body (silver at ★2, gold at ★3, `Unit.aura`), a ring on the ground under them (two
-gold ones at ★3), and bigger stars over the head, silver or gold, glowing.
+edges of the body (silver at ★2, gold at ★3, `Unit.aura`), and the badge on its bar.
+
+The bar over each character's head is laid out after TFT's (`src/game/overlay.ts`): a hexagon
+badge with rounded corners on the left, bronze at ★1, silver at ★2 and gold at ★3 (where it
+breathes), the stars stamped on it; then a dark frame with the health in segments (one per
+100, per 250 for the big threats), green for yours and red for theirs, a white band where it
+just went and white for a shield, and a slim blue mana bar under it that brightens when full;
+the items in a row of tiles beneath. On the bench and in planning only the badge (from ★2) and
+the items show. `tools/viewer/bars.html` shows every state on its own (`?zoom=3` to look
+closely).
 `python3 tools/balance/tune.py <id> hp=… damage=… value=…` and `tools/balance/trait.py <id>
 <values>` change a character or a trait together with the numbers in its card texts.
 
@@ -548,8 +565,8 @@ full board the game draws about 640 calls and 800k triangles a frame and runs at
 2880×1800 on an M-series Mac. On a slower computer it steps its quality down by itself: when
 frames stay under ~27 a second for a few seconds, it draws fewer pixels (down to one per
 screen pixel) and uses a smaller shadow map; it never steps back up, so it can't flicker.
-Effects free their own materials when they end, and the health bars measure the canvas once a
-frame rather than once per bar.
+Effects free their own materials when they end (but never shared ones), and the health bars
+measure the canvas once a frame rather than once per bar.
 
 Nothing should stop the game for a moment. While the menu loads, every character, every thrown
 thing, every effect and the hidden weather is drawn once out of sight: textures go up to the
@@ -562,6 +579,69 @@ changes how many lights every shader is built for, and rebuilding them all froze
 half a second at dusk and dawn. In a playthrough measured with the browser's long-task monitor,
 a first fight with all twelve characters and the round after it run without a single frame over
 50 ms.
+
+A whole match played by a script in a headless Chrome (two matches back to back, recording
+every frame, the shaders, the shapes and the memory each round) found what still caught:
+
+- **Shaders built during play:** a heavy blow's stones and the broom's swoosh made a material
+  per cast that nothing else shared, so its shader was built and thrown away every time; a
+  character fading (falling, leaving, coming back after a fight) turns see-through, another
+  shader; the first autumn leaf to land changed the leaf pile's shader. All are now built while
+  the game loads (the warm-up also fades the shelf's characters and builds again), the stones
+  share one material, and the leaf pile has its colours from the start. Covered materials (snow,
+  rain) share one shader instead of one per thickness.
+- **Shapes never freed:** every gull and dog built its own body, which a unit never frees (bodies
+  are normally shared): about 150 shapes more each threat round, for good. They're built once
+  now and copied. The other way round, a vendor leaving freed the painted prop's shape every
+  other vendor still held, and a throw freed the props' shared paints: shared things carry
+  `userData.keep` and are never freed by one user.
+- **Characters spawning:** the other side of a fight (a rival's team, up to ten, or a threat) was
+  built in the frame the fight started: each copy of a rig with its clips and props. It's now
+  built during planning, one character a frame and out of sight, and the fight takes those
+  (`prepareNextFight` in `main.ts`; whatever the fight doesn't take, because a piece moved or
+  grew since, is freed). The flinch layers every copy made from its hit clips are made once per
+  character and shared. Starting a fight went from 11–21 ms of script to about 3 ms in Chrome,
+  more in Safari, where making a character costs several times as much.
+- **Painting the HUD:** the hand-cut faces (`rough.css`) are filtered once into a layer of their
+  own (`will-change`), so a number changing on top, the tea's steam or a hover no longer runs the
+  filter again; the top bar writes only what changed (it runs four times a second); pulsing glows
+  move a blurred layer's opacity instead of animating a filter; the loading bar grows by scale.
+
+**Safari** (and every browser on an iPhone or iPad, which all use Safari's engine; `src/browser.ts`)
+builds shaders and fills pixels more slowly and draws SVG filters on the processor. Measured in
+Safari 27 on an M3 Pro through its WebDriver (`safaridriver`), cold loads and a few rounds each,
+the build before these changes against after:
+
+| | before | after |
+| --- | --- | --- |
+| menu ready (local files) | 1.66 s | 1.45 s |
+| frames drawn while loading | 7 | ~40 |
+| longest stall while loading | ~420 ms | ~150 ms |
+| time the page stood still while loading | 1.4 s | 0.7 s |
+| stall when a game starts | ~960 ms | ~400 ms |
+| frames over 100 ms in planning / fights | 15–31 / 28–70 | 6–8 / 14 |
+
+What it took there:
+
+- **No bent edges in Safari:** bending ~80 faces cost ~0.4 s every time the HUD was drawn anew
+  (a game starting, a new shop). Safari keeps the shapes, paint and shadows with straight edges
+  (`html.mh-flat`, `--mh-bend` in `rough.css`). Baking the noise into an image instead of
+  generating it didn't help: the bending itself is the cost.
+- **Smaller drawing:** the sun's shadow map is 2048 (4096 elsewhere), and a frame draws at most
+  5.2 million pixels (8.3 million elsewhere; a big Retina window at twice its size would be 15).
+- **Loading in slices:** while loading, the textures go to the graphics card and the hidden
+  first frame is drawn in slices of about 25 ms or 120 thousand triangles, with a pause between,
+  instead of in one piece (~190 ms and ~280 ms there). When each attack lands is worked out per
+  character the first time it's needed, and in the background once the menu is up, instead of
+  for all twenty during loading (~120 ms).
+- **The rest:** shader error checks, which make the browser wait for each shader, run only while
+  developing. The build targets Safari and iOS 16 (three.js's class static blocks stopped
+  16.0–16.3 with a syntax error). The HUD has Safari's own scrollbar rules and no long-press
+  picture menu on touch screens. The sounds start downloading once the models are in, not
+  alongside them.
+
+What's left there is reading the downloaded models (stalls of up to ~250 ms while they come in):
+smaller files (meshopt compression) would cut that and the download itself.
 
 Street assets live in `content/street.json` (type `texture`, `building` or `object`) and go
 through the same `npm run asset` stages: textures only have an image, which is published to

@@ -56,10 +56,12 @@ export class StunStars implements Effect {
     this.scene = scene;
     this.unit = unit;
     this.seconds = seconds;
-    starParts ??= {
-      geometry: new THREE.OctahedronGeometry(0.06),
-      material: new THREE.MeshStandardMaterial({ color: 0xf3d36b, emissive: 0x6b5a1a, roughness: 0.6 }),
-    };
+    if (!starParts) {
+      // shared by every stun: kept when a fight ends with one still showing
+      starParts = { geometry: new THREE.OctahedronGeometry(0.06), material: new THREE.MeshStandardMaterial({ color: 0xf3d36b, emissive: 0x6b5a1a, roughness: 0.6 }) };
+      starParts.geometry.userData.keep = true;
+      starParts.material.userData.keep = true;
+    }
     for (let i = 0; i < 3; i++) {
       const mesh = new THREE.Mesh(starParts.geometry, starParts.material);
       const angle = (i / 3) * Math.PI * 2;

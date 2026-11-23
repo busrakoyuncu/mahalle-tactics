@@ -19,7 +19,9 @@ import { Atmosphere, nightForRound, SEASONS } from "./atmosphere.ts";
 import { Board, type Tile } from "./board.ts";
 import { CAST, type Projectile, SHOP_ODDS, traitCounts, type TraitId, UNIT, type UnitDef } from "./game/cast.ts";
 import { CoinRow } from "./game/coins.ts";
-import { ABILITY_COLOR, Combat, type Fighter, type FighterSpec } from "./game/combat.ts";
+import { webkit } from "./browser.ts";
+import { ABILITY_COLOR, Combat, type Fighter, type FighterSpec, stoneMaterial } from "./game/combat.ts";
+import * as poly from "./game/polyfx.ts";
 import { type Hex, key, mirror, PLAYER_ROWS } from "./game/hex.ts";
 import { lang, type StringId, t, tx } from "./game/i18n.ts";
 import { InfoBox, type InfoSubject } from "./game/infobox.ts";
@@ -66,7 +68,21 @@ const renderer = (() => {
     throw error;
   }
 })();
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// Safari, and every browser on an iPhone or iPad (they all use Safari's engine), builds shaders
+// and fills pixels more slowly than Chrome: a smaller shadow map and fewer pixels there (browser.ts).
+// Pixels drawn a frame, at most: a big Retina window at twice its size is 15 million pixels
+// (each antialiased), so the sharpness steps down until it fits. `pixelStep` is how far the
+// slow-computer watch (watchSpeed) has stepped it down since.
+const PIXEL_BUDGET = webkit ? 5.2e6 : 8.3e6;
+let pixelStep = 0;
+function pixelRatioFor(w: number, h: number): number {
+  const fits = Math.sqrt(PIXEL_BUDGET / Math.max(1, w * h));
+  return Math.max(1, Math.min(devicePixelRatio, 2, fits) - pixelStep);
+}
+renderer.setPixelRatio(pixelRatioFor(innerWidth, innerHeight));
+// checking every shader for errors makes the browser wait for each to finish building, which
+// undoes building them in the background (and is slowest in Safari): only while developing
+renderer.debug.checkShaderErrors = import.meta.env.DEV;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -141,7 +157,7 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0dc, 2.4);
 sun.position.set(-8, 11, 5);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.mapSize.setScalar(webkit ? 2048 : 4096); // redrawn every frame; 2048 still gives ~73 texels a metre
 Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 40 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.02;
@@ -152,6 +168,7 @@ const atmosphere = new Atmosphere(scene, sun, hemi);
 function resize(): void {
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
+  renderer.setPixelRatio(pixelRatioFor(w, h));
   renderer.setSize(w, h, false);
   camera.clearViewOffset();
   camera.aspect = w / h;
@@ -302,12 +319,12 @@ const hud = new Hud(hudRoot, {
   },
 });
 
-// Sound: the files load in the background, and the browser lets them out after the first
-// click or key. Effects are panned by where they happen on screen. The control sits in the
-// bottom-left corner.
+// Sound: the files load in the background once the models are in (see ready.then: the 57 sound
+// files fetched at the same time slowed the models' download, which the loading bar waits on),
+// and the browser lets them out after the first click or key. Effects are panned by where they
+// happen on screen. The control sits in the bottom-left corner.
 new VolumeControl(document.body);
 installTooltips(); // any element with a data-tip, anywhere on screen
-void sound.load();
 // a soft click for the menus' and the planner's buttons (the shop's have their own sounds)
 const CLICKY = ".w-option, .w-extra, .w-lang, .w-switch button, .w-link, .pl-tile, .pl-slot, .pl-button, .pl-close, .rp-tab, .ga-tile, .ga-close, .ig-cell, .ig-make";
 addEventListener("click", (event) => (event.target as Element | null)?.closest?.(CLICKY) && sound.play("click"), { capture: true });
@@ -544,7 +561,10 @@ function matteProp(scene: THREE.Object3D): THREE.Object3D {
 function hanging(id: PaintedProp, height: number, grip: number, fallback: () => THREE.Group, x = 0.03): THREE.Group {
   const source = assets?.painted[id];
   if (!source) return fallback();
-  const model = source.clone(true);
+  const model = source.clone(true); // shares the loaded geometry: marked so a unit going keeps it
+  model.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.userData.keep = true;
+  });
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
   const k = height / size.y;
@@ -593,8 +613,22 @@ const ready = (async () => {
       special: releaseTime(m, m.animations.some((c) => c.name === "special") ? "special" : "point", def.specialBone ?? "RightHand"),
     };
   };
-  const release = Object.fromEntries(CAST.map((def) => [def.id, timing(models[def.id], def)])) as Record<string, Release>;
-  release.muteahhit = timing(developer, { projectile: "stamp" }); // he throws his papers
+  // Worked out the first time each is asked for (sampling every clip of all twenty at once took
+  // ~120 ms of loading in Safari); once the menu is up the rest are worked out in the
+  // background, one per pause (primeReleases).
+  const release = {} as Record<string, Release>;
+  const later = (id: string, make: () => Release) =>
+    Object.defineProperty(release, id, {
+      configurable: true,
+      enumerable: true,
+      get: () => {
+        const value = make();
+        Object.defineProperty(release, id, { value, enumerable: true });
+        return value;
+      },
+    });
+  for (const def of CAST) later(def.id, () => timing(models[def.id], def));
+  later("muteahhit", () => timing(developer, { projectile: "stamp" })); // he throws his papers
   const looks: ThreatLooks = { cast: models, developer, bulldozer: facingForward(bulldozer) };
   const painted = Object.fromEntries(held.filter(([, scene]) => scene)) as Partial<Record<PaintedProp, THREE.Object3D>>;
   return { street, models, release, looks, painted };
@@ -628,6 +662,7 @@ ready.catch((error: unknown) => {
 });
 ready.then(async (a) => {
   assets = a;
+  void sound.load(); // now, not with the models: see the note by the volume control
   atmosphere.attach(a.street);
   atmosphere.cover(board.group, 0.3); // only a dusting on the board, so it stays readable
   for (const crate of crates) atmosphere.cover(crate, 0.7);
@@ -639,7 +674,21 @@ ready.then(async (a) => {
   }
   welcome.setProgress(1);
   welcome.setLoading(false);
+  primeReleases(a.release);
 });
+
+// When each character's attacks land, worked out in the background once the menu is up: one
+// character per pause, so a fight never waits for them.
+function primeReleases(release: Record<string, Release>): void {
+  const ids = Object.keys(release);
+  const next = () => {
+    const id = ids.shift();
+    if (!id) return;
+    void release[id]; // the getter works it out and keeps it
+    setTimeout(next, 30);
+  };
+  setTimeout(next, 500);
+}
 
 // Everything the game will draw, drawn once while the menu loads: every character's textures
 // go up to the graphics card and every kind of material, the weather and the effects get its
@@ -647,9 +696,11 @@ ready.then(async (a) => {
 // game stopped for a moment (50 to 120 ms) to do it.
 async function warmUp(): Promise<void> {
   const shelf = new THREE.Group(); // in front of the camera for one compile, never on screen
-  for (const id of Object.keys(assets!.models)) shelf.add(makeUnit(id, 1).root);
-  for (const id of Object.keys(assets!.models)) shelf.add(makeUnit(id, 2).root); // with the star glow
-  for (const kind of ["gull", "dog", "snatcher", "bulldozer", "developer"] as const) shelf.add(threatUnit(kind, 1, assets!.looks).root);
+  const units: Unit[] = [];
+  for (const id of Object.keys(assets!.models)) units.push(makeUnit(id, 1));
+  for (const id of Object.keys(assets!.models)) units.push(makeUnit(id, 2)); // with the star glow
+  for (const kind of ["gull", "dog", "snatcher", "bulldozer", "developer"] as const) units.push(threatUnit(kind, 1, assets!.looks));
+  for (const unit of units) shelf.add(unit.root);
   const maps = [props.impactTexture(), props.streakTexture(), props.plusTexture(), props.puffTexture(), props.dotTexture(), goldStar()];
   for (const color of new Set(Object.values(ABILITY_COLOR))) maps.push(props.impactTexture(color), props.twinkleTexture(color));
   for (const map of maps) shelf.add(new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })));
@@ -663,7 +714,12 @@ async function warmUp(): Promise<void> {
   ribbon.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
   ribbon.setAttribute("color", new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 4));
   shelf.add(new THREE.Mesh(ribbon, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide })));
-  shelf.add(new THREE.Mesh(DUST_RING, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })));
+  shelf.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })));
+  // a heavy blow's cracks and pebbles (their shaders were built on every cast: nothing else
+  // kept them)
+  shelf.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 1), stoneMaterial()));
+  for (const piece of poly.samples()) shelf.add(piece); // the low-poly bits specials are made of
+  shelf.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: props.crackTexture(), transparent: true, opacity: 0, depthWrite: false })));
   scene.add(shelf);
   // the weather and the seasons' pieces are hidden until their time: shown for the compile
   const hidden: THREE.Object3D[] = [];
@@ -674,13 +730,32 @@ async function warmUp(): Promise<void> {
     }
   });
   try {
+    // The work is cut into slices of about 25 ms with a pause between them, so the page keeps
+    // drawing (the loading bar moves) instead of standing still for a quarter of a second at a
+    // time: in Safari the uploads took ~190 ms and the frame ~280 ms, each in one piece.
+    const textures = new Set<THREE.Texture>();
     shelf.traverse((o) => {
       const material = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
       for (const m of material ? (Array.isArray(material) ? material : [material]) : []) {
-        for (const value of Object.values(m)) if ((value as THREE.Texture | null)?.isTexture) renderer.initTexture(value as THREE.Texture);
+        for (const value of Object.values(m)) if ((value as THREE.Texture | null)?.isTexture) textures.add(value as THREE.Texture);
       }
     });
+    let slice = performance.now();
+    const breathe = async () => {
+      if (performance.now() - slice < 25) return;
+      await new Promise((r) => setTimeout(r, 0));
+      slice = performance.now();
+    };
+    for (const texture of textures) {
+      renderer.initTexture(texture);
+      await breathe();
+    }
     await renderer.compileAsync(scene, camera);
+    // and see-through: a character fading (falling, leaving, coming back after a fight) turns
+    // see-through, another shader. The shelf's materials keep both, so it's built once, now.
+    for (const unit of units) unit.fade(0.5);
+    await renderer.compileAsync(scene, camera);
+    for (const unit of units) unit.fade(1);
     // and one frame drawn behind the menu with nothing culled, so every shape (the street's
     // and the characters') and the shadow map go up to the graphics card now rather than on
     // the first frame of a game (that froze it for two seconds)
@@ -691,7 +766,31 @@ async function warmUp(): Promise<void> {
         o.frustumCulled = false;
       }
     });
-    renderer.render(scene, camera);
+    // drawn a part at a time (about 120 thousand triangles each), the rest hidden: each shape
+    // still goes up once, and no single frame does it all. Lights stay as they are (switching
+    // one off would rebuild every shader).
+    const drawn: THREE.Object3D[][] = [[]];
+    let triangles = 0;
+    scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh && !(o as THREE.Points).isPoints && !(o as THREE.Line).isLine && !(o as THREE.Sprite).isSprite) return;
+      const g = mesh.geometry;
+      const count = (g?.index ? g.index.count : (g?.attributes.position?.count ?? 0)) / 3;
+      triangles += count * ((o as THREE.InstancedMesh).isInstancedMesh ? Math.max(1, (o as THREE.InstancedMesh).count) : 1);
+      drawn[drawn.length - 1].push(o);
+      if (triangles > 120_000) {
+        drawn.push([]);
+        triangles = 0;
+      }
+    });
+    const all = drawn.flat();
+    for (const part of drawn) {
+      for (const o of all) o.visible = false;
+      for (const o of part) o.visible = true;
+      renderer.render(scene, camera);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    for (const o of all) o.visible = true; // as they were (the hidden ones are hidden again below)
     for (const o of culled) o.frustumCulled = true;
   } finally {
     for (const o of hidden) o.visible = false;
@@ -711,32 +810,20 @@ interface View extends BarSource {
 const views = new Map<number, View>();
 let match: Match | undefined;
 
-// What a star looks like beyond its size: a glow round the body's edges and a ring on the
-// ground, silver at ★2 and gold at ★3 (two rings).
-const STAR_LOOK: Record<number, { rim: number; strength: number; ring: number; opacity: number }> = {
-  2: { rim: 0xb4d4ff, strength: 0.55, ring: 0xcfe2ff, opacity: 0.6 },
-  3: { rim: 0xffc94a, strength: 0.85, ring: 0xffd36a, opacity: 0.8 },
+// What a star looks like beyond its size: a glow round the body's edges, silver at ★2 and gold
+// at ★3. (There were rings on the ground too; the stars are on the badge of the bar over the
+// head now, and nothing draws circles round the characters.)
+const STAR_LOOK: Record<number, { rim: number; strength: number }> = {
+  2: { rim: 0xb4d4ff, strength: 0.55 },
+  3: { rim: 0xffc94a, strength: 0.85 },
 };
-function starBase(star: number): THREE.Mesh[] {
-  const look = STAR_LOOK[star];
-  return (star === 3 ? [[0.36, 0.42], [0.46, 0.49]] : [[0.37, 0.42]]).map(([inner, outer]) => {
-    const ring = props.ring(look.ring, inner, outer); // its own, so it fades with its wearer
-    (ring.material as THREE.MeshBasicMaterial).opacity = look.opacity;
-    ring.position.y = 0.02;
-    ring.renderOrder = 1;
-    return ring;
-  });
-}
 
 function makeUnit(id: string, star: number): Unit {
   const def = UNIT[id];
   const unit = new Unit(assets!.models[id], def.height);
   unit.root.scale.setScalar(STAR_SCALE[star]);
   const look = STAR_LOOK[star];
-  if (look) {
-    unit.aura(look.rim, look.strength);
-    for (const ring of starBase(star)) unit.wear(ring);
-  }
+  if (look) unit.aura(look.rim, look.strength);
   // What each of them carries, held the way it would be (see Unit.grasp). With the arms
   // hanging in the idle pose, things point forward and a little down out of the fist rather
   // than hang down the leg; handles sit in a fist, the broom and the cane stand to the ground,
@@ -1132,8 +1219,8 @@ function rivalSpot(place: Place): THREE.Vector3 {
 // They face across the board, at you.
 const rivalFacing = (_place: Place) => 0;
 
-function addEnemyView(uid: number, id: string, star: 1 | 2 | 3, place: Place, piece?: Piece): EnemyView {
-  const unit = makeUnit(id, star);
+function addEnemyView(uid: number, id: string, star: 1 | 2 | 3, place: Place, piece?: Piece, reuse = false): EnemyView {
+  const unit = (reuse ? takePrepared(uid, id, star) : undefined) ?? makeUnit(id, star);
   unit.root.position.copy(rivalSpot(place));
   unit.root.rotation.y = rivalFacing(place);
   const def = UNIT[id];
@@ -1177,6 +1264,61 @@ function clearRival(): void {
   rivalQueue = [];
 }
 
+// The next fight's other side, built during planning one character a frame and kept out of sight.
+// Building a whole team in the frame a fight started (copying each rig, its clips and its props,
+// up to ten at once) froze the game for a moment as they spawned, worst in Safari. The fight takes
+// these (addEnemyView, placeThreat) instead of making its own; whatever it doesn't take is freed.
+const prepared = { rival: new Map<number, Unit>(), threat: [] as (Unit | undefined)[], threatStage: -1 };
+let preparing: (() => void)[] = [];
+
+function prepareNextFight(): void {
+  dropPrepared();
+  if (!match || !assets) return;
+  const looks = assets.looks;
+  const threat = match.threatNow();
+  if (threat) {
+    prepared.threatStage = match.stage;
+    threat.units.forEach((spec, i) =>
+      preparing.push(() => {
+        const unit = threatUnit(spec.model, spec.def.height, looks);
+        unit.root.userData.made = spec.model;
+        prepared.threat[i] = unit;
+      }),
+    );
+    return;
+  }
+  const who = nextOpponent();
+  for (const piece of who?.pieces ?? []) {
+    if (!(piece.place.kind === "board" || shownOnBench(piece.place))) continue;
+    const { uid, id, star } = piece;
+    preparing.push(() => {
+      const unit = makeUnit(id, star);
+      scene.remove(unit.root); // out of sight until the fight
+      unit.root.userData.made = `${id}/${star}`;
+      prepared.rival.set(uid, unit);
+    });
+  }
+}
+
+// Frees whatever was prepared and not taken (and stops preparing).
+function dropPrepared(): void {
+  preparing = [];
+  for (const unit of prepared.rival.values()) unit.dispose();
+  for (const unit of prepared.threat) unit?.dispose();
+  prepared.rival.clear();
+  prepared.threat = [];
+  prepared.threatStage = -1;
+}
+
+// A prepared character for this piece, if one was made for it (the same character and star).
+function takePrepared(uid: number, id: string, star: number): Unit | undefined {
+  const unit = prepared.rival.get(uid);
+  if (!unit || unit.root.userData.made !== `${id}/${star}`) return undefined;
+  prepared.rival.delete(uid);
+  scene.add(unit.root);
+  return unit;
+}
+
 // Two people on one screen take turns (src/game/match.ts: `current`, `fights`); one is the
 // usual game against three bots.
 let hotseat = false;
@@ -1187,15 +1329,16 @@ const nextOpponent = (): Player | undefined => match?.peekFights().find((f) => f
 const avatarOf = (p: Player) => (p.bot ? (AVATARS[p.name] ?? "amca") : ["anne", "baba"][match?.humans.indexOf(p) ?? 0] ?? "anne");
 
 // `before` is what they had before this round's shopping; without it, the team is shown as it
-// is. `who` shows someone else's board (scouting) instead of your next opponent's.
-function showRival(before?: Snapshot, who?: Player): void {
+// is. `who` shows someone else's board (scouting) instead of your next opponent's. `reuse`: the
+// characters prepared for the fight are taken (prepareNextFight).
+function showRival(before?: Snapshot, who?: Player, reuse = false): void {
   clearRival();
   if (!match) return;
   rival = who ?? nextOpponent();
   if (!rival) return;
   const r = rival;
   if (!before) {
-    for (const piece of r.pieces) if (piece.place.kind === "board" || shownOnBench(piece.place)) addEnemyView(piece.uid, piece.id, piece.star, piece.place, piece);
+    for (const piece of r.pieces) if (piece.place.kind === "board" || shownOnBench(piece.place)) addEnemyView(piece.uid, piece.id, piece.star, piece.place, piece, reuse);
     return;
   }
   for (const [uid, b] of before) {
@@ -1399,6 +1542,7 @@ function resumeGame(): void {
   abandonFight();
   for (const view of [...views.values()]) dropView(view);
   clearRival();
+  dropPrepared();
   visiting = undefined;
   lastReport = null;
   match = saved.match;
@@ -1471,6 +1615,7 @@ function newGame(names?: string[]): void {
   abandonFight();
   for (const view of [...views.values()]) dropView(view);
   clearRival();
+  dropPrepared();
   visiting = undefined;
   lastReport = null;
   hotseat = !!names && names.length > 1;
@@ -1541,6 +1686,7 @@ function startPlanning(first = false, resumed = false): void {
   visiting = undefined;
   clearRival(); // your table is yours while you plan: the rival arrives when the fight starts
   pendingShop = nextRival && rivalBefore ? { who: nextRival, before: rivalBefore } : undefined;
+  prepareNextFight(); // their team, built a character a frame while you plan
   renderHud();
   saveGame();
   offerTurn();
@@ -1591,6 +1737,7 @@ function handOver(next: Player): void {
   switchTo(next);
   timeLeft = timeTotal;
   pendingShop = undefined;
+  prepareNextFight(); // the next of you meets someone else
   saveGame(); // the first one's planning kept (a reload starts the round's planning again, theirs included)
   offerTurn();
 }
@@ -1656,14 +1803,20 @@ function fightOne(): void {
   pendingShop = undefined;
   if (threat) {
     // the threat lands on the far half
-    threatUnits = threat.units.map((u) => placeThreat(u));
+    // the ones prepared while planning, where they match (the rest are freed below)
+    const ready = prepared.threatStage === match.stage ? prepared.threat : [];
+    threatUnits = threat.units.map((u, i) => {
+      const unit = ready[i]?.root.userData.made === u.model ? ready[i] : undefined;
+      if (unit) ready[i] = undefined;
+      return placeThreat(u, unit);
+    });
     dropIn(threatUnits.map((t) => t.unit));
     for (const t of threatUnits) {
       fightingUnits.add(t.unit);
       specs.push({ def: t.spec.def, star: 1, side: 1, hex: mirror(t.spec.hex), unit: t.unit, release: threatRelease(t.spec) });
     }
   } else {
-    showRival(undefined, opponent);
+    showRival(undefined, opponent, true);
     dropIn(enemyViews.map((e) => e.unit));
     for (const e of enemyViews) {
       if (!e.piece || e.piece.place.kind !== "board") continue;
@@ -1672,11 +1825,13 @@ function fightOne(): void {
       specs.push({ def: UNIT[e.piece.id], star: e.piece.star, side: 1, hex: mirror(e.piece.place.hex), unit: e.unit, release: assets.release[e.piece.id], items: e.piece.items });
     }
   }
+  dropPrepared(); // what this fight didn't take (a piece moved or grew since)
   combat = new Combat(specs, {
     scene,
     camera,
     overlay,
     center: (h) => board.tile(h.col, h.row).center.clone(),
+    tile: (h) => board.tile(h.col, h.row), // specials jolt and light the tiles themselves
     shake: (amount) => (cameraShake = Math.max(cameraShake, amount)),
     sound: (id, at) => sound.play(id, { at }),
     night: nightForRound(match.roundsPlayed) > 0.5,
@@ -1739,47 +1894,32 @@ function dropIn(units: Unit[], fight = true): void {
   if (fight) fightIntro = units.length * 0.08 + 0.75;
 }
 
-// A little puff of dust where something lands.
 // A landing, cartoon style: little dust clouds pop out at the feet to either side and drift
-// apart as they shrink away, over a faint ring spreading on the ground. Gone in under half a
-// second.
-const DUST_RING = new THREE.RingGeometry(0.34, 0.4, 40).rotateX(-Math.PI / 2);
+// apart as they shrink away. Gone in under half a second.
 function dust(at: THREE.Vector3): void {
   const ground = at.clone().setY(at.y + 0.02);
   const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
   const toward = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 2).setY(0).normalize();
+  // low-poly puffs (polyfx.ts), like the fights' dust
   const clouds = [-1, 1, -1, 1].slice(0, 3 + Math.round(Math.random())).map((side, i) => {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: props.puffTexture(), transparent: true, depthWrite: false }));
-    sprite.material.rotation = (Math.random() - 0.5) * 0.5;
-    sprite.center.set(0.5, 0.2); // sits on the ground rather than floating at its middle
-    scene.add(sprite);
+    const puff = poly.puff();
+    scene.add(puff);
     const out = right.clone().multiplyScalar(side * (0.5 + 0.3 * Math.floor(i / 2))).addScaledVector(toward, (i >= 2 ? -0.18 : 0.12) + (Math.random() - 0.5) * 0.08);
-    return { sprite, out, size: 0.2 + Math.random() * 0.06 - Math.floor(i / 2) * 0.05, delay: i * 0.03 };
+    return { puff, out, size: 1.5 + Math.random() * 0.4 - Math.floor(i / 2) * 0.35, delay: i * 0.03 };
   });
-  const ring = new THREE.Mesh(DUST_RING, new THREE.MeshBasicMaterial({ color: 0xf4ecdd, transparent: true, opacity: 0.45, depthWrite: false }));
-  ring.position.copy(ground);
-  scene.add(ring);
   tween(
     0.42,
     (k) => {
       for (const c of clouds) {
         const q = Math.max(0, Math.min(1, (k - c.delay) / (1 - c.delay)));
         const pop = q < 0.3 ? 1 - (1 - q / 0.3) ** 2 : 1 - ((q - 0.3) / 0.7) ** 1.6;
-        c.sprite.position.copy(ground).addScaledVector(c.out, 0.18 + 0.32 * (1 - (1 - q) ** 2));
-        c.sprite.position.y += q * 0.05;
-        c.sprite.scale.setScalar(c.size * Math.max(0, pop));
-        c.sprite.material.opacity = q <= 0 ? 0 : q < 0.6 ? 1 : 1 - (q - 0.6) / 0.4;
+        c.puff.position.copy(ground).addScaledVector(c.out, 0.18 + 0.32 * (1 - (1 - q) ** 2));
+        c.puff.position.y += q * 0.05;
+        c.puff.scale.setScalar(c.size * Math.max(0, pop));
       }
-      ring.scale.setScalar(0.55 + ease(k) * 0.75);
-      ring.material.opacity = 0.45 * (1 - k);
     },
     () => {
-      for (const c of clouds) {
-        scene.remove(c.sprite);
-        c.sprite.material.dispose();
-      }
-      scene.remove(ring);
-      ring.material.dispose();
+      for (const c of clouds) scene.remove(c.puff); // its shapes and paint are shared (kept)
     },
   );
 }
@@ -1922,8 +2062,8 @@ let fightThreat: Threat | undefined; // what this fight is against, if not a riv
 let threatUnits: { unit: Unit; spec: ThreatUnit }[] = [];
 
 // A threat's unit on the far half, facing you.
-function placeThreat(spec: ThreatUnit): { unit: Unit; spec: ThreatUnit } {
-  const unit = threatUnit(spec.model, spec.def.height, assets!.looks);
+function placeThreat(spec: ThreatUnit, ready?: Unit): { unit: Unit; spec: ThreatUnit } {
+  const unit = ready ?? threatUnit(spec.model, spec.def.height, assets!.looks);
   const hex = mirror(spec.hex);
   unit.root.position.copy(board.tile(hex.col, hex.row).center);
   unit.root.rotation.y = 0;
@@ -2043,6 +2183,7 @@ function toMenu(): void {
   hud.hide(true);
   resize();
   for (const view of [...views.values()]) dropView(view);
+  dropPrepared();
   match = undefined;
   welcome.show();
 }
@@ -2649,8 +2790,10 @@ function watchSpeed(real: number): void {
   speed.slow = fps < 27 ? speed.slow + 1 : 0;
   if (speed.slow < 2) return;
   speed.slow = 0;
-  const ratio = renderer.getPixelRatio();
-  if (ratio > 1) renderer.setPixelRatio(Math.max(1, ratio - 0.25)); // keeps the canvas size
+  if (renderer.getPixelRatio() > 1) {
+    pixelStep += 0.25;
+    renderer.setPixelRatio(pixelRatioFor(canvas.clientWidth, canvas.clientHeight)); // keeps the canvas size
+  }
   if (sun.shadow.mapSize.x > 2048) {
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.map?.dispose();
@@ -2717,6 +2860,7 @@ function frame(time: number): void {
     animateThreat(unit, spec.model, elapsed);
   }
   updateRival(dt);
+  if (phase === "planning") preparing.shift()?.(); // the next fight's side, a character a frame
   if (drag) {
     // a carried piece: a slow dangle and a small bob, plus the lean from moving it
     const root = drag.view.unit.root;

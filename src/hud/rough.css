@@ -8,6 +8,8 @@
      --skin-cut     which edge: url(#mh-edge-a|b|c), url(#mh-paper-a|b|c), url(#mh-sheet)
      --skin-drop    drop-shadow()s, after the edge is bent, so shadows follow it
    For no bending or no shadow, set them to opacity(1), which does nothing.
+   In Safari (html.mh-flat, see rough.ts) nothing is bent: --mh-bend turns every edge filter off,
+   as Safari draws them on the processor and they made the HUD slow to appear.
    A piece that is positioned already (absolute, fixed) keeps that; the rest become relative. */
 
 :where(
@@ -62,6 +64,16 @@
   box-shadow: var(--skin-inset, none);
   outline: var(--skin-line, none);
   outline-offset: var(--skin-line-at, 0);
-  filter: var(--skin-cut, url(#mh-edge-a)) var(--skin-drop, opacity(1));
+  filter: var(--mh-bend, var(--skin-cut, url(#mh-edge-a))) var(--skin-drop, opacity(1));
   pointer-events: none;
+  /* its own layer, drawn once: text changing on top of it (the clock, the gold) or the piece
+     moving (a hover lift) doesn't run the edge filter again. Safari runs SVG filters on the
+     processor, not the graphics card, so there this is the difference between drawing each face
+     once and drawing it on every change. */
+  will-change: transform;
+}
+
+/* Safari: straight edges, the shapes, paint and shadows kept (see the note at the top) */
+html.mh-flat {
+  --mh-bend: opacity(1);
 }
