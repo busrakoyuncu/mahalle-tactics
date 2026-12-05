@@ -1,0 +1,9 @@
+dist
+release
+node_modules
+package-lock.json
+public
+art
+content
+assets-licenses.json
+*.md
