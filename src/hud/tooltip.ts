@@ -51,7 +51,8 @@ export function installTooltips(): void {
     current = null;
     tip.hidden = true;
   };
-  const owner = (node: EventTarget | null) => ((node as Element | null)?.closest?.("[data-tip], [data-tip-rich]") as HTMLElement | null) ?? null;
+  const owner = (node: EventTarget | null) =>
+    ((node as Element | null)?.closest?.("[data-tip], [data-tip-rich]") as HTMLElement | null) ?? null;
 
   document.addEventListener("pointerover", (event) => {
     const target = owner(event.target);

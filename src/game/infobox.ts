@@ -12,7 +12,11 @@ import "./infobox.css";
 
 type Child = Node | string | null | undefined | false;
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", ...children: Child[]): HTMLElementTagNameMap[K] {
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = "",
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
   for (const child of children) if (child) node.append(child);
@@ -120,7 +124,9 @@ export class InfoBox {
       // the count against the next step (or the top one, once reached), as in the traits list
       const steps = TRAITS[id].breakpoints;
       const next = steps.find((b) => b > count) ?? steps[steps.length - 1];
-      traits.append(el("span", `ib-trait ${active ? "on" : ""}`, traitIcon(id), `${tx(TRAITS[id].name)} ${count}/${next}`));
+      traits.append(
+        el("span", `ib-trait ${active ? "on" : ""}`, traitIcon(id), `${tx(TRAITS[id].name)} ${count}/${next}`),
+      );
     }
 
     // what it holds, in its three places; each item shows its card on hover
@@ -132,7 +138,8 @@ export class InfoBox {
       held.append(slot);
     }
 
-    const stat = (icon: SVGSVGElement, label: string, value: string) => el("div", "ib-stat", icon, el("span", "ib-stat-text", el("strong", "", value), el("span", "", label)));
+    const stat = (icon: SVGSVGElement, label: string, value: string) =>
+      el("div", "ib-stat", icon, el("span", "ib-stat-text", el("strong", "", value), el("span", "", label)));
     this.root.className = `infobox side-${s.side} cost-${def.cost}`;
     this.root.replaceChildren(
       close,
@@ -151,18 +158,33 @@ export class InfoBox {
       roleChips(def),
       traits,
       held,
-      el("div", "ib-bars", el("div", "ib-bar", this.hpFill, this.hpText), el("div", "ib-bar mana", this.manaFill, this.manaText)),
+      el(
+        "div",
+        "ib-bars",
+        el("div", "ib-bar", this.hpFill, this.hpText),
+        el("div", "ib-bar mana", this.manaFill, this.manaText),
+      ),
       el(
         "div",
         "ib-stats",
         stat(statIcon("health"), tx(LABELS.health), String(maxHp)),
-        stat(statIcon("damage"), tx(LABELS.damage), String(Math.round(def.damage * STAR_DAMAGE[star] * (1 + (boost.damage ?? 0))))),
+        stat(
+          statIcon("damage"),
+          tx(LABELS.damage),
+          String(Math.round(def.damage * STAR_DAMAGE[star] * (1 + (boost.damage ?? 0)))),
+        ),
         stat(statIcon("speed"), tx(LABELS.speed), (def.attackSpeed * (1 + (boost.attackSpeed ?? 0))).toFixed(2)),
         stat(statIcon("mana"), tx(LABELS.mana), `${def.startMana}/${def.mana}`),
         stat(statIcon("range"), tx(LABELS.range), def.range > 1 ? `${def.range}` : tx(LABELS.melee)),
       ),
       el("div", "ib-move", el("span", "ib-kicker", tx(LABELS.attack)), el("p", "", tx(def.attackName))),
-      el("div", "ib-special", el("span", "ib-kicker", tx(LABELS.special)), el("strong", "ib-special-name", tx(def.ability.name)), el("p", "", tx(def.ability.text))),
+      el(
+        "div",
+        "ib-special",
+        el("span", "ib-kicker", tx(LABELS.special)),
+        el("strong", "ib-special-name", tx(def.ability.name)),
+        el("p", "", tx(def.ability.text)),
+      ),
     );
     const hp = Math.round(live?.hp ?? maxHp);
     const mana = Math.round(live?.mana ?? def.startMana);

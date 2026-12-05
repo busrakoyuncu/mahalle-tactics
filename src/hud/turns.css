@@ -37,7 +37,11 @@
   animation: turns-in 0.3s cubic-bezier(0.3, 1.15, 0.5, 1);
 }
 @keyframes turns-in {
-  from { opacity: 0; scale: 0.92; rotate: -2deg; }
+  from {
+    opacity: 0;
+    scale: 0.92;
+    rotate: -2deg;
+  }
 }
 /* a strip of washi tape holding the paper up */
 .pass-panel::before,
@@ -68,7 +72,10 @@
   overflow: hidden;
   border-radius: 50%;
   background: #e9d9b8;
-  box-shadow: 0 0 0 4px #fffaee, 0 0 0 7px #c86e6f, 0 6px 14px rgb(30 22 36 / 0.3);
+  box-shadow:
+    0 0 0 4px #fffaee,
+    0 0 0 7px #c86e6f,
+    0 6px 14px rgb(30 22 36 / 0.3);
 }
 .pass-face img {
   width: 100%;
@@ -104,7 +111,10 @@
   --skin-inset: inset 0 1px 0 rgb(255 255 255 / 0.25);
   --skin-drop: drop-shadow(0 3px 0 #7a3237) drop-shadow(0 4px 4px rgb(40 30 45 / 0.25));
   color: #fff;
-  font: 700 15px/1 "Grandstander", system-ui, sans-serif;
+  font:
+    700 15px/1 "Grandstander",
+    system-ui,
+    sans-serif;
   text-shadow: 0 1px 0 rgb(80 30 34 / 0.45);
   cursor: pointer;
   rotate: -1deg;
@@ -190,7 +200,9 @@
   object-fit: cover;
   object-position: top;
   border-radius: 10px;
-  box-shadow: 0 0 0 2px #fffaee, 0 0 0 3.5px rgb(92 79 98 / 0.3);
+  box-shadow:
+    0 0 0 2px #fffaee,
+    0 0 0 3.5px rgb(92 79 98 / 0.3);
 }
 .rw-big {
   width: 48px;
@@ -212,10 +224,16 @@
   line-height: 1.3;
 }
 @media (max-width: 560px) {
-  .rw-cards { grid-template-columns: 1fr; }
-  .rw-card { min-height: 0; }
+  .rw-cards {
+    grid-template-columns: 1fr;
+  }
+  .rw-card {
+    min-height: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .pass-panel,
-  .reward-panel { animation: none; }
+  .reward-panel {
+    animation: none;
+  }
 }

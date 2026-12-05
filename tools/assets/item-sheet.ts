@@ -57,7 +57,18 @@ async function main(): Promise<void> {
   const url = data?.images?.[0]?.url;
   if (!url) throw new Error(`${ENDPOINT} returned no image (request ${requestId})`);
   await writeFile(join(dir, name), await fal.download(url));
-  await appendFile(join(dir, "log.jsonl"), JSON.stringify({ at: new Date().toISOString(), stage: "image", endpoint: ENDPOINT, request_id: requestId, price_usd: PRICE, to: name, input }) + "\n");
+  await appendFile(
+    join(dir, "log.jsonl"),
+    JSON.stringify({
+      at: new Date().toISOString(),
+      stage: "image",
+      endpoint: ENDPOINT,
+      request_id: requestId,
+      price_usd: PRICE,
+      to: name,
+      input,
+    }) + "\n",
+  );
   console.log(`  saved art/items/${name}`);
 }
 

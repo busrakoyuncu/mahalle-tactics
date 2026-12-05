@@ -272,7 +272,8 @@ class SoundBoard {
 
   private context(): AudioContext | undefined {
     if (this.ctx) return this.ctx;
-    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const Ctor =
+      window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return undefined;
     const ctx = new Ctor();
     this.ctx = ctx;
@@ -299,7 +300,8 @@ class SoundBoard {
     if (!ctx || !this.master) return;
     const s = this.settings;
     this.master.gain.setTargetAtTime(s.muted ? 0 : 1, ctx.currentTime, 0.05);
-    for (const group of ["fx", "ui", "street"] as Group[]) this.groups.get(group)!.gain.setTargetAtTime(s.effects, ctx.currentTime, 0.05);
+    for (const group of ["fx", "ui", "street"] as Group[])
+      this.groups.get(group)!.gain.setTargetAtTime(s.effects, ctx.currentTime, 0.05);
     this.groups.get("music")!.gain.setTargetAtTime(s.music * 0.6, ctx.currentTime, 0.05);
   }
 

@@ -25,7 +25,19 @@ import * as poly from "./game/polyfx.ts";
 import { type Hex, key, mirror, PLAYER_ROWS } from "./game/hex.ts";
 import { lang, type StringId, t, tx } from "./game/i18n.ts";
 import { InfoBox, type InfoSubject } from "./game/infobox.ts";
-import { BENCH_SIZE, type FightResult, growCost, Match, MAX_TEAM, type Piece, type Place, type Player, REROLL_COST, type RoundOutcome, sellValue } from "./game/match.ts";
+import {
+  BENCH_SIZE,
+  type FightResult,
+  growCost,
+  Match,
+  MAX_TEAM,
+  type Piece,
+  type Place,
+  type Player,
+  REROLL_COST,
+  type RoundOutcome,
+  sellValue,
+} from "./game/match.ts";
 import { type BarSource, Overlay } from "./game/overlay.ts";
 import * as props from "./game/props.ts";
 import type { HudState, PlayerRow, ReportRow, ShopCard } from "./hud/data.ts";
@@ -46,7 +58,14 @@ import { PassCard, RewardPicker } from "./hud/turns.ts";
 import { fatal } from "./fatal.ts";
 import { type Threat, type ThreatUnit } from "./game/threats.ts";
 import { animateThreat, facingForward, type ThreatLooks, threatUnit } from "./threat-models.ts";
-import { combine as combineItems, equipResult, isComponent, type ItemId, ITEMS, randomComponent } from "./game/items.ts";
+import {
+  combine as combineItems,
+  equipResult,
+  isComponent,
+  type ItemId,
+  ITEMS,
+  randomComponent,
+} from "./game/items.ts";
 import { itemCard, itemIcon } from "./hud/item-icons.ts";
 import { TRAIT_COLOR } from "./hud/trait-icons.ts";
 
@@ -196,7 +215,8 @@ const ROUND_CARD = 78; // px kept clear at the top for the round card, until it 
 // then it stands back just far enough for everything in FRAME to fit, evened out top and bottom.
 function frameHome(w: number, h: number): void {
   const shop = hud.shopRect;
-  const bottom = shop.height > 0 ? THREE.MathUtils.clamp(shop.top - canvas.getBoundingClientRect().top - 6, h * 0.5, h) : h;
+  const bottom =
+    shop.height > 0 ? THREE.MathUtils.clamp(shop.top - canvas.getBoundingClientRect().top - 6, h * 0.5, h) : h;
   document.documentElement.style.setProperty("--shop-top", `${Math.round(bottom)}px`); // the traits list centres on it
   const card = document.querySelector(".hud-top")?.getBoundingClientRect();
   // clear of the round card, though never more than a third of the band (a very short window)
@@ -326,11 +346,15 @@ const hud = new Hud(hudRoot, {
 new VolumeControl(document.body);
 installTooltips(); // any element with a data-tip, anywhere on screen
 // a soft click for the menus' and the planner's buttons (the shop's have their own sounds)
-const CLICKY = ".w-option, .w-extra, .w-lang, .w-switch button, .w-link, .pl-tile, .pl-slot, .pl-button, .pl-close, .rp-tab, .ga-tile, .ga-close, .ig-cell, .ig-make";
-addEventListener("click", (event) => (event.target as Element | null)?.closest?.(CLICKY) && sound.play("click"), { capture: true });
+const CLICKY =
+  ".w-option, .w-extra, .w-lang, .w-switch button, .w-link, .pl-tile, .pl-slot, .pl-button, .pl-close, .rp-tab, .ga-tile, .ga-close, .ig-cell, .ig-make";
+addEventListener("click", (event) => (event.target as Element | null)?.closest?.(CLICKY) && sound.play("click"), {
+  capture: true,
+});
 // Browsers let sound start only from a user's gesture; on touch screens that's the release, not
 // the press, so every kind is tried.
-for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) addEventListener(type, () => sound.unlock(), { capture: true });
+for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"])
+  addEventListener(type, () => sound.unlock(), { capture: true });
 document.addEventListener("visibilitychange", () => sound.setAway(document.hidden));
 sound.setPanner((at) => (at as THREE.Vector3).clone().project(camera).x);
 // The menu and planning have no tune, only the street (the planning tune sounded like a horn);
@@ -339,7 +363,12 @@ sound.setPanner((at) => (at as THREE.Vector3).clone().project(camera).x);
 // The street's loops for the time of day and the season: birds and chatter by day, crickets
 // at night, rain in spring, wind in winter.
 function streetSound(night: number): void {
-  sound.street({ "street-day": 1 - night, "street-night": night, rain: season === "spring" ? 1 : 0, wind: season === "winter" ? 1 : 0 });
+  sound.street({
+    "street-day": 1 - night,
+    "street-night": night,
+    rain: season === "spring" ? 1 : 0,
+    wind: season === "winter" ? 1 : 0,
+  });
 }
 const planner = new Planner(document.body, () => renderHud());
 const itemsGuide = new ItemsGuide(document.body); // from the menu: how items work, every recipe
@@ -381,7 +410,8 @@ const textures = new THREE.TextureLoader(loading);
 
 // The bench: eight upturned wooden bakkal crates in front of the board.
 const BENCH = { z: 3.86, spacing: 0.97, top: STREET_Y + 0.22 };
-const benchSpot = (slot: number) => new THREE.Vector3((slot - (BENCH_SIZE - 1) / 2) * BENCH.spacing, BENCH.top, BENCH.z);
+const benchSpot = (slot: number) =>
+  new THREE.Vector3((slot - (BENCH_SIZE - 1) / 2) * BENCH.spacing, BENCH.top, BENCH.z);
 
 // One crate, made like the real thing out of rounded slats: three boards on top to stand on, two
 // slats along each side with gaps between them, a post in each corner, and the dark inside
@@ -407,13 +437,15 @@ function crateGeometry(variant: number): THREE.BufferGeometry {
   add(w - 0.07, h - 0.06, d - 0.07, 0, -0.015, 0, 0x4a3426, 0.01); // the inside
   const gap = 0.022;
   const board = (d - 2 * gap) / 3;
-  for (let k = 0; k < 3; k++) add(w, 0.036, board, 0, h / 2 - 0.018, -d / 2 + board / 2 + k * (board + gap), tone(k), 0.015);
+  for (let k = 0; k < 3; k++)
+    add(w, 0.036, board, 0, h / 2 - 0.018, -d / 2 + board / 2 + k * (board + gap), tone(k), 0.015);
   const slats = [-h / 2 + 0.045, -h / 2 + 0.128];
   slats.forEach((y, k) => {
     for (const z of [-d / 2 + 0.013, d / 2 - 0.013]) add(w - 0.03, 0.062, 0.026, 0, y, z, tone(3 + k), 0.011);
     for (const x of [-w / 2 + 0.013, w / 2 - 0.013]) add(0.026, 0.062, d - 0.03, x, y, 0, tone(4 + k), 0.011);
   });
-  for (const x of [-w / 2 + 0.032, w / 2 - 0.032]) for (const z of [-d / 2 + 0.032, d / 2 - 0.032]) add(0.06, h - 0.032, 0.06, x, -0.016, z, 0xa8733f, 0.014);
+  for (const x of [-w / 2 + 0.032, w / 2 - 0.032])
+    for (const z of [-d / 2 + 0.032, d / 2 - 0.032]) add(0.06, h - 0.032, 0.06, x, -0.016, z, 0xa8733f, 0.014);
   return mergeGeometries(parts)!;
 }
 
@@ -464,7 +496,10 @@ const crates: THREE.Mesh[] = [];
     crate.userData.slot = slot;
     // a stencilled maker's mark on the upper front slat of some crates
     if (slot % 3 !== 1) {
-      const mark = new THREE.Mesh(new THREE.CircleGeometry(0.024, 16), new THREE.MeshBasicMaterial({ color: stamp[slot % 3], transparent: true, opacity: 0.75 }));
+      const mark = new THREE.Mesh(
+        new THREE.CircleGeometry(0.024, 16),
+        new THREE.MeshBasicMaterial({ color: stamp[slot % 3], transparent: true, opacity: 0.75 }),
+      );
       mark.position.set(0.24, -CRATE.h / 2 + 0.128, CRATE.d / 2 + 0.002);
       crate.add(mark);
     }
@@ -509,8 +544,15 @@ function slotTexture(): THREE.CanvasTexture {
   return texture;
 }
 // Your back row first, from the left; then the middle row, then the front.
-const SLOT_ORDER: [number, number][] = [5, 4, 3].flatMap((row) => [0, 1, 2, 3, 4, 5, 6].map((col): [number, number] => [col, row]));
-const slotMaterial = new THREE.MeshBasicMaterial({ map: slotTexture(), transparent: true, opacity: 0.8, depthWrite: false });
+const SLOT_ORDER: [number, number][] = [5, 4, 3].flatMap((row) =>
+  [0, 1, 2, 3, 4, 5, 6].map((col): [number, number] => [col, row]),
+);
+const slotMaterial = new THREE.MeshBasicMaterial({
+  map: slotTexture(),
+  transparent: true,
+  opacity: 0.8,
+  depthWrite: false,
+});
 const slotMarks = Array.from({ length: 9 }, () => {
   const mark = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), slotMaterial);
   mark.rotation.x = -Math.PI / 2;
@@ -522,7 +564,9 @@ const slotMarks = Array.from({ length: 9 }, () => {
 function showFreeSlots(): void {
   for (const mark of slotMarks) mark.visible = false;
   if (!match || phase !== "planning" || visiting) return;
-  const taken = new Set(match.onBoard(match.you).map((p) => `${(p.place as { hex: Hex }).hex.col},${(p.place as { hex: Hex }).hex.row}`));
+  const taken = new Set(
+    match.onBoard(match.you).map((p) => `${(p.place as { hex: Hex }).hex.col},${(p.place as { hex: Hex }).hex.row}`),
+  );
   const free = Math.max(0, match.you.teamCap - taken.size);
   const spots = SLOT_ORDER.filter(([c, r]) => !taken.has(`${c},${r}`)).slice(0, Math.min(free, slotMarks.length));
   spots.forEach(([c, r], i) => {
@@ -583,7 +627,18 @@ const ready = (async () => {
     loader.loadAsync("/assets/units/muteahhit.glb"), // the threats' boss, rigged like the cast
     loader.loadAsync("/assets/props/kepce.glb"),
     // the painted things the vendors carry; one that fails to load leaves the code-made one
-    Promise.all(PAINTED_PROPS.map(async (id) => [id, await loader.loadAsync(`/assets/props/${id}.glb`).then((g) => matteProp(g.scene)).catch(() => undefined)] as const)),
+    Promise.all(
+      PAINTED_PROPS.map(
+        async (id) =>
+          [
+            id,
+            await loader
+              .loadAsync(`/assets/props/${id}.glb`)
+              .then((g) => matteProp(g.scene))
+              .catch(() => undefined),
+          ] as const,
+      ),
+    ),
   ]);
   scene.add(street.group);
   const models = Object.fromEntries(gltfs) as Record<string, GLTF>;
@@ -594,12 +649,20 @@ const ready = (async () => {
   easeArm(models.babaanne, "idle", 0.75);
   // When each attack lands: a throw when the hand is fastest (letting go), a punch or kick
   // at full reach (contact). The second attack's striking limb is found from the clip.
-  const landing = (gltf: GLTF, clip: string, bone: string, thrown: boolean) => (thrown ? releaseTime(gltf, clip, bone) : contactTime(gltf, clip, bone));
-  const timing = (m: GLTF, def: Pick<UnitDef, "projectile" | "attackBone" | "attack2Bone" | "specialBone">): Release => {
+  const landing = (gltf: GLTF, clip: string, bone: string, thrown: boolean) =>
+    thrown ? releaseTime(gltf, clip, bone) : contactTime(gltf, clip, bone);
+  const timing = (
+    m: GLTF,
+    def: Pick<UnitDef, "projectile" | "attackBone" | "attack2Bone" | "specialBone">,
+  ): Release => {
     const thrown = !!def.projectile;
     const has2 = m.animations.some((c) => c.name === "attack2");
     // a strike lands with whichever limb reaches out (a punch or a kick), unless the cast says
-    const strike = thrown ? undefined : def.attackBone ? { at: landing(m, "attack", def.attackBone, false), bone: def.attackBone } : strikeTime(m, "attack");
+    const strike = thrown
+      ? undefined
+      : def.attackBone
+        ? { at: landing(m, "attack", def.attackBone, false), bone: def.attackBone }
+        : strikeTime(m, "attack");
     return {
       attack: strike ? strike.at : landing(m, "attack", def.attackBone ?? "RightHand", true),
       attackBone: strike ? strike.bone : def.attackBone,
@@ -610,7 +673,11 @@ const ready = (async () => {
             ? { attack2: landing(m, "attack2", def.attack2Bone, false), attack2Bone: def.attack2Bone }
             : (({ at, bone }) => ({ attack2: at, attack2Bone: bone }))(strikeTime(m, "attack2"))
         : {}),
-      special: releaseTime(m, m.animations.some((c) => c.name === "special") ? "special" : "point", def.specialBone ?? "RightHand"),
+      special: releaseTime(
+        m,
+        m.animations.some((c) => c.name === "special") ? "special" : "point",
+        def.specialBone ?? "RightHand",
+      ),
     };
   };
   // Worked out the first time each is asked for (sampling every clip of all twenty at once took
@@ -699,27 +766,74 @@ async function warmUp(): Promise<void> {
   const units: Unit[] = [];
   for (const id of Object.keys(assets!.models)) units.push(makeUnit(id, 1));
   for (const id of Object.keys(assets!.models)) units.push(makeUnit(id, 2)); // with the star glow
-  for (const kind of ["gull", "dog", "snatcher", "bulldozer", "developer"] as const) units.push(threatUnit(kind, 1, assets!.looks));
+  for (const kind of ["gull", "dog", "snatcher", "bulldozer", "developer"] as const)
+    units.push(threatUnit(kind, 1, assets!.looks));
   for (const unit of units) shelf.add(unit.root);
-  const maps = [props.impactTexture(), props.streakTexture(), props.plusTexture(), props.puffTexture(), props.dotTexture(), goldStar()];
-  for (const color of new Set(Object.values(ABILITY_COLOR))) maps.push(props.impactTexture(color), props.twinkleTexture(color));
-  for (const map of maps) shelf.add(new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })));
+  const maps = [
+    props.impactTexture(),
+    props.streakTexture(),
+    props.plusTexture(),
+    props.puffTexture(),
+    props.dotTexture(),
+    goldStar(),
+  ];
+  for (const color of new Set(Object.values(ABILITY_COLOR)))
+    maps.push(props.impactTexture(color), props.twinkleTexture(color));
+  for (const map of maps)
+    shelf.add(new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })));
   // what gets thrown in a fight (each made only when thrown) and the effect meshes: a ring and
   // a ribbon trail with per-vertex colour
-  const thrown: Projectile[] = ["peg", "simit", "ball", "sugar", "seed", "candy", "checker", "stamp", "mussel", "chestnut", "nut", "leblebi"];
+  const thrown: Projectile[] = [
+    "peg",
+    "simit",
+    "ball",
+    "sugar",
+    "seed",
+    "candy",
+    "checker",
+    "stamp",
+    "mussel",
+    "chestnut",
+    "nut",
+    "leblebi",
+  ];
   for (const kind of thrown) shelf.add(props.projectile(kind));
-  shelf.add(props.slipper(), props.yarnBall(), props.bigBall(), props.bigSimit(), props.tea(), props.lemon(), props.tomatoCrate(), props.coals());
+  shelf.add(
+    props.slipper(),
+    props.yarnBall(),
+    props.bigBall(),
+    props.bigSimit(),
+    props.tea(),
+    props.lemon(),
+    props.tomatoCrate(),
+    props.coals(),
+  );
   shelf.add(props.ring(0xffffff));
   const ribbon = new THREE.BufferGeometry();
   ribbon.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
   ribbon.setAttribute("color", new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 4));
-  shelf.add(new THREE.Mesh(ribbon, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide })));
-  shelf.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })));
+  shelf.add(
+    new THREE.Mesh(
+      ribbon,
+      new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+    ),
+  );
+  shelf.add(
+    new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }),
+    ),
+  );
   // a heavy blow's cracks and pebbles (their shaders were built on every cast: nothing else
   // kept them)
   shelf.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 1), stoneMaterial()));
   for (const piece of poly.samples()) shelf.add(piece); // the low-poly bits specials are made of
-  shelf.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: props.crackTexture(), transparent: true, opacity: 0, depthWrite: false })));
+  shelf.add(
+    new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ map: props.crackTexture(), transparent: true, opacity: 0, depthWrite: false }),
+    ),
+  );
   scene.add(shelf);
   // the weather and the seasons' pieces are hidden until their time: shown for the compile
   const hidden: THREE.Object3D[] = [];
@@ -737,7 +851,8 @@ async function warmUp(): Promise<void> {
     shelf.traverse((o) => {
       const material = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
       for (const m of material ? (Array.isArray(material) ? material : [material]) : []) {
-        for (const value of Object.values(m)) if ((value as THREE.Texture | null)?.isTexture) textures.add(value as THREE.Texture);
+        for (const value of Object.values(m))
+          if ((value as THREE.Texture | null)?.isTexture) textures.add(value as THREE.Texture);
       }
     });
     let slice = performance.now();
@@ -773,10 +888,12 @@ async function warmUp(): Promise<void> {
     let triangles = 0;
     scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh && !(o as THREE.Points).isPoints && !(o as THREE.Line).isLine && !(o as THREE.Sprite).isSprite) return;
+      if (!mesh.isMesh && !(o as THREE.Points).isPoints && !(o as THREE.Line).isLine && !(o as THREE.Sprite).isSprite)
+        return;
       const g = mesh.geometry;
       const count = (g?.index ? g.index.count : (g?.attributes.position?.count ?? 0)) / 3;
-      triangles += count * ((o as THREE.InstancedMesh).isInstancedMesh ? Math.max(1, (o as THREE.InstancedMesh).count) : 1);
+      triangles +=
+        count * ((o as THREE.InstancedMesh).isInstancedMesh ? Math.max(1, (o as THREE.InstancedMesh).count) : 1);
       drawn[drawn.length - 1].push(o);
       if (triangles > 120_000) {
         drawn.push([]);
@@ -837,35 +954,86 @@ function makeUnit(id: string, star: number): Unit {
   const ahead = (down = 0.35, out = 0) => new THREE.Vector3(out, -down, 1);
   switch (id) {
     case "baba": // the newspaper he swats with, and the remote
-      unit.grasp(props.gripAt(props.newspaper(0.22), 0, 0.02, 0, Math.PI), "RightHand", { frame: "aim", aim: ahead(-0.25), grip: "fist", level: true, label: "newspaper" });
-      unit.grasp(props.gripAt(props.remote(), 0, -0.04, 0), "LeftHand", { frame: "aim", aim: ahead(0.6), grip: "fist", level: true, label: "remote" });
+      unit.grasp(props.gripAt(props.newspaper(0.22), 0, 0.02, 0, Math.PI), "RightHand", {
+        frame: "aim",
+        aim: ahead(-0.25),
+        grip: "fist",
+        level: true,
+        label: "newspaper",
+      });
+      unit.grasp(props.gripAt(props.remote(), 0, -0.04, 0), "LeftHand", {
+        frame: "aim",
+        aim: ahead(0.6),
+        grip: "fist",
+        level: true,
+        label: "remote",
+      });
       break;
     case "bakkalci": // the tab book he smacks with, by its spine
-      unit.grasp(props.heldBook(0.8), "RightHand", { frame: "aim", aim: ahead(-0.2), grip: "fist", level: true, label: "book" });
+      unit.grasp(props.heldBook(0.8), "RightHand", {
+        frame: "aim",
+        aim: ahead(-0.2),
+        grip: "fist",
+        level: true,
+        label: "book",
+      });
       break;
     case "berber": // rings in the fist, blades forward
-      unit.grasp(props.gripAt(props.scissors(), 0, -0.02, 0, Math.PI), "RightHand", { frame: "aim", aim: ahead(0.4), grip: "fist", level: true, label: "scissors" });
+      unit.grasp(props.gripAt(props.scissors(), 0, -0.02, 0, Math.PI), "RightHand", {
+        frame: "aim",
+        aim: ahead(0.4),
+        grip: "fist",
+        level: true,
+        label: "scissors",
+      });
       break;
     case "kapici":
       unit.grasp(props.broom(), "LeftHand", { frame: "upright", grip: "fist", palm: -0.03, label: "broom" }); // his right side kicks
       break;
     case "amca": // in the left hand: the right flicks the checkers
-      unit.grasp(props.cane(h * 0.4), "LeftHand", { frame: "upright", grip: "fist", level: true, palm: -0.035, label: "cane" });
+      unit.grasp(props.cane(h * 0.4), "LeftHand", {
+        frame: "upright",
+        grip: "fist",
+        level: true,
+        palm: -0.035,
+        label: "cane",
+      });
       break;
     case "muhtar": // by its grip, the horn forward and down
-      unit.grasp(props.gripAt(props.megaphone(0.8), 0, 0.048, 0.008, Math.PI / 2), "LeftHand", { frame: "aim", aim: ahead(0.6, 1.5), grip: "fist", label: "megaphone" });
+      unit.grasp(props.gripAt(props.megaphone(0.8), 0, 0.048, 0.008, Math.PI / 2), "LeftHand", {
+        frame: "aim",
+        aim: ahead(0.6, 1.5),
+        grip: "fist",
+        label: "megaphone",
+      });
       break;
     case "cayci": // the tray hangs a hand's width out from his leg
       unit.grasp(props.teaTray(0.08), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "tray" });
       break;
     case "teyze": // by one handle, the roller forward
-      unit.grasp(props.gripAt(props.rollingPin(), 0, -0.15, 0), "LeftHand", { frame: "aim", aim: ahead(0.3), grip: "fist", level: true, label: "pin" });
+      unit.grasp(props.gripAt(props.rollingPin(), 0, -0.15, 0), "LeftHand", {
+        frame: "aim",
+        aim: ahead(0.3),
+        grip: "fist",
+        level: true,
+        label: "pin",
+      });
       break;
     case "anne": // by the heel, the slipper forward, ready to smack
-      unit.grasp(props.gripAt(props.slipper(0.22), 0, -0.1, 0, Math.PI / 2), "LeftHand", { frame: "aim", aim: ahead(0.35), grip: "fist", label: "slipper" });
+      unit.grasp(props.gripAt(props.slipper(0.22), 0, -0.1, 0, Math.PI / 2), "LeftHand", {
+        frame: "aim",
+        aim: ahead(0.35),
+        grip: "fist",
+        label: "slipper",
+      });
       break;
     case "babaanne": // in her palm, the fingers curled round it (the palm faces her leg: +x here)
-      unit.grasp(props.gripAt(props.yarnBall(0.055), 0.045, -0.01, 0.03), "LeftHand", { frame: "aim", aim: ahead(0.1, 0.5), grip: "cup", label: "yarn" });
+      unit.grasp(props.gripAt(props.yarnBall(0.055), 0.045, -0.01, 0.03), "LeftHand", {
+        frame: "aim",
+        aim: ahead(0.1, 0.5),
+        grip: "cup",
+        label: "yarn",
+      });
       break;
     case "cocuk": // her football at her right foot, kicked away when she attacks
       unit.rest(props.projectile("ball"), new THREE.Vector3(-0.15, 0.11, 0.25), "ball", 0.11);
@@ -874,26 +1042,63 @@ function makeUnit(id: string, star: number): Unit {
       unit.carryOnHead(props.simitTray(), "tray");
       break;
     case "tupcu": // the tüp hanging from his left fist by its ring; he swings it, and kicks with his right foot
-      unit.grasp(hanging("tup", 0.36, 0.025, props.gasCylinderInHand), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "cylinder" });
+      unit.grasp(hanging("tup", 0.36, 0.025, props.gasCylinderInHand), "LeftHand", {
+        frame: "upright",
+        grip: "fist",
+        level: true,
+        label: "cylinder",
+      });
       break;
     case "sucu": // the demijohn by its neck in his left fist; his right hand shoves
-      unit.grasp(hanging("damacana", 0.34, 0.045, props.waterJug, 0.035), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "jug" });
+      unit.grasp(hanging("damacana", 0.34, 0.045, props.waterJug, 0.035), "LeftHand", {
+        frame: "upright",
+        grip: "fist",
+        level: true,
+        label: "jug",
+      });
       break;
     case "pazarci": // a fat tomato in her left palm, the fingers round it; the right hand swats and throws
-      unit.grasp(props.gripAt(props.tomato(0.05), 0.04, -0.01, 0.03), "LeftHand", { frame: "aim", aim: ahead(0.1, 0.5), grip: "cup", label: "tomato" });
+      unit.grasp(props.gripAt(props.tomato(0.05), 0.04, -0.01, 0.03), "LeftHand", {
+        frame: "aim",
+        aim: ahead(0.1, 0.5),
+        grip: "cup",
+        label: "tomato",
+      });
       break;
     case "dondurmaci": // the long paddle he jabs with, forward and a little up out of the fist
-      unit.grasp(props.gripAt(props.iceCreamPaddle(), 0, 0, 0, Math.PI), "RightHand", { frame: "aim", aim: ahead(-0.3), grip: "fist", level: true, label: "paddle" });
+      unit.grasp(props.gripAt(props.iceCreamPaddle(), 0, 0, 0, Math.PI), "RightHand", {
+        frame: "aim",
+        aim: ahead(-0.3),
+        grip: "fist",
+        level: true,
+        label: "paddle",
+      });
       break;
     case "midyeci": // a tin bucket of mussels by its handle; the right hand throws
       // held by its rim (its handle hangs down its side): the bucket outward of the hand
-      unit.grasp(hanging("midye-kovasi", 0.21, 0.065, props.musselBucket, -0.07), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "bucket" });
+      unit.grasp(hanging("midye-kovasi", 0.21, 0.065, props.musselBucket, -0.07), "LeftHand", {
+        frame: "upright",
+        grip: "fist",
+        level: true,
+        label: "bucket",
+      });
       break;
     case "misirci": // a roast corn on its stick, held out forward and up from the left fist, clear of the arm
-      unit.grasp(props.gripAt(props.cornCob(1.35), 0, 0, 0, Math.PI), "LeftHand", { frame: "aim", aim: ahead(-0.6, 0.6), grip: "fist", level: true, label: "corn" });
+      unit.grasp(props.gripAt(props.cornCob(1.35), 0, 0, 0, Math.PI), "LeftHand", {
+        frame: "aim",
+        aim: ahead(-0.6, 0.6),
+        grip: "fist",
+        level: true,
+        label: "corn",
+      });
       break;
     case "hurdaci": // an old radio from the junk, hanging by its handle (his loudspeaker)
-      unit.grasp(hanging("radyo", 0.21, 0.015, props.oldRadio), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "radio" });
+      unit.grasp(hanging("radyo", 0.21, 0.015, props.oldRadio), "LeftHand", {
+        frame: "upright",
+        grip: "fist",
+        level: true,
+        label: "radio",
+      });
       break;
     case "bozaci": // the lantern hangs from his left fist by its ring
       unit.grasp(props.lantern(), "LeftHand", { frame: "upright", grip: "fist", level: true, label: "lantern" });
@@ -964,7 +1169,9 @@ function arrive(unit: Unit): void {
       if (held()) return;
       root.position.copy(to);
       dust(to);
-      tween(0.26, (k) => root.scale.set(size * (1.08 - 0.08 * ease(k)), size * (0.84 + 0.16 * ease(k)), size * (1.08 - 0.08 * ease(k))));
+      tween(0.26, (k) =>
+        root.scale.set(size * (1.08 - 0.08 * ease(k)), size * (0.84 + 0.16 * ease(k)), size * (1.08 - 0.08 * ease(k))),
+      );
     },
   );
 }
@@ -1024,7 +1231,10 @@ function applyMarks(): void {
   }
   if (!markRing) {
     // the outline of a tile's top, pointy toward ±z like the board's hexes
-    markRing = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.545, 6, 1, Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+    markRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.5, 0.545, 6, 1, Math.PI / 2),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }),
+    );
   }
   if (markedTrait) (markRing.material as THREE.MeshBasicMaterial).color.set(TRAIT_COLOR[markedTrait]);
   for (const unit of keep) {
@@ -1084,7 +1294,9 @@ function goldStar(): THREE.CanvasTexture {
 function starBurst(at: THREE.Vector3, stars: number): void {
   sound.play("star-up", { at });
   const sprites = Array.from({ length: 12 }, (_, i) => {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: goldStar(), transparent: true, depthWrite: false }));
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: goldStar(), transparent: true, depthWrite: false }),
+    );
     sprite.position.copy(at);
     const a = (i / 12) * Math.PI * 2;
     scene.add(sprite);
@@ -1136,7 +1348,9 @@ function mergeInto(kept: Unit, copies: Unit[], star: number): void {
     () => {
       const small = kept.root.scale.x;
       starBurst(to.clone().setY(to.y + 0.6), star);
-      tween(0.45, (k) => kept.root.scale.setScalar(small + (full - small) * ease(k) + Math.sin(k * Math.PI) * full * 0.22));
+      tween(0.45, (k) =>
+        kept.root.scale.setScalar(small + (full - small) * ease(k) + Math.sin(k * Math.PI) * full * 0.22),
+      );
     },
   );
 }
@@ -1164,12 +1378,16 @@ function withMerges(change: () => Piece[] | undefined): void {
   syncViews(); // the ones that stay are rebuilt at their new star
   for (const [piece, gone] of goneBy) {
     const kept = views.get(piece.uid);
-    if (kept && !visiting) mergeInto(kept.unit, gone.map((v) => v.unit), piece.star);
+    if (kept && !visiting)
+      mergeInto(
+        kept.unit,
+        gone.map((v) => v.unit),
+        piece.star,
+      );
     else for (const v of gone) retire(v.unit);
     hud.toast(t("starUp", { name: tx(UNIT[piece.id].name), n: piece.star }), "good");
   }
 }
-
 
 // ---- a game -------------------------------------------------------------------------
 
@@ -1205,7 +1423,8 @@ let rivalQueue: (() => boolean)[] = []; // each step says whether it did anythin
 let rivalClock = 0;
 let nextRivalAt = 0;
 
-const snapshot = (p: Player): Snapshot => new Map(p.pieces.map((x) => [x.uid, { id: x.id, star: x.star, place: structuredClone(x.place) }]));
+const snapshot = (p: Player): Snapshot =>
+  new Map(p.pieces.map((x) => [x.uid, { id: x.id, star: x.star, place: structuredClone(x.place) }]));
 const shownOnBench = (place: Place) => place.kind === "bench" && place.slot >= 0 && place.slot < BENCH_SIZE;
 
 function rivalSpot(place: Place): THREE.Vector3 {
@@ -1326,7 +1545,8 @@ let hotseat = false;
 const othersOf = () => (match ? match.players.filter((p) => p !== match!.you && !p.out) : []);
 // who whoever's turn it is meets next (none in a threat round)
 const nextOpponent = (): Player | undefined => match?.peekFights().find((f) => f.human === match!.you)?.opponent;
-const avatarOf = (p: Player) => (p.bot ? (AVATARS[p.name] ?? "amca") : ["anne", "baba"][match?.humans.indexOf(p) ?? 0] ?? "anne");
+const avatarOf = (p: Player) =>
+  p.bot ? (AVATARS[p.name] ?? "amca") : (["anne", "baba"][match?.humans.indexOf(p) ?? 0] ?? "anne");
 
 // `before` is what they had before this round's shopping; without it, the team is shown as it
 // is. `who` shows someone else's board (scouting) instead of your next opponent's. `reuse`: the
@@ -1338,11 +1558,20 @@ function showRival(before?: Snapshot, who?: Player, reuse = false): void {
   if (!rival) return;
   const r = rival;
   if (!before) {
-    for (const piece of r.pieces) if (piece.place.kind === "board" || shownOnBench(piece.place)) addEnemyView(piece.uid, piece.id, piece.star, piece.place, piece, reuse);
+    for (const piece of r.pieces)
+      if (piece.place.kind === "board" || shownOnBench(piece.place))
+        addEnemyView(piece.uid, piece.id, piece.star, piece.place, piece, reuse);
     return;
   }
   for (const [uid, b] of before) {
-    if (b.place.kind === "board" || shownOnBench(b.place)) addEnemyView(uid, b.id, b.star, b.place, r.pieces.find((p) => p.uid === uid));
+    if (b.place.kind === "board" || shownOnBench(b.place))
+      addEnemyView(
+        uid,
+        b.id,
+        b.star,
+        b.place,
+        r.pieces.find((p) => p.uid === uid),
+      );
   }
   const after = new Map(r.pieces.map((p) => [p.uid, p]));
   const viewOf = (uid: number) => enemyViews.find((e) => e.uid === uid);
@@ -1353,7 +1582,9 @@ function showRival(before?: Snapshot, who?: Player, reuse = false): void {
   for (const piece of r.pieces) {
     const was = before.get(piece.uid);
     if (was ? was.star >= piece.star : piece.star === 1) continue;
-    const copies = [...before.keys()].filter((uid) => !after.has(uid) && !taken.has(uid) && before.get(uid)!.id === piece.id);
+    const copies = [...before.keys()].filter(
+      (uid) => !after.has(uid) && !taken.has(uid) && before.get(uid)!.id === piece.id,
+    );
     copies.forEach((uid) => taken.add(uid));
     mergedInto.set(piece.uid, copies);
   }
@@ -1373,8 +1604,13 @@ function showRival(before?: Snapshot, who?: Player, reuse = false): void {
     if (before.has(piece.uid)) continue;
     queue.push(() => {
       const star = mergedInto.has(piece.uid) ? 1 : piece.star;
-      const taken = new Set(enemyViews.filter((e) => e.shown.kind === "bench").map((e) => (e.shown as { slot: number }).slot));
-      const wanted = piece.place.kind === "bench" && !taken.has(piece.place.slot) ? piece.place.slot : [...Array(BENCH_SIZE).keys()].find((s) => !taken.has(s));
+      const taken = new Set(
+        enemyViews.filter((e) => e.shown.kind === "bench").map((e) => (e.shown as { slot: number }).slot),
+      );
+      const wanted =
+        piece.place.kind === "bench" && !taken.has(piece.place.slot)
+          ? piece.place.slot
+          : [...Array(BENCH_SIZE).keys()].find((s) => !taken.has(s));
       const place: Place = wanted === undefined ? piece.place : { kind: "bench", slot: wanted };
       if (place.kind === "bench" && !shownOnBench(place)) return false;
       const e = addEnemyView(piece.uid, piece.id, star as 1 | 2 | 3, place, piece);
@@ -1396,7 +1632,11 @@ function showRival(before?: Snapshot, who?: Player, reuse = false): void {
       const place = e.shown;
       removeEnemyView(e);
       const grown = addEnemyView(piece.uid, piece.id, piece.star, place, piece);
-      mergeInto(grown.unit, going.map((v) => v.unit), piece.star);
+      mergeInto(
+        grown.unit,
+        going.map((v) => v.unit),
+        piece.star,
+      );
       return true;
     });
   }
@@ -1406,7 +1646,11 @@ function showRival(before?: Snapshot, who?: Player, reuse = false): void {
       const e = viewOf(piece.uid);
       const to = piece.place;
       if (!e || !(to.kind === "board" || shownOnBench(to))) return false;
-      const same = e.shown.kind === to.kind && (to.kind === "board" ? key(to.hex) === key((e.shown as { hex: Hex }).hex) : to.slot === (e.shown as { slot: number }).slot);
+      const same =
+        e.shown.kind === to.kind &&
+        (to.kind === "board"
+          ? key(to.hex) === key((e.shown as { hex: Hex }).hex)
+          : to.slot === (e.shown as { slot: number }).slot);
       if (same) return false;
       e.hop = { from: e.unit.root.position.clone(), to: rivalSpot(to), t: 0 };
       e.shown = structuredClone(to);
@@ -1440,7 +1684,10 @@ function visitRival(name: string | undefined): void {
       pendingShop = undefined; // you've watched them shop
     } else {
       showRival(undefined, who);
-      dropIn(enemyViews.map((e) => e.unit), false); // their team drops onto their side
+      dropIn(
+        enemyViews.map((e) => e.unit),
+        false,
+      ); // their team drops onto their side
     }
   }
   info.close();
@@ -1450,7 +1697,8 @@ function visitRival(name: string | undefined): void {
 function updateRival(dt: number): void {
   if (phase === "planning") {
     rivalClock += dt;
-    while (rivalQueue.length && rivalClock >= nextRivalAt) if (rivalQueue.shift()!()) nextRivalAt = rivalClock + RIVAL_STEP;
+    while (rivalQueue.length && rivalClock >= nextRivalAt)
+      if (rivalQueue.shift()!()) nextRivalAt = rivalClock + RIVAL_STEP;
   }
   for (const e of enemyViews) {
     if (!e.hop) continue;
@@ -1521,7 +1769,12 @@ function loadSave(): { match: Match; season: Season } | undefined {
 function savedSummary(): SavedGame | undefined {
   const saved = loadSave();
   if (!saved) return undefined;
-  return { stage: saved.match.stage, round: saved.match.round, hp: Math.max(0, saved.match.you.hp), difficulty: saved.match.difficulty };
+  return {
+    stage: saved.match.stage,
+    round: saved.match.round,
+    hp: Math.max(0, saved.match.you.hp),
+    difficulty: saved.match.difficulty,
+  };
 }
 
 // Carries on with the saved game: its round's planning, as it was when the bots had shopped.
@@ -1573,21 +1826,50 @@ function screenPoint(at: THREE.Vector3): { x: number; y: number } {
 }
 const coach = new Coach(
   [
-    { text: "coachBuy", side: "above", anchor: () => box(".sh-cards"), done: () => !!match && match.you.pieces.length > 0 },
+    {
+      text: "coachBuy",
+      side: "above",
+      anchor: () => box(".sh-cards"),
+      done: () => !!match && match.you.pieces.length > 0,
+    },
     {
       text: "coachPlace",
       side: "above",
       when: () => phase === "planning",
       anchor: () => {
         const benched = [...views.values()].find((v) => v.piece.place.kind === "bench" && v.unit.root.visible);
-        return benched ? screenPoint(benched.unit.root.position.clone().setY(benched.unit.root.position.y + benched.height * 0.5)) : null;
+        return benched
+          ? screenPoint(benched.unit.root.position.clone().setY(benched.unit.root.position.y + benched.height * 0.5))
+          : null;
       },
       done: () => !!match && match.onBoard(match.you).length > 0,
     },
-    { text: "coachItem", side: "right", when: () => phase === "planning", anchor: () => box(".chest"), done: () => !match || match.you.items.length === 0 || match.you.pieces.some((p) => p.items.length > 0) },
-    { text: "coachTraits", side: "right", when: () => phase === "planning", anchor: () => box(".traits-list .tr-row"), done: () => traitPointed },
-    { text: () => (settings.get().relaxed ? "coachReadyRelaxed" : "coachReady"), side: "below", anchor: () => box(".ready-button"), done: () => phase === "fight" || phase === "result" },
-    { text: "coachAfter", side: "above", when: () => phase === "planning" && !!match && match.roundsPlayed >= 1, anchor: () => box(".sh-cards") },
+    {
+      text: "coachItem",
+      side: "right",
+      when: () => phase === "planning",
+      anchor: () => box(".chest"),
+      done: () => !match || match.you.items.length === 0 || match.you.pieces.some((p) => p.items.length > 0),
+    },
+    {
+      text: "coachTraits",
+      side: "right",
+      when: () => phase === "planning",
+      anchor: () => box(".traits-list .tr-row"),
+      done: () => traitPointed,
+    },
+    {
+      text: () => (settings.get().relaxed ? "coachReadyRelaxed" : "coachReady"),
+      side: "below",
+      anchor: () => box(".ready-button"),
+      done: () => phase === "fight" || phase === "result",
+    },
+    {
+      text: "coachAfter",
+      side: "above",
+      when: () => phase === "planning" && !!match && match.roundsPlayed >= 1,
+      anchor: () => box(".sh-cards"),
+    },
   ],
   () => {
     try {
@@ -1786,7 +2068,15 @@ function fightOne(): void {
     const view = viewFor(piece);
     view.visible = false; // the fighter's own bar takes over
     fightingUnits.add(view.unit);
-    specs.push({ def: UNIT[piece.id], star: piece.star, side: 0, hex: (piece.place as { hex: Hex }).hex, unit: view.unit, release: assets.release[piece.id], items: piece.items });
+    specs.push({
+      def: UNIT[piece.id],
+      star: piece.star,
+      side: 0,
+      hex: (piece.place as { hex: Hex }).hex,
+      unit: view.unit,
+      release: assets.release[piece.id],
+      items: piece.items,
+    });
   }
   visiting = undefined;
   pendingShop = undefined;
@@ -1802,7 +2092,14 @@ function fightOne(): void {
     dropIn(threatUnits.map((t) => t.unit));
     for (const t of threatUnits) {
       fightingUnits.add(t.unit);
-      specs.push({ def: t.spec.def, star: 1, side: 1, hex: mirror(t.spec.hex), unit: t.unit, release: threatRelease(t.spec) });
+      specs.push({
+        def: t.spec.def,
+        star: 1,
+        side: 1,
+        hex: mirror(t.spec.hex),
+        unit: t.unit,
+        release: threatRelease(t.spec),
+      });
     }
   } else {
     showRival(undefined, opponent, true);
@@ -1811,7 +2108,15 @@ function fightOne(): void {
       if (!e.piece || e.piece.place.kind !== "board") continue;
       e.visible = false;
       fightingUnits.add(e.unit);
-      specs.push({ def: UNIT[e.piece.id], star: e.piece.star, side: 1, hex: mirror(e.piece.place.hex), unit: e.unit, release: assets.release[e.piece.id], items: e.piece.items });
+      specs.push({
+        def: UNIT[e.piece.id],
+        star: e.piece.star,
+        side: 1,
+        hex: mirror(e.piece.place.hex),
+        unit: e.unit,
+        release: assets.release[e.piece.id],
+        items: e.piece.items,
+      });
     }
   }
   dropPrepared(); // what this fight didn't take (a piece moved or grew since)
@@ -1864,21 +2169,31 @@ function dropIn(units: Unit[], fight = true): void {
     unit.root.visible = false;
     // gone before it landed (you looked away from a rival's board): no puff, no thump
     const here = () => !!unit.root.parent;
-    tween(i * 0.08, () => {}, () => {
-      if (!here()) return;
-      unit.root.visible = true;
-      tween(
-        0.32,
-        (k) => unit.root.position.set(to.x, to.y + 3 * (1 - k * k), to.z), // falling, faster and faster
-        () => {
-          if (!here()) return;
-          unit.root.position.copy(to);
-          dust(to);
-          sound.play("land", { at: to });
-          tween(0.28, (k) => unit.root.scale.set(size * (1.1 - 0.1 * ease(k)), size * (0.8 + 0.2 * ease(k)), size * (1.1 - 0.1 * ease(k))));
-        },
-      );
-    });
+    tween(
+      i * 0.08,
+      () => {},
+      () => {
+        if (!here()) return;
+        unit.root.visible = true;
+        tween(
+          0.32,
+          (k) => unit.root.position.set(to.x, to.y + 3 * (1 - k * k), to.z), // falling, faster and faster
+          () => {
+            if (!here()) return;
+            unit.root.position.copy(to);
+            dust(to);
+            sound.play("land", { at: to });
+            tween(0.28, (k) =>
+              unit.root.scale.set(
+                size * (1.1 - 0.1 * ease(k)),
+                size * (0.8 + 0.2 * ease(k)),
+                size * (1.1 - 0.1 * ease(k)),
+              ),
+            );
+          },
+        );
+      },
+    );
   });
   if (fight) fightIntro = units.length * 0.08 + 0.75;
 }
@@ -1893,7 +2208,10 @@ function dust(at: THREE.Vector3): void {
   const clouds = [-1, 1, -1, 1].slice(0, 3 + Math.round(Math.random())).map((side, i) => {
     const puff = poly.puff();
     scene.add(puff);
-    const out = right.clone().multiplyScalar(side * (0.5 + 0.3 * Math.floor(i / 2))).addScaledVector(toward, (i >= 2 ? -0.18 : 0.12) + (Math.random() - 0.5) * 0.08);
+    const out = right
+      .clone()
+      .multiplyScalar(side * (0.5 + 0.3 * Math.floor(i / 2)))
+      .addScaledVector(toward, (i >= 2 ? -0.18 : 0.12) + (Math.random() - 0.5) * 0.08);
     return { puff, out, size: 1.5 + Math.random() * 0.4 - Math.floor(i / 2) * 0.35, delay: i * 0.03 };
   });
   tween(
@@ -1934,13 +2252,20 @@ function updateFight(dt: number): void {
     // what this fight costs (match.ts damageFor, threatDamage), worked out before the round is settled
     const yourDamage = won === true ? 0 : fightThreat ? match.threatDamage() : match.damageFor(stars(1));
     const theirDamage = opponent && !ghost && won !== false ? match.damageFor(stars(0)) : 0;
-    const why = { text: fightThreat ? t("threatWhy", { stage: playedRound.stage }) : t("hpWhy", { stage: playedRound.stage, stars: won === true ? stars(0) : stars(1) }) };
+    const why = {
+      text: fightThreat
+        ? t("threatWhy", { stage: playedRound.stage })
+        : t("hpWhy", { stage: playedRound.stage, stars: won === true ? stars(0) : stars(1) }),
+    };
     roundResults.push({ human: you, opponent, ghost, won, left: { you: stars(0), them: stars(1) } });
     // the round is settled with its last fight: the money comes then
     if (fightIndex >= roundFights.length - 1) lastOutcomes = match.endRoundAll(roundResults);
     const income = fightIndex >= roundFights.length - 1 ? lastOutcomes?.get(you)?.income : undefined;
     const gain = income !== undefined ? { text: t("income", { n: income }), kind: "gold" as const } : null;
-    const hurt = { text: hotseat ? t("hpLostBy", { name: you.name, n: yourDamage }) : t("hpLost", { n: yourDamage }), kind: "hp" as const };
+    const hurt = {
+      text: hotseat ? t("hpLostBy", { name: you.name, n: yourDamage }) : t("hpLost", { n: yourDamage }),
+      kind: "hp" as const,
+    };
     const notes = (...rows: ({ text: string; kind?: "hp" | "gold" } | null)[]) => rows.filter((r) => r !== null);
     const named = (text: string) => (hotseat ? `${you.name}: ${text}` : text);
     sound.play(won === true ? "win" : "lose");
@@ -1948,7 +2273,8 @@ function updateFight(dt: number): void {
       // a threat: a reward to pick comes at the start of planning
       const reward = { text: t("pickReward"), kind: "gold" as const };
       if (won === true) hud.showBanner(named(tx(fightThreat.won)), notes(reward, gain), "win");
-      else if (combat.policed) hud.showBanner(t("police"), notes({ text: t("policeThreat") }, hurt, why, reward, gain), "loss"); // time ran out on it
+      else if (combat.policed)
+        hud.showBanner(t("police"), notes({ text: t("policeThreat") }, hurt, why, reward, gain), "loss"); // time ran out on it
       else hud.showBanner(named(tx(fightThreat.lost)), notes(hurt, why, reward, gain), "loss");
     } else if (opponent && !opponent.bot) {
       // the two of you, face to face
@@ -1958,7 +2284,12 @@ function updateFight(dt: number): void {
       else hud.showBanner(combat.policed ? t("police") : t("draw"), notes(hurt, theirs), "loss");
     } else if (won === true) hud.showBanner(hotseat ? t("hsWon", { name: you.name }) : t("won"), notes(gain), "win");
     else if (combat.policed) hud.showBanner(t("police"), notes({ text: t("policeNote") }, hurt, why, gain), "loss");
-    else hud.showBanner(hotseat ? t("hsLost", { name: you.name }) : t(won === "draw" ? "draw" : "lost"), notes(hurt, why, gain), "loss");
+    else
+      hud.showBanner(
+        hotseat ? t("hsLost", { name: you.name }) : t(won === "draw" ? "draw" : "lost"),
+        notes(hurt, why, gain),
+        "loss",
+      );
     phase = "result";
     renderHud();
   }
@@ -2016,7 +2347,11 @@ function homecoming(ended: Map<View, { at: THREE.Vector3; yaw: number; fallen: b
     const facing = () => (view.piece.place.kind === "board" ? Math.PI : 0);
     if (was.fallen) {
       unit.fade(0);
-      tween(0.5, (k) => unit.fade(ease(k)), () => unit.fade(1));
+      tween(
+        0.5,
+        (k) => unit.fade(ease(k)),
+        () => unit.fade(1),
+      );
       continue;
     }
     // from where they stood, at the height of where they belong (the bench sits lower than the
@@ -2120,11 +2455,14 @@ function dismissRival(): void {
 // when neither of you is left, or only one mahalle is.
 function settleTogether(ended: Map<View, { at: THREE.Vector3; yaw: number; fallen: boolean }>): void {
   if (!match) return;
-  for (const h of match.humans) if (h.out && h.outRound === match.roundsPlayed) hud.toast(t("knockedOut", { name: h.name }), "warn");
+  for (const h of match.humans)
+    if (h.out && h.outRound === match.roundsPlayed) hud.toast(t("knockedOut", { name: h.name }), "warn");
   const left = match.alive();
   if (!match.humans.some((h) => !h.out) || left.length <= 1) {
     // the order: still in first (most health), then the last to go out
-    const order = [...match.players].sort((a, b) => (a.out ? (a.outRound ?? 0) : 1e9) - (b.out ? (b.outRound ?? 0) : 1e9) || a.hp - b.hp).reverse();
+    const order = [...match.players]
+      .sort((a, b) => (a.out ? (a.outRound ?? 0) : 1e9) - (b.out ? (b.outRound ?? 0) : 1e9) || a.hp - b.hp)
+      .reverse();
     const winner = order[0];
     const title = winner.bot ? t("hsBotWins", { name: winner.name }) : t("hsChampion", { name: winner.name });
     const sub = t("standings", { list: order.map((p, i) => `${i + 1}. ${p.name}`).join(" · ") });
@@ -2146,10 +2484,14 @@ function gameOver(champion: boolean, finished?: number, text?: { title: string; 
   const place = finished ?? 1 + match.players.filter((p) => p.bot && !p.out).length;
   hud.hide(true);
   resize(); // back to the whole screen for the drift behind the end card
-  welcome.showEnd(text?.title ?? (champion ? t("champion") : t("gameOver")), text?.sub ?? (champion ? t("championSub") : t("place", { n: place })), {
-    again: () => newGame(again),
-    menu: () => toMenu(),
-  });
+  welcome.showEnd(
+    text?.title ?? (champion ? t("champion") : t("gameOver")),
+    text?.sub ?? (champion ? t("championSub") : t("place", { n: place })),
+    {
+      again: () => newGame(again),
+      menu: () => toMenu(),
+    },
+  );
 }
 
 function toMenu(): void {
@@ -2246,11 +2588,22 @@ function shopCard(p: Player, id: string | null): ShopCard {
   const fighting = phase !== "planning"; // as buy() asks Match.buy
   const usable = mine.filter((x) => x.star === 1 && (!fighting || x.place.kind === "bench")).length;
   const refused = !!match && match.freeBenchSlot(p) === undefined && usable < 2;
-  return { def: UNIT[id], owned: ones, have: mine.length, best, makes: ones >= 2 && !refused ? (twos >= 2 ? 3 : 2) : 0 };
+  return {
+    def: UNIT[id],
+    owned: ones,
+    have: mine.length,
+    best,
+    makes: ones >= 2 && !refused ? (twos >= 2 ? 3 : 2) : 0,
+  };
 }
 
 function growHelps(you: Player): boolean {
-  return you.teamCap < MAX_TEAM && you.gold >= growCost(you) && match!.onBoard(you).length >= you.teamCap && you.pieces.some((p) => p.place.kind === "bench");
+  return (
+    you.teamCap < MAX_TEAM &&
+    you.gold >= growCost(you) &&
+    match!.onBoard(you).length >= you.teamCap &&
+    you.pieces.some((p) => p.place.kind === "bench")
+  );
 }
 
 const AVATARS: Record<string, string> = { "Yan Mahalle": "amca", Çarşı: "bakkalci", Sanayi: "kapici" };
@@ -2272,7 +2625,9 @@ function playerTable(m: Match, next: Player | undefined): PlayerRow[] {
 let lastReport: ReportRow[] | null = null;
 function reportRows(): ReportRow[] | null {
   if (!combat) return lastReport;
-  lastReport = combat.fighters.filter((f) => f.side === 0).map((f) => ({ id: f.def.id, star: f.star, dealt: f.dealt, taken: f.taken, healed: f.healed }));
+  lastReport = combat.fighters
+    .filter((f) => f.side === 0)
+    .map((f) => ({ id: f.def.id, star: f.star, dealt: f.dealt, taken: f.taken, healed: f.healed }));
   return lastReport;
 }
 
@@ -2331,7 +2686,9 @@ function viewUnder(event: PointerEvent, fighting = false): View | undefined {
   const p = new THREE.Vector3();
   for (const view of views.values()) {
     if (!view.unit.root.visible || (!fighting && fightingUnits.has(view.unit))) continue;
-    p.copy(view.unit.root.position).setY(view.unit.root.position.y + view.height * 0.5).project(camera);
+    p.copy(view.unit.root.position)
+      .setY(view.unit.root.position.y + view.height * 0.5)
+      .project(camera);
     const x = ((p.x + 1) / 2) * rect.width + rect.left;
     const y = ((1 - p.y) / 2) * rect.height + rect.top;
     const d = Math.hypot(x - event.clientX, (y - event.clientY) * 0.6);
@@ -2340,7 +2697,9 @@ function viewUnder(event: PointerEvent, fighting = false): View | undefined {
   return best;
 }
 
-let drag: { view: View; pointerId: number; target?: Place; selling: boolean; last?: THREE.Vector3; lean: THREE.Vector2 } | undefined;
+let drag:
+  | { view: View; pointerId: number; target?: Place; selling: boolean; last?: THREE.Vector3; lean: THREE.Vector2 }
+  | undefined;
 
 function glow(tile: Tile | undefined, on: boolean): void {
   for (const t of board.tiles) {
@@ -2374,7 +2733,13 @@ canvas.addEventListener(
 // crate), sliding from spot to spot as the hand moves; over the shop (a sale) it fades away.
 const dropShadow = new THREE.Mesh(
   new THREE.CircleGeometry(0.4, 32).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial({ map: props.dotTexture(), color: 0x2b2331, transparent: true, opacity: 0, depthWrite: false }),
+  new THREE.MeshBasicMaterial({
+    map: props.dotTexture(),
+    color: 0x2b2331,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  }),
 );
 dropShadow.renderOrder = 1;
 dropShadow.visible = false;
@@ -2384,7 +2749,8 @@ function updateDropShadow(real: number): void {
   const material = dropShadow.material;
   if (spot) {
     spot.y += 0.02;
-    if (material.opacity < 0.02) dropShadow.position.copy(spot); // appears in place, then slides
+    if (material.opacity < 0.02)
+      dropShadow.position.copy(spot); // appears in place, then slides
     else dropShadow.position.lerp(spot, Math.min(1, real * 20));
   }
   material.opacity += ((spot ? 0.55 : 0) - material.opacity) * Math.min(1, real * 14);
@@ -2414,7 +2780,8 @@ canvas.addEventListener("pointermove", (event) => {
   if (press?.view && !drag && held && moved(event) && canCarry(press.view)) beginDrag(press.view, press.pointerId);
   else if (press && !held) dropPress();
   if (!drag) {
-    if (match && phase !== "menu" && phase !== "over") canvas.style.cursor = viewUnder(event) || unitUnder(event) ? "grab" : "";
+    if (match && phase !== "menu" && phase !== "over")
+      canvas.style.cursor = viewUnder(event) || unitUnder(event) ? "grab" : "";
     return;
   }
   follow(event);
@@ -2429,7 +2796,12 @@ function follow(event: PointerEvent): void {
   hud.setSelling(sellValue(drag.view.piece), drag.selling);
   const tile = phase === "planning" ? tileUnder() : undefined;
   const slot = tile ? undefined : slotUnder();
-  drag.target = tile && PLAYER_ROWS.includes(tile.row) ? { kind: "board", hex: { col: tile.col, row: tile.row } } : slot !== undefined ? { kind: "bench", slot } : undefined;
+  drag.target =
+    tile && PLAYER_ROWS.includes(tile.row)
+      ? { kind: "board", hex: { col: tile.col, row: tile.row } }
+      : slot !== undefined
+        ? { kind: "bench", slot }
+        : undefined;
   if (phase === "planning") glow(drag.target?.kind === "board" ? tile : undefined, true);
   // carry the model under the pointer, lifted, swinging a little with the hand's movement
   const ground = new THREE.Vector3();
@@ -2446,7 +2818,8 @@ function follow(event: PointerEvent): void {
 }
 
 // Pieces on the board are fixed once a fight starts; the bench can still be rearranged.
-const canCarry = (view: View) => !!match && match.you.pieces.includes(view.piece) && (phase === "planning" || view.piece.place.kind !== "board");
+const canCarry = (view: View) =>
+  !!match && match.you.pieces.includes(view.piece) && (phase === "planning" || view.piece.place.kind !== "board");
 
 // The press that would pick a piece up is forgotten too, so a hand still held down when a
 // fight starts or the view changes doesn't pick the piece up again.
@@ -2504,7 +2877,13 @@ function endDrag(apply: boolean): void {
         root.position.copy(to());
         dust(root.position);
         sound.play("place", { at: root.position });
-        tween(0.26, (k) => root.scale.set(size * (1.08 - 0.08 * ease(k)), size * (0.84 + 0.16 * ease(k)), size * (1.08 - 0.08 * ease(k))));
+        tween(0.26, (k) =>
+          root.scale.set(
+            size * (1.08 - 0.08 * ease(k)),
+            size * (0.84 + 0.16 * ease(k)),
+            size * (1.08 - 0.08 * ease(k)),
+          ),
+        );
       },
     );
   }
@@ -2575,7 +2954,8 @@ function itemTarget(event: PointerEvent): View | undefined {
   const fighter = fighterOf(view); // in a fight its own bar shows, not the view's
   return fighter ? (fighter.dead ? undefined : view) : view.visible ? view : undefined;
 }
-const fighterOf = (view: View) => (combat && fightingUnits.has(view.unit) ? combat.fighters.find((f) => f.unit === view.unit) : undefined);
+const fighterOf = (view: View) =>
+  combat && fightingUnits.has(view.unit) ? combat.fighters.find((f) => f.unit === view.unit) : undefined;
 
 // Where a held item would go and what it would make there: a character (a finished item when
 // they hold a basic one and this is basic too), or another basic item in the chest.
@@ -2604,7 +2984,8 @@ function moveItem(event: PointerEvent): void {
   itemDrag.ghost.style.top = `${event.clientY}px`;
   const out = itemOutcome(event);
   itemDrag.ghost.classList.toggle("over", !!out.view || !!out.slot);
-  for (const s of document.querySelectorAll(".chest-slot.combine-target")) if (s !== out.slot) s.classList.remove("combine-target");
+  for (const s of document.querySelectorAll(".chest-slot.combine-target"))
+    if (s !== out.slot) s.classList.remove("combine-target");
   out.slot?.classList.add("combine-target");
   // the finished item they would make, beside the hand
   if (out.made !== itemDrag.previewOf) {
@@ -2688,17 +3069,47 @@ function pickables(): Pickable[] {
   const you = match.you;
   for (const view of views.values()) {
     if (fightingUnits.has(view.unit) || !view.unit.root.visible) continue;
-    out.push({ unit: view.unit, subject: () => ({ def: UNIT[view.piece.id], star: view.piece.star, side: 0, traits: match!.traits(you), items: view.piece.items }) });
+    out.push({
+      unit: view.unit,
+      subject: () => ({
+        def: UNIT[view.piece.id],
+        star: view.piece.star,
+        side: 0,
+        traits: match!.traits(you),
+        items: view.piece.items,
+      }),
+    });
   }
   for (const e of enemyViews) {
     if (fightingUnits.has(e.unit)) continue;
-    out.push({ unit: e.unit, subject: () => ({ def: UNIT[e.id], star: e.star as 1 | 2 | 3, side: 1, traits: rival ? match!.traits(rival) : {}, items: e.piece?.items }) });
+    out.push({
+      unit: e.unit,
+      subject: () => ({
+        def: UNIT[e.id],
+        star: e.star as 1 | 2 | 3,
+        side: 1,
+        traits: rival ? match!.traits(rival) : {},
+        items: e.piece?.items,
+      }),
+    });
   }
   if (combat) {
-    const sides = [0, 1].map((side) => sideTraits(combat!.fighters.filter((f) => f.side === side).map((f) => f.def.id)));
+    const sides = [0, 1].map((side) =>
+      sideTraits(combat!.fighters.filter((f) => f.side === side).map((f) => f.def.id)),
+    );
     for (const f of combat.fighters) {
       if (f.dead) continue;
-      out.push({ unit: f.unit, subject: () => ({ def: f.def, star: f.star, side: f.side, traits: sides[f.side], items: f.items, live: () => liveOf(f) }) });
+      out.push({
+        unit: f.unit,
+        subject: () => ({
+          def: f.def,
+          star: f.star,
+          side: f.side,
+          traits: sides[f.side],
+          items: f.items,
+          live: () => liveOf(f),
+        }),
+      });
     }
   }
   return out;
@@ -2737,7 +3148,10 @@ function click(event: PointerEvent): void {
   aim(event);
   // the cats and dogs, the washing, the çeşme, the simit cart
   const street = assets.street;
-  const hits = raycaster.intersectObjects(street.pokeables.map((p) => p.object), true);
+  const hits = raycaster.intersectObjects(
+    street.pokeables.map((p) => p.object),
+    true,
+  );
   const buildingHit = raycaster.intersectObjects(street.buildings, true)[0]; // a house in front hides what is behind it
   const hit = hits[0];
   if (hit && (!buildingHit || hit.distance <= buildingHit.distance + 0.01)) {
@@ -2837,7 +3251,7 @@ function frame(time: number): void {
       if (timeLeft <= 0) readyUp();
     }
     if (phase === "fight" || phase === "result") for (let i = 0; i < steps && combat; i++) updateFight(dt / steps);
-    if (controls.maxDistance === 60 !== debug.orbit) applyLimits(debug.orbit);
+    if ((controls.maxDistance === 60) !== debug.orbit) applyLimits(debug.orbit);
     controls.update();
   }
 
@@ -2876,7 +3290,8 @@ function frame(time: number): void {
   }
   if (markedTrait) applyMarks(); // whoever turned up since (a rival's buy, a fight's start) is marked too
   // the star rings are for the board: on a crate they'd hang over its edges
-  for (const v of [...views.values(), ...enemyViews]) for (const ring of v.unit.rings) ring.visible = !onCrate(v.unit.root.position);
+  for (const v of [...views.values(), ...enemyViews])
+    for (const ring of v.unit.rings) ring.visible = !onCrate(v.unit.root.position);
   if (markRings.size && markRing) {
     (markRing.material as THREE.MeshBasicMaterial).opacity = 0.6 + 0.3 * Math.sin(time * 0.007);
     for (const [unit, ring] of markRings) {
@@ -2901,7 +3316,31 @@ function frame(time: number): void {
 }
 
 // For poking at the game from the browser console (development only).
-if (import.meta.env.DEV) Object.assign(window, { game: { get match() { return match; }, get combat() { return combat; }, board, camera, controls, debug, renderer, scene, views, startFight, newGame, atmosphere, dust, gallery, sync: () => (syncViews(), renderHud()), give: (n = 4) => (match?.loot(match.you, Array.from({ length: n }, randomComponent)), renderHud()) } });
+if (import.meta.env.DEV)
+  Object.assign(window, {
+    game: {
+      get match() {
+        return match;
+      },
+      get combat() {
+        return combat;
+      },
+      board,
+      camera,
+      controls,
+      debug,
+      renderer,
+      scene,
+      views,
+      startFight,
+      newGame,
+      atmosphere,
+      dust,
+      gallery,
+      sync: () => (syncViews(), renderHud()),
+      give: (n = 4) => (match?.loot(match.you, Array.from({ length: n }, randomComponent)), renderHud()),
+    },
+  });
 // dev only: the grip lab (see src/dev/lab.ts), e.g. `await game.lab.clash("anne")`
 if (import.meta.env.DEV) {
   void import("./dev/lab.ts").then((lab) => {
@@ -2915,7 +3354,8 @@ if (import.meta.env.DEV) {
       scene.remove(unit.root);
       return unit;
     };
-    const shots = (list: [string | (() => Unit), string, number, string?][], width?: number, height?: number) => lab.shots(make, list, width, height);
+    const shots = (list: [string | (() => Unit), string, number, string?][], width?: number, height?: number) =>
+      lab.shots(make, list, width, height);
     // a character with nothing in its hands, to try a prop and a grip on: game.lab.bare("pazarci")
     const bare = (id: string) => new Unit(assets!.models[id], UNIT[id].height);
     Object.assign((window as unknown as { game: object }).game, { lab: { clash, make, shots, bare, props, THREE } });

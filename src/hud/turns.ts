@@ -73,7 +73,11 @@ function rewardCard(r: Reward): { art: Node; title: string; text: string } {
   switch (r.kind) {
     case "items": {
       const row = el("span", "rw-items", ...r.items.map((id) => itemIcon(id)));
-      return { art: row, title: t("rwItems", { n: r.items.length }), text: r.items.map((id) => tx(ITEMS[id].name)).join(", ") };
+      return {
+        art: row,
+        title: t("rwItems", { n: r.items.length }),
+        text: r.items.map((id) => tx(ITEMS[id].name)).join(", "),
+      };
     }
     case "finished":
       return { art: itemIcon(r.item), title: tx(ITEMS[r.item].name), text: statLine(r.item) };
@@ -110,7 +114,13 @@ export class RewardPicker {
   show(name: string | undefined, won: boolean, options: Reward[], pick: (r: Reward) => void): void {
     const cards = options.map((r) => {
       const c = rewardCard(r);
-      const card = el("button", `rw-card rw-kind-${r.kind}`, el("span", "rw-art", c.art), el("strong", "rw-title", c.title), el("span", "rw-text", c.text));
+      const card = el(
+        "button",
+        `rw-card rw-kind-${r.kind}`,
+        el("span", "rw-art", c.art),
+        el("strong", "rw-title", c.title),
+        el("span", "rw-text", c.text),
+      );
       card.addEventListener("click", () => {
         this.root.hidden = true;
         pick(r);

@@ -145,7 +145,20 @@ export class Unit {
   //   as if balanced (a tray), while it still goes where the hand or head goes.
   // `offset` moves it from the grip point: `palm` out of the palm, `along` down the fingers,
   // `up` straight up.
-  grasp(prop: THREE.Object3D, boneName: "LeftHand" | "RightHand" | "Head", how: { frame: "aim" | "upright"; aim?: THREE.Vector3; grip?: "fist" | "cup"; level?: boolean; palm?: number; along?: number; up?: number; label?: string }): void {
+  grasp(
+    prop: THREE.Object3D,
+    boneName: "LeftHand" | "RightHand" | "Head",
+    how: {
+      frame: "aim" | "upright";
+      aim?: THREE.Vector3;
+      grip?: "fist" | "cup";
+      level?: boolean;
+      palm?: number;
+      along?: number;
+      up?: number;
+      label?: string;
+    },
+  ): void {
     prop.userData.label = how.label;
     this.own(prop);
     const bone = this.bone(boneName);
@@ -158,20 +171,32 @@ export class Unit {
     let turn = rootTurn.clone();
     if (boneName !== "Head") {
       const side = boneName.replace("Hand", "");
-      const [wrist, middle, index, pinky, thumb] = ["Hand", "HandMiddle1", "HandIndex1", "HandPinky1", "HandThumb3"].map((b) => world(`${side}${b}`));
+      const [wrist, middle, index, pinky, thumb] = [
+        "Hand",
+        "HandMiddle1",
+        "HandIndex1",
+        "HandPinky1",
+        "HandThumb3",
+      ].map((b) => world(`${side}${b}`));
       if (wrist && middle && index && pinky && thumb) {
         const down = middle.clone().sub(wrist).normalize(); // down the fingers
         const across = pinky.clone().sub(index);
         across.addScaledVector(down, -across.dot(down)).normalize(); // across the knuckles
         const palm = new THREE.Vector3().crossVectors(down, across).normalize();
         if (thumb.clone().sub(wrist).dot(palm) < 0) palm.negate(); // the thumb sits on the palm side
-        point = wrist.clone().lerp(middle, 0.6).addScaledVector(palm, 0.012 + (how.palm ?? 0)).addScaledVector(down, how.along ?? 0);
+        point = wrist
+          .clone()
+          .lerp(middle, 0.6)
+          .addScaledVector(palm, 0.012 + (how.palm ?? 0))
+          .addScaledVector(down, how.along ?? 0);
         if (how.frame === "aim") {
           const y = (how.aim ?? new THREE.Vector3(0, 0, 1)).clone().normalize().applyQuaternion(rootTurn).negate();
           let z = down.clone().addScaledVector(y, -down.dot(y));
           if (z.lengthSq() < 1e-4) z = new THREE.Vector3(0, 0, 1).applyQuaternion(rootTurn).addScaledVector(y, -y.z);
           z.normalize();
-          turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z));
+          turn = new THREE.Quaternion().setFromRotationMatrix(
+            new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z),
+          );
         }
         if (how.grip) this.curl(side, across, palm, how.grip);
       }
@@ -184,7 +209,8 @@ export class Unit {
     prop.scale.divide(scale);
     prop.userData.held = boneName;
     bone.add(prop);
-    if (how.level) this.levelled.push({ prop, turn: rootTurn.clone().invert().multiply(boneTurn).multiply(prop.quaternion) });
+    if (how.level)
+      this.levelled.push({ prop, turn: rootTurn.clone().invert().multiply(boneTurn).multiply(prop.quaternion) });
   }
 
   // Something set down beside them rather than held (the Kid's football at her right foot):
@@ -216,7 +242,8 @@ export class Unit {
     const at = this.root.position;
     if (!Number.isNaN(this.lastAt.x)) {
       const step = Math.hypot(at.x - this.lastAt.x, at.z - this.lastAt.z);
-      if (step > 1e-4 && step < 0.5) for (const ball of this.rolling) ball.rotation.x += step / (ball.userData.rolls * this.root.scale.x);
+      if (step > 1e-4 && step < 0.5)
+        for (const ball of this.rolling) ball.rotation.x += step / (ball.userData.rolls * this.root.scale.x);
     }
     this.lastAt.copy(at);
   }
@@ -250,8 +277,15 @@ export class Unit {
         const at = joint!.getWorldPosition(new THREE.Vector3());
         // turning about `across` moves the tip along across × (tip - joint): toward the palm?
         const sign = new THREE.Vector3().crossVectors(across, tip.clone().sub(at)).dot(palm) >= 0 ? 1 : -1;
-        const axis = across.clone().multiplyScalar(sign).applyQuaternion(joint!.getWorldQuaternion(new THREE.Quaternion()).invert());
-        this.curls.push({ bone: joint!, base: joint!.quaternion.clone(), bend: new THREE.Quaternion().setFromAxisAngle(axis, angles[j]) });
+        const axis = across
+          .clone()
+          .multiplyScalar(sign)
+          .applyQuaternion(joint!.getWorldQuaternion(new THREE.Quaternion()).invert());
+        this.curls.push({
+          bone: joint!,
+          base: joint!.quaternion.clone(),
+          bend: new THREE.Quaternion().setFromAxisAngle(axis, angles[j]),
+        });
       });
     }
     for (const c of this.curls) c.bone.quaternion.copy(c.base).multiply(c.bend);
@@ -303,7 +337,10 @@ export class Unit {
       const cut = crown.y - 0.06;
       const top = near.filter((p) => p.y > cut);
       const step = Math.max(1, Math.floor(top.length / 40));
-      found = { crown: head.worldToLocal(crown.clone()), top: top.filter((_, i) => i % step === 0).map((p) => head.worldToLocal(p.clone())) };
+      found = {
+        crown: head.worldToLocal(crown.clone()),
+        top: top.filter((_, i) => i % step === 0).map((p) => head.worldToLocal(p.clone())),
+      };
       CROWNS.set(this.gltf, found);
     }
     prop.userData.held = "Head";
@@ -409,7 +446,11 @@ export class Unit {
     if (this.shakeT > 0) this.shakeT = Math.max(0, this.shakeT - dt);
     const shake = this.shakeAmount * (this.shakeT / 0.28);
     const k = knock * this.knockAmount;
-    this.body.position.set(this.knockDir.x * k + (Math.random() - 0.5) * shake, 0, forward + this.knockDir.z * k + (Math.random() - 0.5) * shake);
+    this.body.position.set(
+      this.knockDir.x * k + (Math.random() - 0.5) * shake,
+      0,
+      forward + this.knockDir.z * k + (Math.random() - 0.5) * shake,
+    );
     // tilt: lean into a strike, or away from a blow
     const tilt = knock * Math.min(0.16, this.knockAmount * 1.1);
     this.body.rotation.set(lean + this.knockDir.z * tilt, 0, -this.knockDir.x * tilt);
@@ -705,7 +746,8 @@ export function contactTime(gltf: GLTF, clipName = "attack", boneName = "RightHa
 // For a strike with any limb (a punch with either hand, or a kick): whichever reaches furthest
 // lands it, a hand unless a foot reaches clearly further.
 export function strikeTime(gltf: GLTF, clipName: string): { at: number; bone: string } {
-  const best = (bones: string[]) => bones.map((bone) => ({ bone, ...contact(gltf, clipName, bone) })).reduce((a, b) => (b.reach > a.reach ? b : a));
+  const best = (bones: string[]) =>
+    bones.map((bone) => ({ bone, ...contact(gltf, clipName, bone) })).reduce((a, b) => (b.reach > a.reach ? b : a));
   const hand = best(["RightHand", "LeftHand"]);
   const foot = best(["RightFoot", "LeftFoot"]);
   const limb = foot.reach > hand.reach * 1.1 ? foot : hand;
@@ -737,4 +779,3 @@ function contact(gltf: GLTF, clipName: string, boneName: string): { at: number; 
   mixer.uncacheRoot(model);
   return { at, reach: furthest };
 }
-

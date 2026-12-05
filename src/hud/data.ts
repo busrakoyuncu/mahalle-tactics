@@ -89,7 +89,13 @@ export function initialState(): HudState {
     teamCap: 4,
     growCost: 6,
     traitCounts: { household: 2, sharpshooter: 2, kahvehane: 1, unbothered: 1, esnaf: 1 },
-    shop: ["anne", "simitci", "teyze", "kapici", "muhtar"].map((id, i) => ({ def: i === 2 ? null : UNIT[id], owned: id === "anne" ? 2 : 0, have: id === "anne" ? 2 : 0, best: id === "anne" ? 1 : 0, makes: id === "anne" ? 2 : 0 })),
+    shop: ["anne", "simitci", "teyze", "kapici", "muhtar"].map((id, i) => ({
+      def: i === 2 ? null : UNIT[id],
+      owned: id === "anne" ? 2 : 0,
+      have: id === "anne" ? 2 : 0,
+      best: id === "anne" ? 1 : 0,
+      makes: id === "anne" ? 2 : 0,
+    })),
     you: { name: "You", hp: 86 },
     rivals: [
       { name: "Yan Mahalle", hp: 100, next: true },

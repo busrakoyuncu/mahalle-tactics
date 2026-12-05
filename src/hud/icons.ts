@@ -2,12 +2,14 @@
 
 const PATHS = {
   household: '<path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/>',
-  neighbourhood: '<path d="M3 20V9.5h6V20"/><path d="M9 20V5h8v15"/><path d="M17 20v-8h4v8"/><path d="M11.5 8.5h3M11.5 12h3M11.5 15.5h3"/><path d="M2 20h20"/>',
+  neighbourhood:
+    '<path d="M3 20V9.5h6V20"/><path d="M9 20V5h8v15"/><path d="M17 20v-8h4v8"/><path d="M11.5 8.5h3M11.5 12h3M11.5 15.5h3"/><path d="M2 20h20"/>',
   // a lira: a gold coin with a dark ₺ on it (the stem, its foot sweeping up to the right, and
   // the two slanted strokes across it), drawn with round ends like the rest. Its own colours,
   // whatever colour the icon around it is given.
   coin: '<circle cx="12" cy="12" r="9.6" fill="#f2c64e" stroke="#a8762a" stroke-width="1.3"/><circle cx="12" cy="12" r="7.6" stroke="#fff1b8" stroke-opacity=".55" stroke-width="1"/><g stroke="#4a3210"><path d="M10.6 6.9v9.6c3 0 5-1.6 5.3-4.4" stroke-width="1.9"/><path d="M8.2 11.3l5-2M8.2 14.1l5-2" stroke-width="1.6"/></g>',
-  reroll: '<path d="M19.5 9A8 8 0 0 0 5 7.5"/><path d="M4.5 3.5v4.2h4.2"/><path d="M4.5 15A8 8 0 0 0 19 16.5"/><path d="M19.5 20.5v-4.2h-4.2"/>',
+  reroll:
+    '<path d="M19.5 9A8 8 0 0 0 5 7.5"/><path d="M4.5 3.5v4.2h4.2"/><path d="M4.5 15A8 8 0 0 0 19 16.5"/><path d="M19.5 20.5v-4.2h-4.2"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
   unlock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 7.6-1.8"/>',
   heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/>',

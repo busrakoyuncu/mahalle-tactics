@@ -8,7 +8,16 @@ import { test } from "node:test";
 import { fight } from "../tools/balance/sim.ts";
 import { CAST, TRAITS, UNIT } from "../src/game/cast.ts";
 import { ABILITY_COLOR } from "../src/game/combat.ts";
-import { CHEST_SIZE, COMPONENTS, combine, equipResult, isComponent, ITEMS, type ItemId, MAX_ITEMS } from "../src/game/items.ts";
+import {
+  CHEST_SIZE,
+  COMPONENTS,
+  combine,
+  equipResult,
+  isComponent,
+  ITEMS,
+  type ItemId,
+  MAX_ITEMS,
+} from "../src/game/items.ts";
 import { BENCH_SIZE, Match, type Player, sellValue } from "../src/game/match.ts";
 import { THREAT_ROUND } from "../src/game/threats.ts";
 
@@ -133,8 +142,14 @@ test("a save this build can't read is ignored", () => {
 
 test("a fight between two teams ends", () => {
   const result = fight(
-    [{ id: "kapici", star: 1 }, { id: "anne", star: 1 }],
-    [{ id: "baba", star: 1 }, { id: "teyze", star: 1 }],
+    [
+      { id: "kapici", star: 1 },
+      { id: "anne", star: 1 },
+    ],
+    [
+      { id: "baba", star: 1 },
+      { id: "teyze", star: 1 },
+    ],
   );
   assert.ok(result.time <= 41);
   assert.ok(result.winner === 0 || result.winner === 1 || result.policed);
@@ -204,7 +219,10 @@ test("when the two of you meet, the loser takes the damage and the bots fight ea
   assert.equal(elif.streak, 1);
   assert.equal(can.streak, -1);
   const bots = match.players.filter((p) => p.bot);
-  assert.ok(bots.every((p) => p.streak !== 0), "the bots had a fight of their own");
+  assert.ok(
+    bots.every((p) => p.streak !== 0),
+    "the bots had a fight of their own",
+  );
   assert.equal(match.versusRounds, 1);
 });
 
@@ -241,7 +259,10 @@ test("each kind of reward does what it says", () => {
   you.pieces = [];
   const left = match.pool.get("muhtar")!;
   match.claim(you, { kind: "neighbour", id: "muhtar" });
-  assert.deepEqual(you.pieces.map((p) => p.id), ["muhtar"]);
+  assert.deepEqual(
+    you.pieces.map((p) => p.id),
+    ["muhtar"],
+  );
   assert.equal(match.pool.get("muhtar"), left - 1);
   you.items = [];
   match.claim(you, { kind: "items", items: ["tea", "quilt"] });

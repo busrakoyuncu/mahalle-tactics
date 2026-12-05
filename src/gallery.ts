@@ -13,7 +13,11 @@ import type { Unit } from "./unit.ts";
 import "./gallery.css";
 
 type Child = Node | string | null | undefined | false;
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string | boolean | undefined> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | boolean | undefined> = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   for (const [name, value] of Object.entries(attrs)) {
     if (value === undefined || value === false) continue;
@@ -111,10 +115,22 @@ export class Gallery {
   }
 
   private renderCard(def: UnitDef): void {
-    const stat = (icon: SVGSVGElement, label: string, value: string) => el("div", { class: "ga-stat", "data-tip": label }, icon, el("strong", {}, value), el("span", {}, label));
+    const stat = (icon: SVGSVGElement, label: string, value: string) =>
+      el("div", { class: "ga-stat", "data-tip": label }, icon, el("strong", {}, value), el("span", {}, label));
     this.card.replaceChildren(
-      el("div", { class: "ga-title" }, el("strong", {}, tx(def.name)), el("span", { class: `ga-price cost-${def.cost}` }, `₺${def.cost}`)),
-      el("div", { class: "ga-traits" }, ...def.traits.map((id) => el("span", { class: "ga-trait", "data-tip": tx(TRAITS[id].bonus) }, traitIcon(id), tx(TRAITS[id].name)))),
+      el(
+        "div",
+        { class: "ga-title" },
+        el("strong", {}, tx(def.name)),
+        el("span", { class: `ga-price cost-${def.cost}` }, `₺${def.cost}`),
+      ),
+      el(
+        "div",
+        { class: "ga-traits" },
+        ...def.traits.map((id) =>
+          el("span", { class: "ga-trait", "data-tip": tx(TRAITS[id].bonus) }, traitIcon(id), tx(TRAITS[id].name)),
+        ),
+      ),
       roleChips(def),
       el(
         "div",
@@ -125,8 +141,19 @@ export class Gallery {
         stat(statIcon("mana"), tx(LABELS.mana), `${def.startMana}/${def.mana}`),
         stat(statIcon("range"), tx(LABELS.range), def.range > 1 ? String(def.range) : tx(LABELS.melee)),
       ),
-      el("div", { class: "ga-move-text" }, el("span", { class: "ga-kicker" }, tx(LABELS.attack)), el("p", {}, tx(def.attackName))),
-      el("div", { class: "ga-special" }, el("span", { class: "ga-kicker" }, tx(LABELS.special)), el("strong", {}, tx(def.ability.name)), el("p", {}, tx(def.ability.text))),
+      el(
+        "div",
+        { class: "ga-move-text" },
+        el("span", { class: "ga-kicker" }, tx(LABELS.attack)),
+        el("p", {}, tx(def.attackName)),
+      ),
+      el(
+        "div",
+        { class: "ga-special" },
+        el("span", { class: "ga-kicker" }, tx(LABELS.special)),
+        el("strong", {}, tx(def.ability.name)),
+        el("p", {}, tx(def.ability.text)),
+      ),
     );
   }
 }
@@ -162,10 +189,16 @@ class Stage {
     sun.shadow.radius = 4;
     this.scene.add(sun);
     // a hex of paving, like a tile of the board
-    const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.82, 0.16, 6), new THREE.MeshStandardMaterial({ color: 0x9a9294, roughness: 0.95 }));
+    const stone = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.78, 0.82, 0.16, 6),
+      new THREE.MeshStandardMaterial({ color: 0x9a9294, roughness: 0.95 }),
+    );
     stone.position.y = -0.08;
     stone.receiveShadow = true;
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.86, 0.1, 6), new THREE.MeshStandardMaterial({ color: 0xb06a5f, roughness: 0.95 }));
+    const rim = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.84, 0.86, 0.1, 6),
+      new THREE.MeshStandardMaterial({ color: 0xb06a5f, roughness: 0.95 }),
+    );
     rim.position.y = -0.13;
     this.scene.add(stone, rim);
 

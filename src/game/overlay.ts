@@ -130,7 +130,11 @@ export class Overlay {
   private project(position: THREE.Vector3): { x: number; y: number; behind: boolean } {
     this.v.copy(position).project(this.camera);
     const rect = this.rect ?? this.canvas.getBoundingClientRect();
-    return { x: ((this.v.x + 1) / 2) * rect.width + rect.left, y: ((1 - this.v.y) / 2) * rect.height + rect.top, behind: this.v.z > 1 };
+    return {
+      x: ((this.v.x + 1) / 2) * rect.width + rect.left,
+      y: ((1 - this.v.y) / 2) * rect.height + rect.top,
+      behind: this.v.z > 1,
+    };
   }
 
   update(): void {

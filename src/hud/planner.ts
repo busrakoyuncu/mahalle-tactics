@@ -14,7 +14,11 @@ const KEY = "mahalle-tactics.plan";
 const MAX = 9;
 
 type Child = Node | string | null | undefined | false;
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string | boolean | undefined> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | boolean | undefined> = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   for (const [name, value] of Object.entries(attrs)) {
     if (value === undefined || value === false) continue;
@@ -113,7 +117,13 @@ export class Planner {
 
     this.panel.setAttribute("aria-label", t("planner"));
     this.panel.replaceChildren(
-      el("header", { class: "pl-head" }, plannerIcon("pl-head-icon"), el("div", {}, el("h2", {}, t("planner")), el("p", {}, t("plannerHint"))), close),
+      el(
+        "header",
+        { class: "pl-head" },
+        plannerIcon("pl-head-icon"),
+        el("div", {}, el("h2", {}, t("planner")), el("p", {}, t("plannerHint"))),
+        close,
+      ),
       el("div", { class: "pl-body" }, pool, this.side),
     );
     this.refresh();
@@ -138,7 +148,13 @@ export class Planner {
         const def = TRAITS[id];
         const level = traitLevel(id, count);
         const next = def.breakpoints[Math.min(level, def.breakpoints.length - 1)];
-        return el("li", { class: `pl-trait ${level ? "on" : ""}` }, traitIcon(id), el("span", {}, tx(def.name)), el("strong", {}, `${count}/${next}`));
+        return el(
+          "li",
+          { class: `pl-trait ${level ? "on" : ""}` },
+          traitIcon(id),
+          el("span", {}, tx(def.name)),
+          el("strong", {}, `${count}/${next}`),
+        );
       }),
     );
 
@@ -151,7 +167,12 @@ export class Planner {
         team.append(el("div", { class: "pl-slot empty" }, el("span", {}, t("planEmpty"))));
         continue;
       }
-      const slot = el("button", { class: `pl-slot cost-${c.cost}`, "aria-label": `${tx(c.name)} ×` }, el("img", { src: `/assets/portraits/${c.id}.webp`, alt: "" }), el("span", {}, tx(c.name)));
+      const slot = el(
+        "button",
+        { class: `pl-slot cost-${c.cost}`, "aria-label": `${tx(c.name)} ×` },
+        el("img", { src: `/assets/portraits/${c.id}.webp`, alt: "" }),
+        el("span", {}, tx(c.name)),
+      );
       slot.addEventListener("click", () => this.toggle(c.id));
       team.append(slot);
     }

@@ -8,8 +8,20 @@ export const LIRA_PER_COIN = 10;
 export const MAX_COINS = 5;
 
 // Matte painted gold with a little glow of its own, so it reads by day and shines at night.
-const gold = new THREE.MeshStandardMaterial({ color: 0xf2c95c, metalness: 0.1, roughness: 0.45, emissive: 0x8a5a12, emissiveIntensity: 0.55 });
-const goldRim = new THREE.MeshStandardMaterial({ color: 0xd9a63f, metalness: 0.1, roughness: 0.5, emissive: 0x6a440c, emissiveIntensity: 0.5 });
+const gold = new THREE.MeshStandardMaterial({
+  color: 0xf2c95c,
+  metalness: 0.1,
+  roughness: 0.45,
+  emissive: 0x8a5a12,
+  emissiveIntensity: 0.55,
+});
+const goldRim = new THREE.MeshStandardMaterial({
+  color: 0xd9a63f,
+  metalness: 0.1,
+  roughness: 0.5,
+  emissive: 0x6a440c,
+  emissiveIntensity: 0.5,
+});
 const ribbon = new THREE.MeshStandardMaterial({ color: 0xb8333d, roughness: 0.8 });
 const empty = new THREE.MeshBasicMaterial({ color: 0xf7f1dc, transparent: true, opacity: 0.35, depthWrite: false });
 

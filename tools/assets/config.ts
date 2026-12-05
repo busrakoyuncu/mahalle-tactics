@@ -21,7 +21,13 @@ export interface RigSettings {
 
 export interface Style {
   image: ImageSettings;
-  prompt: { look: PromptFields; character: PromptFields; prop: PromptFields; building?: PromptFields; texture?: PromptFields };
+  prompt: {
+    look: PromptFields;
+    character: PromptFields;
+    prop: PromptFields;
+    building?: PromptFields;
+    texture?: PromptFields;
+  };
   model_3d: { mesher: string; texture: Texture; character_faces: number; prop_faces: number };
   rig: RigSettings;
 }
@@ -138,7 +144,9 @@ export async function loadAsset(root: string, id: string, overrides: Overrides =
     };
   }
   if (street) {
-    const block = { texture: style.prompt.texture, building: style.prompt.building, object: style.prompt.prop }[street.type];
+    const block = { texture: style.prompt.texture, building: style.prompt.building, object: style.prompt.prop }[
+      street.type
+    ];
     if (!block) throw new Error(`content/style.json has no prompt block for "${street.type}"`);
     return {
       kind: street.type === "texture" ? "texture" : "scenery",

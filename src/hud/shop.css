@@ -42,9 +42,7 @@
   padding: 5px 13px 6px;
   border-radius: 9px 12px 8px 11px / 11px 8px 12px 9px;
   --skin-bg:
-    var(--tex-chips),
-    var(--tex-grain),
-    var(--tex-paint) 0 0 / 320px 320px,
+    var(--tex-chips), var(--tex-grain), var(--tex-paint) 0 0 / 320px 320px,
     linear-gradient(var(--enamel-hi), var(--enamel) 55%, var(--enamel-lo));
   --skin-line: 1.5px solid var(--enamel-line);
   --skin-line-at: -4px;
@@ -89,10 +87,18 @@
   background: var(--tier);
   box-shadow: 0 0 0 1.5px rgb(255 250 238 / 0.85);
 }
-.sh-odd.cost-1 { --tier: var(--tier-1); }
-.sh-odd.cost-2 { --tier: var(--tier-2); }
-.sh-odd.cost-3 { --tier: var(--tier-3); }
-.sh-odd.cost-4 { --tier: var(--tier-4); }
+.sh-odd.cost-1 {
+  --tier: var(--tier-1);
+}
+.sh-odd.cost-2 {
+  --tier: var(--tier-2);
+}
+.sh-odd.cost-3 {
+  --tier: var(--tier-3);
+}
+.sh-odd.cost-4 {
+  --tier: var(--tier-4);
+}
 .sh-odd.zero {
   opacity: 0.45;
 }
@@ -105,7 +111,9 @@
   padding: 3px 16px 4px 10px;
   /* a leather purse, cut by hand, a stitched seam just inside the edge */
   border-radius: 14px 18px 13px 17px / 17px 13px 18px 14px;
-  --skin-bg: var(--tex-grain), radial-gradient(ellipse 70% 60% at 40% 25%, rgb(255 220 170 / 0.16), transparent 70%), linear-gradient(#5b4130, #3e2c21);
+  --skin-bg:
+    var(--tex-grain), radial-gradient(ellipse 70% 60% at 40% 25%, rgb(255 220 170 / 0.16), transparent 70%),
+    linear-gradient(#5b4130, #3e2c21);
   --skin-line: 1.5px dashed rgb(255 220 150 / 0.42);
   --skin-line-at: -4px;
   --skin-inset: inset 0 1px 0 rgb(255 230 190 / 0.18);
@@ -235,18 +243,50 @@
   background: none;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.12s, filter 0.12s;
+  transition:
+    transform 0.12s,
+    filter 0.12s;
 }
 /* two painted wooden keys with a thick edge underneath, brush marks in the paint */
 /* painted wooden signs, nailed up at the top corners */
 .sh-button.grow {
-  --skin-bg: radial-gradient(circle at 9px 9px, #f1e8d2 0 1px, #6d5a44 1.4px 2.3px, rgb(40 30 20 / 0.25) 2.6px 3px, transparent 3.2px), radial-gradient(circle at calc(100% - 9px) 9px, #f1e8d2 0 1px, #6d5a44 1.4px 2.3px, rgb(40 30 20 / 0.25) 2.6px 3px, transparent 3.2px), var(--tex-grain), var(--tex-paint) 0 0 / 320px 320px, linear-gradient(#336fae, #1f4f8e);
+  --skin-bg:
+    radial-gradient(
+      circle at 9px 9px,
+      #f1e8d2 0 1px,
+      #6d5a44 1.4px 2.3px,
+      rgb(40 30 20 / 0.25) 2.6px 3px,
+      transparent 3.2px
+    ),
+    radial-gradient(
+      circle at calc(100% - 9px) 9px,
+      #f1e8d2 0 1px,
+      #6d5a44 1.4px 2.3px,
+      rgb(40 30 20 / 0.25) 2.6px 3px,
+      transparent 3.2px
+    ),
+    var(--tex-grain), var(--tex-paint) 0 0 / 320px 320px, linear-gradient(#336fae, #1f4f8e);
   --skin-inset: inset 0 0 0 1.5px rgb(244 239 228 / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.2);
   --skin-drop: drop-shadow(0 4px 0 #163a69) drop-shadow(0 4px 5px rgb(var(--sh) / 0.45));
   color: #fff !important;
 }
 .sh-button.reroll {
-  --skin-bg: radial-gradient(circle at 9px 9px, #f1e8d2 0 1px, #6d5a44 1.4px 2.3px, rgb(40 30 20 / 0.25) 2.6px 3px, transparent 3.2px), radial-gradient(circle at calc(100% - 9px) 9px, #f1e8d2 0 1px, #6d5a44 1.4px 2.3px, rgb(40 30 20 / 0.25) 2.6px 3px, transparent 3.2px), var(--tex-grain), var(--tex-paint) 0 0 / 320px 320px, linear-gradient(#f2d680, #d9ab3e);
+  --skin-bg:
+    radial-gradient(
+      circle at 9px 9px,
+      #f1e8d2 0 1px,
+      #6d5a44 1.4px 2.3px,
+      rgb(40 30 20 / 0.25) 2.6px 3px,
+      transparent 3.2px
+    ),
+    radial-gradient(
+      circle at calc(100% - 9px) 9px,
+      #f1e8d2 0 1px,
+      #6d5a44 1.4px 2.3px,
+      rgb(40 30 20 / 0.25) 2.6px 3px,
+      transparent 3.2px
+    ),
+    var(--tex-grain), var(--tex-paint) 0 0 / 320px 320px, linear-gradient(#f2d680, #d9ab3e);
   --skin-inset: inset 0 0 0 1.5px rgb(255 250 238 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.35);
   --skin-cut: url(#mh-edge-b);
   --skin-drop: drop-shadow(0 4px 0 #9c7426) drop-shadow(0 4px 5px rgb(var(--sh) / 0.45));
@@ -323,11 +363,24 @@
   text-align: left;
   transition: transform 0.15s;
 }
-.sh-card:nth-child(3n + 2) { --skin-cut: url(#mh-edge-b); }
-.sh-card:nth-child(3n) { --skin-cut: url(#mh-edge-c); }
-.sh-card.cost-2 { --tier: var(--tier-2); --tier-bg: var(--tier-2-bg); }
-.sh-card.cost-3 { --tier: var(--tier-3); --tier-bg: var(--tier-3-bg); }
-.sh-card.cost-4 { --tier: var(--tier-4); --tier-bg: var(--tier-4-bg); }
+.sh-card:nth-child(3n + 2) {
+  --skin-cut: url(#mh-edge-b);
+}
+.sh-card:nth-child(3n) {
+  --skin-cut: url(#mh-edge-c);
+}
+.sh-card.cost-2 {
+  --tier: var(--tier-2);
+  --tier-bg: var(--tier-2-bg);
+}
+.sh-card.cost-3 {
+  --tier: var(--tier-3);
+  --tier-bg: var(--tier-3-bg);
+}
+.sh-card.cost-4 {
+  --tier: var(--tier-4);
+  --tier-bg: var(--tier-4-bg);
+}
 .sh-card:hover:not(.sold) {
   transform: translateY(-5px) rotate(-0.8deg);
   --skin-drop: drop-shadow(0 10px 9px rgb(var(--sh) / 0.45));
@@ -392,7 +445,9 @@
   background: var(--trait);
   color: #fffaee;
   stroke-width: 2.2;
-  box-shadow: 0 0 0 1.5px rgb(255 250 238 / 0.9), 0 1px 3px rgb(0 0 0 / 0.4);
+  box-shadow:
+    0 0 0 1.5px rgb(255 250 238 / 0.9),
+    0 1px 3px rgb(0 0 0 / 0.4);
 }
 .sh-foot {
   display: flex;
@@ -428,7 +483,8 @@
 }
 /* yours already: a cream rim round the card's own edge */
 .sh-card.owned {
-  --skin-drop: drop-shadow(0 0 0.8px #fffaee) drop-shadow(0 0 0.8px #fffaee) drop-shadow(0 0 0.8px #fffaee) drop-shadow(0 4px 4px rgb(40 30 45 / 0.3));
+  --skin-drop: drop-shadow(0 0 0.8px #fffaee) drop-shadow(0 0 0.8px #fffaee) drop-shadow(0 0 0.8px #fffaee)
+    drop-shadow(0 4px 4px rgb(40 30 45 / 0.3));
 }
 /* buying this one completes a set: a gold ring that breathes */
 /* buying it makes a set: a gold rim round the card's edge, and a gold glow behind it that
@@ -449,7 +505,9 @@
   will-change: opacity;
 }
 @keyframes card-up {
-  to { opacity: 1; }
+  to {
+    opacity: 1;
+  }
 }
 /* what you have of it, top left: "Sende" with the copies towards a set, or "Alırsan ★★" in gold */
 .sh-own {
@@ -495,7 +553,10 @@
   color: #b07a1c;
 }
 @media (prefers-reduced-motion: reduce) {
-  .sh-card.up::before { animation: none; opacity: 0.8; }
+  .sh-card.up::before {
+    animation: none;
+    opacity: 0.8;
+  }
 }
 /* role and reach on a paper tag in the top-right corner, the planner pin under it */
 .sh-corner {
@@ -602,9 +663,15 @@
   overflow: hidden;
   box-shadow: 0 0 0 2px var(--tier);
 }
-.tt-member.cost-2 { --tier: var(--tier-2); }
-.tt-member.cost-3 { --tier: var(--tier-3); }
-.tt-member.cost-4 { --tier: var(--tier-4); }
+.tt-member.cost-2 {
+  --tier: var(--tier-2);
+}
+.tt-member.cost-3 {
+  --tier: var(--tier-3);
+}
+.tt-member.cost-4 {
+  --tier: var(--tier-4);
+}
 .tt-member img {
   width: 100%;
   height: 100%;
@@ -619,17 +686,29 @@
 }
 
 @media (max-width: 900px) {
-  .sh-main { grid-template-columns: 130px 1fr; }
-  .sh-card { height: 128px; }
-  .sh-odds { display: none; }
+  .sh-main {
+    grid-template-columns: 130px 1fr;
+  }
+  .sh-card {
+    height: 128px;
+  }
+  .sh-odds {
+    display: none;
+  }
 }
 /* new stock is dealt in, card after card */
 .sh-card.dealt {
   animation: sh-deal 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.15) var(--deal, 0ms) backwards; /* not "both": a held end state would stop the hover lift */
 }
 @keyframes sh-deal {
-  from { opacity: 0; transform: translateY(16px) rotate(-2.5deg) scale(0.96); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(16px) rotate(-2.5deg) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* money in: "+₺3" rising out of the purse */
@@ -641,19 +720,38 @@
   white-space: nowrap;
   font: 700 17px/1 var(--font-display);
   color: #ffd86b;
-  text-shadow: 0 1.5px 0 #6a4c12, 0 0 8px rgb(30 20 10 / 0.45);
+  text-shadow:
+    0 1.5px 0 #6a4c12,
+    0 0 8px rgb(30 20 10 / 0.45);
   animation: purse-gain 0.95s ease-out forwards;
 }
 @keyframes purse-gain {
-  0% { opacity: 0; transform: translate(-50%, 8px) scale(0.8); }
-  18% { opacity: 1; transform: translate(-50%, 0) scale(1.12); }
-  30% { transform: translate(-50%, -2px) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -26px); }
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.8);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.12);
+  }
+  30% {
+    transform: translate(-50%, -2px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -26px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sh-card, .sh-art img, .sh-button { transition: none; }
-  .sh-card.dealt { animation: none; }
+  .sh-card,
+  .sh-art img,
+  .sh-button {
+    transition: none;
+  }
+  .sh-card.dealt {
+    animation: none;
+  }
 }
 
 /* the purse pops when money comes in (gold) or goes out (a quick dip) */
@@ -666,15 +764,27 @@
   animation: purse-down 0.3s ease-out;
 }
 @keyframes purse-up {
-  0% { transform: scale(1.35); color: #fff3c4; }
-  100% { transform: none; }
+  0% {
+    transform: scale(1.35);
+    color: #fff3c4;
+  }
+  100% {
+    transform: none;
+  }
 }
 @keyframes purse-down {
-  0% { transform: translateY(2px) scale(0.9); }
-  100% { transform: none; }
+  0% {
+    transform: translateY(2px) scale(0.9);
+  }
+  100% {
+    transform: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sh-purse.up strong, .sh-purse.down strong { animation: none; }
+  .sh-purse.up strong,
+  .sh-purse.down strong {
+    animation: none;
+  }
 }
 
 /* "Add a spot" when it would put a waiting neighbour into the fight: a gold glow behind the
@@ -685,15 +795,22 @@
   inset: -1px;
   z-index: -1;
   border-radius: inherit;
-  box-shadow: 0 0 0 3px rgb(227 195 90 / 0.9), 0 0 12px 3px rgb(227 195 90 / 0.7);
+  box-shadow:
+    0 0 0 3px rgb(227 195 90 / 0.9),
+    0 0 12px 3px rgb(227 195 90 / 0.7);
   opacity: 0;
   pointer-events: none;
   animation: grow-nudge 1.4s ease-in-out infinite;
   will-change: opacity;
 }
 @keyframes grow-nudge {
-  50% { opacity: 1; }
+  50% {
+    opacity: 1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sh-button.grow.nudge:not(:disabled)::before { animation: none; opacity: 1; }
+  .sh-button.grow.nudge:not(:disabled)::before {
+    animation: none;
+    opacity: 1;
+  }
 }

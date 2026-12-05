@@ -7,7 +7,9 @@ import { defineConfig } from "vite";
 function version(): string {
   if (process.env.APP_VERSION) return process.env.APP_VERSION;
   try {
-    return execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    return execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] })
+      .toString()
+      .trim();
   } catch {
     return new Date().toISOString().slice(0, 10);
   }

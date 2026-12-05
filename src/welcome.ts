@@ -13,7 +13,11 @@ import "./hud/rough.ts";
 
 type Child = Node | string | null | undefined | false;
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string | boolean | undefined> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | boolean | undefined> = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   for (const [name, value] of Object.entries(attrs)) {
     if (value === undefined || value === false) continue;
@@ -139,12 +143,23 @@ export class Welcome {
       this.view = "menu";
       this.render();
     };
-    const en = el("button", { class: "w-lang", lang: "en" }, el("strong", {}, "English"), el("span", {}, "Play in English"));
+    const en = el(
+      "button",
+      { class: "w-lang", lang: "en" },
+      el("strong", {}, "English"),
+      el("span", {}, "Play in English"),
+    );
     const tr = el("button", { class: "w-lang", lang: "tr" }, el("strong", {}, "Türkçe"), el("span", {}, "Türkçe oyna"));
     en.addEventListener("click", () => choose("en"));
     tr.addEventListener("click", () => choose("tr"));
     this.root.replaceChildren(
-      el("div", { class: "w-panel w-lang-panel" }, this.sign(), el("h2", { class: "w-ask" }, "Choose your language · Dilini seç"), el("div", { class: "w-langs" }, en, tr)),
+      el(
+        "div",
+        { class: "w-panel w-lang-panel" },
+        this.sign(),
+        el("h2", { class: "w-ask" }, "Choose your language · Dilini seç"),
+        el("div", { class: "w-langs" }, en, tr),
+      ),
     );
   }
 
@@ -159,7 +174,11 @@ export class Welcome {
         ? el(
             "span",
             { class: "w-load", role: "progressbar", "aria-label": t("loadingTitle") },
-            el("span", { class: "w-load-track" }, el("span", { class: "w-load-fill", style: `--done: ${this.progress}` })),
+            el(
+              "span",
+              { class: "w-load-track" },
+              el("span", { class: "w-load-fill", style: `--done: ${this.progress}` }),
+            ),
             el("span", { class: "w-load-percent" }, `${Math.round(this.progress * 100)}%`),
           )
         : null,
@@ -173,7 +192,11 @@ export class Welcome {
         "button",
         { class: "w-option primary w-resume" },
         el("strong", {}, t("carryOn")),
-        el("span", {}, t("carryOnSub", { stage: saved.stage, round: saved.round, hp: saved.hp, level: t(saved.difficulty) })),
+        el(
+          "span",
+          {},
+          t("carryOnSub", { stage: saved.stage, round: saved.round, hp: saved.hp, level: t(saved.difficulty) }),
+        ),
       );
       resume.addEventListener("click", () => this.handlers.resume?.());
       play.classList.remove("primary"); // a new game is the second choice now
@@ -192,7 +215,9 @@ export class Welcome {
     const levels = el(
       "div",
       { class: "w-switch", role: "group", "aria-label": t("difficulty") },
-      ...(["easy", "normal", "hard"] as const).map((d) => choice(t(d), now.difficulty === d, t(`${d}Tip`), () => settings.set({ difficulty: d }))),
+      ...(["easy", "normal", "hard"] as const).map((d) =>
+        choice(t(d), now.difficulty === d, t(`${d}Tip`), () => settings.set({ difficulty: d })),
+      ),
     );
     const clock = el(
       "div",
@@ -207,10 +232,20 @@ export class Welcome {
       el("span", { class: "w-opt" }, el("span", { class: "w-opt-label" }, t("clock")), clock),
     );
     // online play isn't there yet: marked like co-op rather than a queue that never fills
-    const online = el("button", { class: "w-option soon", disabled: true }, el("strong", {}, t("playOnline")), el("span", { class: "w-soon" }, t("soon")));
+    const online = el(
+      "button",
+      { class: "w-option soon", disabled: true },
+      el("strong", {}, t("playOnline")),
+      el("span", { class: "w-soon" }, t("soon")),
+    );
     // two of you on one screen: the names first, then the game (two bots make up the four)
     const coop = el("div", { class: `w-coop ${this.coopOpen ? "open" : ""}` });
-    const coopButton = el("button", { class: "w-option", disabled: this.loading, "aria-expanded": String(this.coopOpen) }, el("strong", {}, t("coop")), el("span", {}, t("coopSub")));
+    const coopButton = el(
+      "button",
+      { class: "w-option", disabled: this.loading, "aria-expanded": String(this.coopOpen) },
+      el("strong", {}, t("coop")),
+      el("span", {}, t("coopSub")),
+    );
     coopButton.addEventListener("click", () => {
       this.coopOpen = !this.coopOpen;
       this.render();
@@ -220,12 +255,25 @@ export class Welcome {
     if (this.coopOpen && !this.loading) {
       const names = this.coopNames;
       const field = (i: number, placeholder: string) => {
-        const input = el("input", { type: "text", maxlength: "14", placeholder, value: names[i] ?? "", "aria-label": placeholder });
+        const input = el("input", {
+          type: "text",
+          maxlength: "14",
+          placeholder,
+          value: names[i] ?? "",
+          "aria-label": placeholder,
+        });
         input.addEventListener("input", () => (names[i] = input.value));
         return input;
       };
       const start = el("button", { class: "w-coop-start", type: "submit" }, t("coopStart"));
-      const form = el("form", { class: "w-coop-form" }, el("span", { class: "w-opt-label" }, t("coopNames")), field(0, t("playerOne")), field(1, t("playerTwo")), start);
+      const form = el(
+        "form",
+        { class: "w-coop-form" },
+        el("span", { class: "w-opt-label" }, t("coopNames")),
+        field(0, t("playerOne")),
+        field(1, t("playerTwo")),
+        start,
+      );
       form.addEventListener("submit", (event) => {
         event.preventDefault();
         const chosen = [names[0]?.trim() || t("playerOne"), names[1]?.trim() || t("playerTwo")];
@@ -240,7 +288,12 @@ export class Welcome {
       coop.append(form);
     }
     // the neighbours stand in 3D, so they wait for the models like the game does
-    const characters = el("button", { class: "w-extra", disabled: this.loading }, el("strong", {}, t("neighbours")), el("span", {}, t("neighboursSub")));
+    const characters = el(
+      "button",
+      { class: "w-extra", disabled: this.loading },
+      el("strong", {}, t("neighbours")),
+      el("span", {}, t("neighboursSub")),
+    );
     characters.addEventListener("click", () => !this.loading && this.handlers.characters());
     const plan = el("button", { class: "w-extra" }, el("strong", {}, t("planner")), el("span", {}, t("plannerSub")));
     plan.addEventListener("click", () => this.handlers.planner());
@@ -253,8 +306,15 @@ export class Welcome {
     items.addEventListener("click", () => this.handlers.items());
 
     const switcher = el("div", { class: "w-switch", role: "group", "aria-label": t("language") });
-    for (const [code, label] of [["en", "EN"], ["tr", "TR"]] as const) {
-      const b = el("button", { "aria-pressed": String(lang.get() === code), class: lang.get() === code ? "on" : "" }, label);
+    for (const [code, label] of [
+      ["en", "EN"],
+      ["tr", "TR"],
+    ] as const) {
+      const b = el(
+        "button",
+        { "aria-pressed": String(lang.get() === code), class: lang.get() === code ? "on" : "" },
+        label,
+      );
       b.addEventListener("click", () => lang.set(code));
       switcher.append(b);
     }
@@ -266,8 +326,34 @@ export class Welcome {
         this.sign(),
         el("p", { class: "w-tagline" }, t("tagline")),
         el("p", { class: "w-small-note" }, t("smallScreen")),
-        el("nav", { class: "w-options" }, resume, play, options, online, coop, el("div", { class: "w-extras" }, characters, plan, items)),
-        el("div", { class: "w-foot" }, el("details", { class: "w-how" }, el("summary", {}, t("howTitle")), el("ol", {}, el("li", {}, t("how1")), el("li", {}, t("how2")), el("li", {}, t("how3")), el("li", {}, t("how4")))), switcher),
+        el(
+          "nav",
+          { class: "w-options" },
+          resume,
+          play,
+          options,
+          online,
+          coop,
+          el("div", { class: "w-extras" }, characters, plan, items),
+        ),
+        el(
+          "div",
+          { class: "w-foot" },
+          el(
+            "details",
+            { class: "w-how" },
+            el("summary", {}, t("howTitle")),
+            el(
+              "ol",
+              {},
+              el("li", {}, t("how1")),
+              el("li", {}, t("how2")),
+              el("li", {}, t("how3")),
+              el("li", {}, t("how4")),
+            ),
+          ),
+          switcher,
+        ),
         el("span", { class: "w-version", "aria-label": `version ${VERSION}` }, VERSION),
       ),
     );
@@ -279,6 +365,16 @@ export class Welcome {
     again.addEventListener("click", () => end.again());
     const menu = el("button", { class: "w-link" }, t("toMenu"));
     menu.addEventListener("click", () => end.menu());
-    this.root.replaceChildren(el("div", { class: "w-panel w-end" }, this.sign(), el("h2", { class: "w-end-title" }, end.title), el("p", { class: "w-tagline" }, end.sub), again, menu));
+    this.root.replaceChildren(
+      el(
+        "div",
+        { class: "w-panel w-end" },
+        this.sign(),
+        el("h2", { class: "w-end-title" }, end.title),
+        el("p", { class: "w-tagline" }, end.sub),
+        again,
+        menu,
+      ),
+    );
   }
 }

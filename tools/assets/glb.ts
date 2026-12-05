@@ -15,7 +15,15 @@ interface GltfJson {
   animations?: { name?: string }[];
   materials?: GltfMaterial[];
   meshes?: { primitives: { attributes: Record<string, number> }[] }[];
-  accessors?: { bufferView?: number; byteOffset?: number; count: number; componentType: number; type: string; min?: number[]; max?: number[] }[];
+  accessors?: {
+    bufferView?: number;
+    byteOffset?: number;
+    count: number;
+    componentType: number;
+    type: string;
+    min?: number[];
+    max?: number[];
+  }[];
   bufferViews?: { byteOffset?: number; byteStride?: number }[];
   [key: string]: unknown;
 }
@@ -51,7 +59,13 @@ export function stiffenHead(glb: Buffer, ramp = 0.03): { glb: Buffer; changed: n
   const read = (accessorIndex: number, i: number, c: number) => {
     const type = json.accessors![accessorIndex].componentType;
     const offset = at(accessorIndex, i, c);
-    return type === 5126 ? out.readFloatLE(offset) : type === 5123 ? out.readUInt16LE(offset) : type === 5125 ? out.readUInt32LE(offset) : out.readUInt8(offset);
+    return type === 5126
+      ? out.readFloatLE(offset)
+      : type === 5123
+        ? out.readUInt16LE(offset)
+        : type === 5125
+          ? out.readUInt32LE(offset)
+          : out.readUInt8(offset);
   };
   const write = (accessorIndex: number, i: number, c: number, value: number) => {
     const type = json.accessors![accessorIndex].componentType;
@@ -74,9 +88,10 @@ export function stiffenHead(glb: Buffer, ramp = 0.03): { glb: Buffer; changed: n
   for (const mesh of json.meshes ?? []) {
     for (const primitive of mesh.primitives) {
       const attrs = primitive.attributes;
-      const sets = [[attrs.JOINTS_0, attrs.WEIGHTS_0], [attrs.JOINTS_1, attrs.WEIGHTS_1]].filter(
-        (s): s is [number, number] => s[0] !== undefined && s[1] !== undefined,
-      );
+      const sets = [
+        [attrs.JOINTS_0, attrs.WEIGHTS_0],
+        [attrs.JOINTS_1, attrs.WEIGHTS_1],
+      ].filter((s): s is [number, number] => s[0] !== undefined && s[1] !== undefined);
       if (!sets.length || attrs.POSITION === undefined) continue;
       if (sets.some(([, w]) => json.accessors![w].componentType !== 5126)) {
         throw new Error("Can't adjust skin weights: expected float weights");
@@ -153,8 +168,16 @@ export function faceForward(glb: Buffer, from: Facing): Buffer {
         }
         if (attribute === "POSITION" && accessor.min && accessor.max) {
           const corners = [turn(accessor.min[0], accessor.min[2]), turn(accessor.max[0], accessor.max[2])];
-          accessor.min = [Math.min(corners[0][0], corners[1][0]), accessor.min[1], Math.min(corners[0][1], corners[1][1])];
-          accessor.max = [Math.max(corners[0][0], corners[1][0]), accessor.max[1], Math.max(corners[0][1], corners[1][1])];
+          accessor.min = [
+            Math.min(corners[0][0], corners[1][0]),
+            accessor.min[1],
+            Math.min(corners[0][1], corners[1][1]),
+          ];
+          accessor.max = [
+            Math.max(corners[0][0], corners[1][0]),
+            accessor.max[1],
+            Math.max(corners[0][1], corners[1][1]),
+          ];
         }
       }
     }

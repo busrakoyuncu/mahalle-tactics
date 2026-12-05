@@ -23,7 +23,13 @@ for (const slot of (params.get("sold") ?? "").split(",").filter(Boolean)) {
   if (card) card.def = null;
 }
 
-const randomCard = () => ({ def: CAST[Math.floor(Math.random() * CAST.length)], owned: 0, have: 0, best: 0, makes: 0 as const });
+const randomCard = () => ({
+  def: CAST[Math.floor(Math.random() * CAST.length)],
+  owned: 0,
+  have: 0,
+  best: 0,
+  makes: 0 as const,
+});
 
 const hud = new Hud(document.querySelector<HTMLElement>("#hud")!, {
   buy(slot) {

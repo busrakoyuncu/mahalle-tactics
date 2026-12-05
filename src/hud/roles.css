@@ -32,7 +32,10 @@
 .role-dot[data-range]::after {
   content: attr(data-range);
   margin-top: 1px;
-  font: 800 10px/1 var(--font-display, "Grandstander"), system-ui, sans-serif;
+  font:
+    800 10px/1 var(--font-display, "Grandstander"),
+    system-ui,
+    sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .role-icon .cut {
@@ -57,8 +60,13 @@
   border-radius: 10px 12px 9px 11px / 11px 9px 12px 10px;
   background: var(--tex-grain, none), #fbf3e0;
   color: #3d3340;
-  font: 700 12px/1.2 "Grandstander", system-ui, sans-serif;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 30%, transparent), 0 1px 2px rgb(20 14 24 / 0.2);
+  font:
+    700 12px/1.2 "Grandstander",
+    system-ui,
+    sans-serif;
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--c) 30%, transparent),
+    0 1px 2px rgb(20 14 24 / 0.2);
 }
 .role-chip svg {
   width: 15px;
@@ -66,8 +74,23 @@
   color: var(--c);
 }
 
-.role-dot.tank, .role-chip.tank { --c: #3f72b5; }
-.role-dot.attack, .role-chip.attack { --c: #c4652c; }
-.role-dot.skill, .role-chip.skill { --c: #7f55c0; }
-.role-dot.melee, .role-chip.melee { --c: #b2444c; }
-.role-dot.ranged, .role-chip.ranged { --c: #2a8a66; }
+.role-dot.tank,
+.role-chip.tank {
+  --c: #3f72b5;
+}
+.role-dot.attack,
+.role-chip.attack {
+  --c: #c4652c;
+}
+.role-dot.skill,
+.role-chip.skill {
+  --c: #7f55c0;
+}
+.role-dot.melee,
+.role-chip.melee {
+  --c: #b2444c;
+}
+.role-dot.ranged,
+.role-chip.ranged {
+  --c: #2a8a66;
+}

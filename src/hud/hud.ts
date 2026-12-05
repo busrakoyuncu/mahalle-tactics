@@ -24,7 +24,11 @@ import { statIcon } from "../game/infobox.ts";
 
 type Child = Node | string | null | undefined | false;
 
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string | number | boolean | undefined> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | number | boolean | undefined> = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   for (const [name, value] of Object.entries(attrs)) {
     if (value === undefined || value === false) continue;
@@ -57,7 +61,6 @@ function tier(def: TraitDef, count: number): "none" | "bronze" | "gold" {
   return level >= def.breakpoints.length ? "gold" : level ? "bronze" : "none";
 }
 
-
 // A trait's card: its name, one line per breakpoint (the one you've reached lit), the flavour,
 // and every character who has it: on your board in colour, on your bench faded, the rest grey.
 function traitTip(def: TraitDef, count: number, state: HudState): HTMLElement {
@@ -66,7 +69,13 @@ function traitTip(def: TraitDef, count: number, state: HudState): HTMLElement {
     "div",
     { class: "tt-rows" },
     ...def.breakpoints.map((b, i) =>
-      el("p", { class: `tt-row ${i + 1 === level ? "on" : i + 1 < level ? "past" : ""}` }, el("b", {}, `(${b})`), " ", tx(def.effect).replace("{v}", traitAmount(def, def.values[i], lang.get()))),
+      el(
+        "p",
+        { class: `tt-row ${i + 1 === level ? "on" : i + 1 < level ? "past" : ""}` },
+        el("b", {}, `(${b})`),
+        " ",
+        tx(def.effect).replace("{v}", traitAmount(def, def.values[i], lang.get())),
+      ),
     ),
   );
   const members = el(
@@ -74,13 +83,23 @@ function traitTip(def: TraitDef, count: number, state: HudState): HTMLElement {
     { class: "tt-members", "aria-label": t("members") },
     ...CAST.filter((c) => c.traits.includes(def.id)).map((c) => {
       const where = state.boardIds.includes(c.id) ? "board" : state.ownedIds.includes(c.id) ? "bench" : "none";
-      return el("span", { class: `tt-member cost-${c.cost} ${where}`, "data-tip": tx(c.name) }, el("img", { src: `/assets/portraits/${c.id}.webp`, alt: tx(c.name) }));
+      return el(
+        "span",
+        { class: `tt-member cost-${c.cost} ${where}`, "data-tip": tx(c.name) },
+        el("img", { src: `/assets/portraits/${c.id}.webp`, alt: tx(c.name) }),
+      );
     }),
   );
   return el(
     "div",
     { class: "tip tt", role: "tooltip" },
-    el("div", { class: "tt-head" }, traitIcon(def.id, "icon tt-icon"), el("strong", {}, tx(def.name)), el("span", { class: "tt-count" }, `${count} / ${def.breakpoints[Math.min(level, def.breakpoints.length - 1)]}`)),
+    el(
+      "div",
+      { class: "tt-head" },
+      traitIcon(def.id, "icon tt-icon"),
+      el("strong", {}, tx(def.name)),
+      el("span", { class: "tt-count" }, `${count} / ${def.breakpoints[Math.min(level, def.breakpoints.length - 1)]}`),
+    ),
     rows,
     el("p", { class: "tt-flavor" }, tx(def.flavor)),
     members,
@@ -100,14 +119,30 @@ function svg(paths: string, className: string, stroke = true): SVGSVGElement {
 const REPORT_ICONS = {
   dealt: '<path d="M5 19 15.5 8.5"/><path d="m13 4 7 7-2.5 2.5-7-7z"/><path d="M4 16l4 4"/>',
   taken: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/>',
-  healed: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/><path d="M12 10v5M9.5 12.5h5"/>',
+  healed:
+    '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/><path d="M12 10v5M9.5 12.5h5"/>',
 };
 const reportIcon = (k: keyof typeof REPORT_ICONS) => svg(REPORT_ICONS[k], "icon");
-export const plannerIcon = (className: string) => svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 10h7M8.5 14h7M8.5 18h4"/>', className);
-const growIcon = () => svg('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.5-3.4 2.7-5.3 5.5-5.3s5 1.9 5.5 5.3"/><path d="M18 8v6M15 11h6"/>', "icon sh-big-icon");
+export const plannerIcon = (className: string) =>
+  svg(
+    '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+    className,
+  );
+const growIcon = () =>
+  svg(
+    '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.5-3.4 2.7-5.3 5.5-5.3s5 1.9 5.5 5.3"/><path d="M18 8v6M15 11h6"/>',
+    "icon sh-big-icon",
+  );
 function streakIcon(streak: number): SVGSVGElement {
-  if (streak < 0) return svg('<path d="M7 16a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.7 1.2A3.4 3.4 0 0 1 17 16z"/><path d="M9 19l-1 2M13 19l-1 2M17 19l-1 2"/>', "icon sh-streak-icon");
-  return svg('<path d="M12 21c-3.8 0-6.5-2.6-6.5-6.2 0-3.4 2.6-5.2 3.6-8.3.6 1.7 1.6 2.6 2.6 3 .3-2.6 1.6-4.8 3.6-6.5-.2 3.3 3.2 5.6 3.2 10.2 0 4.3-2.8 7.8-6.5 7.8z"/>', "icon sh-streak-icon");
+  if (streak < 0)
+    return svg(
+      '<path d="M7 16a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.7 1.2A3.4 3.4 0 0 1 17 16z"/><path d="M9 19l-1 2M13 19l-1 2M17 19l-1 2"/>',
+      "icon sh-streak-icon",
+    );
+  return svg(
+    '<path d="M12 21c-3.8 0-6.5-2.6-6.5-6.2 0-3.4 2.6-5.2 3.6-8.3.6 1.7 1.6 2.6 2.6 3 .3-2.6 1.6-4.8 3.6-6.5-.2 3.3 3.2 5.6 3.2 10.2 0 4.3-2.8 7.8-6.5 7.8z"/>',
+    "icon sh-streak-icon",
+  );
 }
 
 export class Hud {
@@ -130,13 +165,24 @@ export class Hud {
   constructor(root: HTMLElement, handlers: HudHandlers) {
     this.handlers = handlers;
     this.root = root;
-    root.append(this.top, this.traits, this.players, this.report, this.visitSign, this.chest, this.bottom, this.toasts, this.banner);
+    root.append(
+      this.top,
+      this.traits,
+      this.players,
+      this.report,
+      this.visitSign,
+      this.chest,
+      this.bottom,
+      this.toasts,
+      this.banner,
+    );
     document.body.append(this.pauseRoot);
     // pointing at a trait (or tabbing to it) marks who has it; the rows are redrawn often, so
     // this listens on the list itself
     let pointed: TraitId | null = null;
     const point = (target: EventTarget | null) => {
-      const id = ((target as Element | null)?.closest?.(".tr-row") as HTMLElement | null)?.dataset.trait as TraitId | undefined;
+      const id = ((target as Element | null)?.closest?.(".tr-row") as HTMLElement | null)?.dataset.trait as
+        TraitId | undefined;
       if ((id ?? null) === pointed) return;
       pointed = id ?? null;
       handlers.traitHover?.(pointed);
@@ -180,8 +226,23 @@ export class Hud {
       quit.classList.add("sure");
       quit.textContent = t("quitSure");
     });
-    const how = el("details", { class: "pause-how" }, el("summary", {}, t("howTitle")), el("ol", {}, ...(["how1", "how2", "how3", "how4"] as const).map((k) => el("li", {}, t(k)))));
-    this.pauseRoot.replaceChildren(el("div", { class: "planner pause-panel", role: "dialog", "aria-label": t("paused") }, el("h2", { class: "pause-title" }, t("paused")), resume, how, items, quit));
+    const how = el(
+      "details",
+      { class: "pause-how" },
+      el("summary", {}, t("howTitle")),
+      el("ol", {}, ...(["how1", "how2", "how3", "how4"] as const).map((k) => el("li", {}, t(k)))),
+    );
+    this.pauseRoot.replaceChildren(
+      el(
+        "div",
+        { class: "planner pause-panel", role: "dialog", "aria-label": t("paused") },
+        el("h2", { class: "pause-title" }, t("paused")),
+        resume,
+        how,
+        items,
+        quit,
+      ),
+    );
     resume.focus();
   }
 
@@ -212,14 +273,29 @@ export class Hud {
 
   // A blue enamel street sign for the round, and a tea glass draining as the clock runs.
   // Built once and updated in place, so the Ready button is never swapped under a click.
-  private topParts?: { kicker: HTMLElement; main: HTMLElement; phase: HTMLElement; track: HTMLOListElement; tea: HTMLElement; time: HTMLElement; ready: HTMLButtonElement; pause: HTMLButtonElement; speed: HTMLButtonElement; key: string };
+  private topParts?: {
+    kicker: HTMLElement;
+    main: HTMLElement;
+    phase: HTMLElement;
+    track: HTMLOListElement;
+    tea: HTMLElement;
+    time: HTMLElement;
+    ready: HTMLButtonElement;
+    pause: HTMLButtonElement;
+    speed: HTMLButtonElement;
+    key: string;
+  };
 
   renderTop(state: HudState): void {
     if (!this.topParts) {
       const ready = el("button", { class: "ready-button" });
       ready.addEventListener("click", () => this.handlers.ready?.());
       // pause, and the fight speed, beside the clock
-      const pause = el("button", { class: "top-control pause" }, el("span", { class: "pause-bars", "aria-hidden": "true" }));
+      const pause = el(
+        "button",
+        { class: "top-control pause" },
+        el("span", { class: "pause-bars", "aria-hidden": "true" }),
+      );
       pause.addEventListener("click", () => this.handlers.pause?.());
       const speed = el("button", { class: "top-control speed" });
       speed.addEventListener("click", () => this.handlers.speed?.());
@@ -236,7 +312,15 @@ export class Hud {
         key: "",
       };
       this.top.replaceChildren(
-        el("div", { class: "street-sign" }, el("span", { class: "sign-nazar" }, nazar()), parts.kicker, parts.main, parts.phase, parts.track),
+        el(
+          "div",
+          { class: "street-sign" },
+          el("span", { class: "sign-nazar" }, nazar()),
+          parts.kicker,
+          parts.main,
+          parts.phase,
+          parts.track,
+        ),
         parts.tea,
         ready,
         el("div", { class: "top-controls" }, pause, speed),
@@ -256,7 +340,16 @@ export class Hud {
     const seconds = Math.max(0, Math.ceil(state.timeLeft));
     text(p.kicker, t("round"));
     text(p.main, `${state.stage}-${state.round}`);
-    text(p.phase, state.threat && state.phase !== "Result" ? `${state.threat}${fight ? "" : "!"}` : fight ? t("fight") : state.phase === "Result" ? t("result") : t("planning"));
+    text(
+      p.phase,
+      state.threat && state.phase !== "Result"
+        ? `${state.threat}${fight ? "" : "!"}`
+        : fight
+          ? t("fight")
+          : state.phase === "Result"
+            ? t("result")
+            : t("planning"),
+    );
     attr(p.phase, "class", `sign-phase ${fight ? "fight" : ""} ${state.threat ? "threat" : ""}`);
     attr(p.phase, "data-tip", state.threat ? t("threatRound") : "");
     text(p.ready, t("ready"));
@@ -279,7 +372,12 @@ export class Hud {
         const status = r < state.round ? "done" : r === state.round ? "now" : "later";
         // the last round of every stage is a threat to the mahalle (a diamond)
         const threat = r === 5;
-        p.track.append(el("li", { class: `round-dot ${status} ${threat ? "threat" : ""}`, "data-tip": `${t("round")} ${state.stage}-${r}${threat ? ` · ${t("threatRound")}` : ""}` }));
+        p.track.append(
+          el("li", {
+            class: `round-dot ${status} ${threat ? "threat" : ""}`,
+            "data-tip": `${t("round")} ${state.stage}-${r}${threat ? ` · ${t("threatRound")}` : ""}`,
+          }),
+        );
       }
     }
     // no clock in relaxed planning: a full glass and no number
@@ -334,9 +432,20 @@ export class Hud {
         } else steps.append(`${count} / ${def.breakpoints[0]}`);
         return el(
           "div",
-          { class: `tr-row ${active ? "active" : "inactive"} tier-${tier(def, count)} ${woke ? "woke" : ""}`, tabindex: 0, "aria-label": `${tx(def.name)} ${count}`, "data-trait": def.id, style: `--trait: ${TRAIT_COLOR[def.id]}` },
+          {
+            class: `tr-row ${active ? "active" : "inactive"} tier-${tier(def, count)} ${woke ? "woke" : ""}`,
+            tabindex: 0,
+            "aria-label": `${tx(def.name)} ${count}`,
+            "data-trait": def.id,
+            style: `--trait: ${TRAIT_COLOR[def.id]}`,
+          },
           el("span", { class: "tr-hex" }, el("span", { class: "tr-hex-in" }, traitIcon(def.id))),
-          el("span", { class: "tr-pill" }, active ? el("span", { class: "tr-count" }, String(count)) : null, el("span", { class: "tr-text" }, el("span", { class: "tr-name" }, tx(def.name)), steps)),
+          el(
+            "span",
+            { class: "tr-pill" },
+            active ? el("span", { class: "tr-count" }, String(count)) : null,
+            el("span", { class: "tr-text" }, el("span", { class: "tr-name" }, tx(def.name)), steps),
+          ),
           traitTip(def, count, state),
         );
       }),
@@ -349,7 +458,14 @@ export class Hud {
   private renderPlayers(state: HudState): void {
     const rows: PlayerRow[] = state.table ?? [
       { name: state.you.name, hp: state.you.hp, you: true, level: state.teamCap, avatar: "anne" },
-      ...state.rivals.map((r, i) => ({ name: r.name, hp: r.hp, next: r.next, out: r.out, level: 3, avatar: ["amca", "bakkalci", "kapici"][i % 3] })),
+      ...state.rivals.map((r, i) => ({
+        name: r.name,
+        hp: r.hp,
+        next: r.next,
+        out: r.out,
+        level: 3,
+        avatar: ["amca", "bakkalci", "kapici"][i % 3],
+      })),
     ];
     this.players.className = "players";
     const before = this.playerHp;
@@ -367,11 +483,20 @@ export class Hud {
             "aria-label": p.you ? `${p.name}, ${ring}` : `${t("visit", { name: p.name })}, ${ring}`,
           },
           el("span", { class: "pl-name" }, p.name),
-          el("span", { class: "pl-hp" }, String(Math.max(0, p.hp)), p.last ? el("span", { class: `pl-last ${p.last}` }, p.last === "win" ? "✓" : "✕") : null),
+          el(
+            "span",
+            { class: "pl-hp" },
+            String(Math.max(0, p.hp)),
+            p.last ? el("span", { class: `pl-last ${p.last}` }, p.last === "win" ? "✓" : "✕") : null,
+          ),
           el(
             "span",
             // drawn at the health it had, then eased down to what's left (see players.css)
-            { class: "pl-avatar", style: `--hp: ${hurt ? Math.max(0, Math.min(100, was)) : ring}`, "data-hp": String(ring) },
+            {
+              class: "pl-avatar",
+              style: `--hp: ${hurt ? Math.max(0, Math.min(100, was)) : ring}`,
+              "data-hp": String(ring),
+            },
             el("img", { src: `/assets/portraits/${p.avatar}.webp`, alt: "" }),
             el("span", { class: "pl-level", "data-tip": t("level", { n: p.level }) }, String(p.level)),
             p.next ? el("span", { class: "pl-next", "data-tip": t("nextFight") }, "⚔") : null,
@@ -383,7 +508,8 @@ export class Hud {
     );
     // the drained rings ease to their new health on the next frame
     requestAnimationFrame(() => {
-      for (const a of this.players.querySelectorAll<HTMLElement>(".pl-avatar[data-hp]")) a.style.setProperty("--hp", a.dataset.hp!);
+      for (const a of this.players.querySelectorAll<HTMLElement>(".pl-avatar[data-hp]"))
+        a.style.setProperty("--hp", a.dataset.hp!);
     });
   }
   private playerHp = new Map<string, number>();
@@ -432,7 +558,16 @@ export class Hud {
       "div",
       { class: "rp-tabs", role: "tablist" },
       ...(["dealt", "taken", "healed"] as const).map((k) => {
-        const b = el("button", { class: `rp-tab ${k} ${k === tab ? "on" : ""}`, role: "tab", "aria-selected": String(k === tab), "data-tip": t(k) }, reportIcon(k));
+        const b = el(
+          "button",
+          {
+            class: `rp-tab ${k} ${k === tab ? "on" : ""}`,
+            role: "tab",
+            "aria-selected": String(k === tab),
+            "data-tip": t(k),
+          },
+          reportIcon(k),
+        );
         b.addEventListener("click", () => {
           this.reportTab = k;
           this.renderReport(this.lastReport);
@@ -449,7 +584,12 @@ export class Hud {
           el(
             "li",
             { class: "rp-row" },
-            el("span", { class: "rp-face" }, el("img", { src: `/assets/portraits/${r.id}.webp`, alt: "" }), el("span", { class: `rp-stars star-${r.star}` }, "★".repeat(r.star))),
+            el(
+              "span",
+              { class: "rp-face" },
+              el("img", { src: `/assets/portraits/${r.id}.webp`, alt: "" }),
+              el("span", { class: `rp-stars star-${r.star}` }, "★".repeat(r.star)),
+            ),
             el("span", { class: "rp-num" }, value(r).toLocaleString()),
             el("span", { class: `rp-bar ${tab}` }, el("span", { style: `width: ${(value(r) / max) * 100}%` })),
           ),
@@ -469,7 +609,13 @@ export class Hud {
       const c = slot.def;
       if (!c) {
         const fresh = this.lastShop[i] ? "just-sold" : "";
-        cards.append(el("div", { class: `sh-card sold card ${fresh}`, "aria-label": t("sold") }, el("span", { class: "sold-stamp" }, t("sold"))));
+        cards.append(
+          el(
+            "div",
+            { class: `sh-card sold card ${fresh}`, "aria-label": t("sold") },
+            el("span", { class: "sold-stamp" }, t("sold")),
+          ),
+        );
         return;
       }
       const affordable = state.gold >= c.cost;
@@ -478,13 +624,33 @@ export class Hud {
       const dealt = this.lastShop[i] !== c.id;
       // what you already have of it: "yours" with the copies towards a set, or, when buying it
       // completes a set, the star it makes, in gold
-      const pips = slot.owned ? el("span", { class: "owned-pips" }, ...Array.from({ length: 3 }, (_, k) => el("span", { class: k < slot.owned ? "on" : "" }))) : null;
+      const pips = slot.owned
+        ? el(
+            "span",
+            { class: "owned-pips" },
+            ...Array.from({ length: 3 }, (_, k) => el("span", { class: k < slot.owned ? "on" : "" })),
+          )
+        : null;
       const own = slot.makes
-        ? el("span", { class: "sh-own up", "aria-hidden": "true" }, el("span", {}, t("makesStar")), el("span", { class: "sh-own-stars" }, "★".repeat(slot.makes)))
+        ? el(
+            "span",
+            { class: "sh-own up", "aria-hidden": "true" },
+            el("span", {}, t("makesStar")),
+            el("span", { class: "sh-own-stars" }, "★".repeat(slot.makes)),
+          )
         : slot.have
-          ? el("span", { class: "sh-own", "aria-hidden": "true" }, el("span", {}, t("yours")), pips ?? el("span", { class: "sh-own-stars" }, "★".repeat(slot.best)))
+          ? el(
+              "span",
+              { class: "sh-own", "aria-hidden": "true" },
+              el("span", {}, t("yours")),
+              pips ?? el("span", { class: "sh-own-stars" }, "★".repeat(slot.best)),
+            )
           : null;
-      const ownTip = slot.makes ? t("shopUp", { n: slot.owned, s: slot.makes }) : slot.have ? t("shopHave", { n: slot.have }) : null;
+      const ownTip = slot.makes
+        ? t("shopUp", { n: slot.owned, s: slot.makes })
+        : slot.have
+          ? t("shopHave", { n: slot.have })
+          : null;
       const card = el(
         "button",
         {
@@ -494,10 +660,24 @@ export class Hud {
         },
         el("span", { class: "sh-art" }, el("img", { src: `/assets/cards/${c.id}.webp`, alt: "", draggable: "false" })),
         // role and reach on a paper tag in the top-right corner, the plan pin under it
-        el("span", { class: "sh-corner" }, roleDots(c), planned ? el("span", { class: "sh-planned", "data-tip": t("inPlan") }, plannerIcon("sh-pin")) : null),
+        el(
+          "span",
+          { class: "sh-corner" },
+          roleDots(c),
+          planned ? el("span", { class: "sh-planned", "data-tip": t("inPlan") }, plannerIcon("sh-pin")) : null,
+        ),
         own,
-        el("span", { class: "sh-traits" }, ...c.traits.map((tr) => el("span", { class: "sh-trait" }, traitIcon(tr), tx(TRAITS[tr].name)))),
-        el("span", { class: "sh-foot" }, el("span", { class: "sh-name" }, tx(c.name)), el("span", { class: "sh-cost" }, icon("coin", "icon"), String(c.cost))),
+        el(
+          "span",
+          { class: "sh-traits" },
+          ...c.traits.map((tr) => el("span", { class: "sh-trait" }, traitIcon(tr), tx(TRAITS[tr].name))),
+        ),
+        el(
+          "span",
+          { class: "sh-foot" },
+          el("span", { class: "sh-name" }, tx(c.name)),
+          el("span", { class: "sh-cost" }, icon("coin", "icon"), String(c.cost)),
+        ),
         el(
           "span",
           { class: "card-tip", role: "tooltip" },
@@ -521,33 +701,67 @@ export class Hud {
 
     const grow = el(
       "button",
-      { class: `sh-button grow ${state.growNudge ? "nudge" : ""}`, disabled: state.growCost === null || state.gold < state.growCost, "aria-label": state.growCost === null ? undefined : t("growLabel", { n: state.growCost }), "data-tip": state.growCost === null ? undefined : t("growLabel", { n: state.growCost }) },
-      el("span", { class: "sh-button-text" }, el("strong", {}, t("grow")), state.growCost === null ? null : el("span", { class: "sh-price" }, icon("coin", "icon"), String(state.growCost))),
+      {
+        class: `sh-button grow ${state.growNudge ? "nudge" : ""}`,
+        disabled: state.growCost === null || state.gold < state.growCost,
+        "aria-label": state.growCost === null ? undefined : t("growLabel", { n: state.growCost }),
+        "data-tip": state.growCost === null ? undefined : t("growLabel", { n: state.growCost }),
+      },
+      el(
+        "span",
+        { class: "sh-button-text" },
+        el("strong", {}, t("grow")),
+        state.growCost === null
+          ? null
+          : el("span", { class: "sh-price" }, icon("coin", "icon"), String(state.growCost)),
+      ),
       growIcon(),
     );
     grow.addEventListener("click", () => this.handlers.grow?.());
     const reroll = el(
       "button",
-      { class: "sh-button reroll", disabled: state.gold < state.rerollCost, "aria-label": t("newStockLabel", { n: state.rerollCost }), "data-tip": t("newStockLabel", { n: state.rerollCost }) },
-      el("span", { class: "sh-button-text" }, el("strong", {}, t("newStock")), el("span", { class: "sh-price" }, icon("coin", "icon"), String(state.rerollCost))),
+      {
+        class: "sh-button reroll",
+        disabled: state.gold < state.rerollCost,
+        "aria-label": t("newStockLabel", { n: state.rerollCost }),
+        "data-tip": t("newStockLabel", { n: state.rerollCost }),
+      },
+      el(
+        "span",
+        { class: "sh-button-text" },
+        el("strong", {}, t("newStock")),
+        el("span", { class: "sh-price" }, icon("coin", "icon"), String(state.rerollCost)),
+      ),
       icon("reroll", "icon sh-big-icon"),
     );
     reroll.addEventListener("click", () => this.handlers.reroll());
 
     const lock = el(
       "button",
-      { class: `sh-chip lock ${state.locked ? "on" : ""}`, "aria-pressed": String(state.locked), "aria-label": state.locked ? t("setAsideOn") : t("setAsideOff"), "data-tip": state.locked ? t("setAsideOn") : t("setAsideOff") },
+      {
+        class: `sh-chip lock ${state.locked ? "on" : ""}`,
+        "aria-pressed": String(state.locked),
+        "aria-label": state.locked ? t("setAsideOn") : t("setAsideOff"),
+        "data-tip": state.locked ? t("setAsideOn") : t("setAsideOff"),
+      },
       icon(state.locked ? "lock" : "unlock"),
       el("span", {}, t("lock")),
     );
     lock.addEventListener("click", () => this.handlers.toggleLock());
-    const plan = el("button", { class: "sh-chip plan", "aria-label": t("planner"), "data-tip": t("plannerHint") }, plannerIcon("icon"), el("span", {}, t("plan")));
+    const plan = el(
+      "button",
+      { class: "sh-chip plan", "aria-label": t("planner"), "data-tip": t("plannerHint") },
+      plannerIcon("icon"),
+      el("span", {}, t("plan")),
+    );
     plan.addEventListener("click", () => this.handlers.planner?.());
 
     const odds = el(
       "div",
       { class: "sh-odds", "data-tip": t("odds") },
-      ...state.odds.map((p, i) => el("span", { class: `sh-odd cost-${i + 1} ${p ? "" : "zero"}` }, el("i", {}), `${p}%`)),
+      ...state.odds.map((p, i) =>
+        el("span", { class: `sh-odd cost-${i + 1} ${p ? "" : "zero"}` }, el("i", {}), `${p}%`),
+      ),
     );
     const n = Math.abs(state.streak);
     const bonus = streakBonus(state.streak);
@@ -573,14 +787,30 @@ export class Hud {
         el(
           "div",
           { class: "sh-top" },
-          el("div", { class: "sh-team", "data-tip": t("tipTeam") }, el("span", {}, t("team")), el("strong", {}, `${state.team}/${state.teamCap}`)),
+          el(
+            "div",
+            { class: "sh-team", "data-tip": t("tipTeam") },
+            el("span", {}, t("team")),
+            el("strong", {}, `${state.team}/${state.teamCap}`),
+          ),
           odds,
-          el("div", { class: `sh-purse ${this.lastGold !== undefined && state.gold !== this.lastGold ? (state.gold > this.lastGold ? "up" : "down") : ""}`, "aria-label": `${state.gold} lira`, "data-tip": t("tipPurse") }, icon("coin", "icon coin"), el("strong", {}, String(state.gold))),
+          el(
+            "div",
+            {
+              class: `sh-purse ${this.lastGold !== undefined && state.gold !== this.lastGold ? (state.gold > this.lastGold ? "up" : "down") : ""}`,
+              "aria-label": `${state.gold} lira`,
+              "data-tip": t("tipPurse"),
+            },
+            icon("coin", "icon coin"),
+            el("strong", {}, String(state.gold)),
+          ),
           streak,
           el("div", { class: "sh-top-actions" }, lock, plan),
         ),
         el("div", { class: "sh-main" }, el("div", { class: "sh-side" }, grow, reroll), cards),
-        state.selling !== null ? el("div", { class: "sell-zone" }, el("span", {}, t("sellHere", { n: state.selling }))) : null,
+        state.selling !== null
+          ? el("div", { class: "sell-zone" }, el("span", {}, t("sellHere", { n: state.selling })))
+          : null,
       ),
     );
     this.lastGold = goldNow;
@@ -621,8 +851,18 @@ export class Hud {
 
   // A paper card in the middle: the title, then small notes under it (health lost in coral,
   // income in gold, anything else plain).
-  showBanner(title: string, notes: { text: string; kind?: "hp" | "gold" }[] = [], kind: "win" | "loss" | "info" = "info"): void {
-    const row = notes.length ? el("div", { class: "banner-notes" }, ...notes.map((n) => el("span", { class: `banner-note ${n.kind ?? ""}` }, n.text))) : null;
+  showBanner(
+    title: string,
+    notes: { text: string; kind?: "hp" | "gold" }[] = [],
+    kind: "win" | "loss" | "info" = "info",
+  ): void {
+    const row = notes.length
+      ? el(
+          "div",
+          { class: "banner-notes" },
+          ...notes.map((n) => el("span", { class: `banner-note ${n.kind ?? ""}` }, n.text)),
+        )
+      : null;
     this.banner.replaceChildren(el("div", { class: `banner-card banner-${kind}` }, el("strong", {}, title), row));
     this.banner.classList.remove("show");
     void this.banner.offsetWidth; // restart the animation
@@ -644,11 +884,21 @@ export class Hud {
     this.chestBefore = [...items];
     const slots: HTMLElement[] = items.map((id, i) => {
       const isNew = fresh[i] === id;
-      const slot = el("button", { class: `chest-slot ${isNew ? "new" : ""}`, "data-tip-rich": `item:${id}`, "data-chest": String(i), "aria-label": itemTip(id).split("\n")[0] }, itemIcon(id));
+      const slot = el(
+        "button",
+        {
+          class: `chest-slot ${isNew ? "new" : ""}`,
+          "data-tip-rich": `item:${id}`,
+          "data-chest": String(i),
+          "aria-label": itemTip(id).split("\n")[0],
+        },
+        itemIcon(id),
+      );
       slot.addEventListener("pointerdown", (event) => this.handlers.dragItem?.(i, event));
       return slot;
     });
-    for (let k = items.length; k < CHEST_SIZE; k++) slots.push(el("span", { class: "chest-slot empty", "aria-hidden": "true" }));
+    for (let k = items.length; k < CHEST_SIZE; k++)
+      slots.push(el("span", { class: "chest-slot empty", "aria-hidden": "true" }));
     this.chest.classList.toggle("full", items.length >= CHEST_SIZE);
     this.chest.replaceChildren(
       el(

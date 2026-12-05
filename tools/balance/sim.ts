@@ -79,10 +79,23 @@ class FakeUnit {
 // the board's tile centres (see Board): pointy-top hexes in offset rows
 const HEX = 0.62;
 const WIDTH = Math.sqrt(3) * HEX;
-const center = (h: Hex) => new THREE.Vector3(WIDTH * (h.col + 0.5 * (h.row & 1)) - (WIDTH * 6.5) / 2, 0, 1.5 * HEX * h.row - (1.5 * HEX * 5) / 2);
+const center = (h: Hex) =>
+  new THREE.Vector3(
+    WIDTH * (h.col + 0.5 * (h.row & 1)) - (WIDTH * 6.5) / 2,
+    0,
+    1.5 * HEX * h.row - (1.5 * HEX * 5) / 2,
+  );
 
 const overlay = new Proxy({}, { get: () => noop });
-const context = () => ({ scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), overlay, center, gold: noop, shake: noop, sound: noop });
+const context = () => ({
+  scene: new THREE.Scene(),
+  camera: new THREE.PerspectiveCamera(),
+  overlay,
+  center,
+  gold: noop,
+  shake: noop,
+  sound: noop,
+});
 
 // typical moments in the clips (the real ones are measured from each model)
 const RELEASE = { attack: 0.45, attack2: 0.5, attack2Bone: "RightHand", special: 0.7 };
@@ -121,10 +134,31 @@ export interface Result {
 }
 
 // `prepare` gets the fight before it starts (the tests make it last, or hand out items).
-export function fight(a: Member[], b: Member[], limit = 60, prepare?: (combat: InstanceType<typeof Combat>) => void): Result {
+export function fight(
+  a: Member[],
+  b: Member[],
+  limit = 60,
+  prepare?: (combat: InstanceType<typeof Combat>) => void,
+): Result {
   const specs = [
-    ...place(a).map((m) => ({ def: m.def ?? UNIT[m.id], star: m.star, side: 0 as const, hex: m.hex, unit: new FakeUnit((m.def ?? UNIT[m.id]).height), release: RELEASE, items: m.items })),
-    ...place(b).map((m) => ({ def: m.def ?? UNIT[m.id], star: m.star, side: 1 as const, hex: mirror(m.hex), unit: new FakeUnit((m.def ?? UNIT[m.id]).height), release: RELEASE, items: m.items })),
+    ...place(a).map((m) => ({
+      def: m.def ?? UNIT[m.id],
+      star: m.star,
+      side: 0 as const,
+      hex: m.hex,
+      unit: new FakeUnit((m.def ?? UNIT[m.id]).height),
+      release: RELEASE,
+      items: m.items,
+    })),
+    ...place(b).map((m) => ({
+      def: m.def ?? UNIT[m.id],
+      star: m.star,
+      side: 1 as const,
+      hex: mirror(m.hex),
+      unit: new FakeUnit((m.def ?? UNIT[m.id]).height),
+      release: RELEASE,
+      items: m.items,
+    })),
   ];
   // biome-ignore lint: the stand-ins only have what the fight uses
   const combat = new Combat(specs as never, context() as never);
@@ -158,7 +192,9 @@ export function duels(reps = 20, size = 1): Map<string, Map<string, number>> {
         const team = (id: string) => Array.from({ length: size }, () => ({ id, star: 1 as const }));
         const one = fight(team(a.id), team(b.id));
         const two = fight(team(b.id), team(a.id));
-        score += (one.winner === 0 ? 1 : one.winner === "draw" ? 0.5 : 0) + (two.winner === 1 ? 1 : two.winner === "draw" ? 0.5 : 0);
+        score +=
+          (one.winner === 0 ? 1 : one.winner === "draw" ? 0.5 : 0) +
+          (two.winner === 1 ? 1 : two.winner === "draw" ? 0.5 : 0);
       }
       row.set(b.id, score / (reps * 2));
     }
@@ -172,10 +208,14 @@ function printDuels(table: Map<string, Map<string, number>>, title: string): voi
   for (const cost of [1, 2, 3, 4]) {
     for (const a of byCost(cost)) {
       const row = table.get(a.id)!;
-      const same = byCost(cost).filter((b: UnitDef) => b.id !== a.id).map((b: UnitDef) => row.get(b.id)!);
+      const same = byCost(cost)
+        .filter((b: UnitDef) => b.id !== a.id)
+        .map((b: UnitDef) => row.get(b.id)!);
       const all = [...row.values()];
       const avg = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : NaN);
-      console.log(`  ₺${cost} ${a.id.padEnd(10)} same cost ${same.length ? pct(avg(same)) : "  - "}   all ${pct(avg(all))}`);
+      console.log(
+        `  ₺${cost} ${a.id.padEnd(10)} same cost ${same.length ? pct(avg(same)) : "  - "}   all ${pct(avg(all))}`,
+      );
     }
   }
 }
@@ -232,7 +272,9 @@ export function teams(fights = 2000, small = false): void {
       });
     }
   }
-  console.log(`\nRandom ${small ? "small " : ""}teams of equal value (${fights} fights, ${pct(draws / fights)} draws, ${(time / fights).toFixed(1)} s a fight)`);
+  console.log(
+    `\nRandom ${small ? "small " : ""}teams of equal value (${fights} fights, ${pct(draws / fights)} draws, ${(time / fights).toFixed(1)} s a fight)`,
+  );
   console.log("  win share when on a team · damage per gold vs the team's (1.0 = fair)");
   for (const cost of [1, 2, 3, 4])
     for (const a of byCost(cost)) {
@@ -240,9 +282,11 @@ export function teams(fights = 2000, small = false): void {
       console.log(`  ₺${cost} ${a.id.padEnd(10)} ${pct(s.wins / s.n)}   ${(s.share / s.n).toFixed(2)}`);
     }
   console.log("  teams by how many ★2s they have (same gold): win share");
-  for (const [k, s] of [...stars].sort((x, y) => x[0] - y[0])) if (s.n > 50) console.log(`    ${k} ★2: ${pct(s.wins / s.n)} (${s.n})`);
+  for (const [k, s] of [...stars].sort((x, y) => x[0] - y[0]))
+    if (s.n > 50) console.log(`    ${k} ★2: ${pct(s.wins / s.n)} (${s.n})`);
   console.log("  teams with a trait active, by level: win share");
-  for (const [k, s] of [...traits].sort()) if (s.n > 50) console.log(`    ${k.padEnd(15)} ${pct(s.wins / s.n)} (${s.n})`);
+  for (const [k, s] of [...traits].sort())
+    if (s.n > 50) console.log(`    ${k.padEnd(15)} ${pct(s.wins / s.n)} (${s.n})`);
 }
 
 // What each trait is worth on its own: teams that reach a trait level against random teams of
@@ -263,7 +307,10 @@ export function traitEffects(fights = 600): void {
         if (!on) def.values = def.values.map(() => 0);
         let score = 0;
         for (let i = 0; i < fights; i++) {
-          const picked = [...members].sort(() => Math.random() - 0.5).slice(0, need).map((c: UnitDef) => ({ id: c.id, star: 1 as const }));
+          const picked = [...members]
+            .sort(() => Math.random() - 0.5)
+            .slice(0, need)
+            .map((c: UnitDef) => ({ id: c.id, star: 1 as const }));
           const size = Math.max(need + 1, 5);
           const a: Member[] = [...picked];
           while (a.length < size) {
@@ -272,7 +319,11 @@ export function traitEffects(fights = 600): void {
           }
           const target = value(a);
           let b: Member[];
-          do b = Array.from({ length: size }, () => ({ id: CAST[Math.floor(Math.random() * CAST.length)].id, star: 1 as const }));
+          do
+            b = Array.from({ length: size }, () => ({
+              id: CAST[Math.floor(Math.random() * CAST.length)].id,
+              star: 1 as const,
+            }));
           while (Math.abs(value(b) - target) > 1);
           const r = fight(a, b);
           score += r.winner === 0 ? 1 : r.winner === "draw" ? 0.5 : 0;
@@ -282,7 +333,9 @@ export function traitEffects(fights = 600): void {
       };
       const on = run(true);
       const off = run(false);
-      console.log(`  ${`${id} ${k + 1} (${need})`.padEnd(18)} ${pct(on)} ${pct(off)}  ${on - off >= 0 ? "+" : ""}${Math.round((on - off) * 100)}`);
+      console.log(
+        `  ${`${id} ${k + 1} (${need})`.padEnd(18)} ${pct(on)} ${pct(off)}  ${on - off >= 0 ? "+" : ""}${Math.round((on - off) * 100)}`,
+      );
     });
   }
 }
@@ -293,7 +346,8 @@ export function roles(fights = 1500): void {
   const sums = new Map<string, { dealt: number; special: number; taken: number; healed: number; n: number }>();
   for (let i = 0; i < fights; i++) {
     const size = 5;
-    const pick = () => Array.from({ length: size }, () => ({ id: CAST[Math.floor(Math.random() * CAST.length)].id, star: 1 as const }));
+    const pick = () =>
+      Array.from({ length: size }, () => ({ id: CAST[Math.floor(Math.random() * CAST.length)].id, star: 1 as const }));
     const specs = fightDetail(pick(), pick());
     for (const f of specs) {
       const s = sums.get(f.id) ?? { dealt: 0, special: 0, taken: 0, healed: 0, n: 0 };
@@ -308,19 +362,48 @@ export function roles(fights = 1500): void {
   console.log("\nWhere damage comes from (5 v 5, ★1): share from the special · damage taken a fight · healing a fight");
   for (const c of CAST) {
     const s = sums.get(c.id)!;
-    console.log(`  ₺${c.cost} ${c.id.padEnd(10)} special ${pct(s.special / Math.max(1, s.dealt))}   taken ${Math.round(s.taken / s.n)}   healed ${Math.round(s.healed / s.n)}`);
+    console.log(
+      `  ₺${c.cost} ${c.id.padEnd(10)} special ${pct(s.special / Math.max(1, s.dealt))}   taken ${Math.round(s.taken / s.n)}   healed ${Math.round(s.healed / s.n)}`,
+    );
   }
 }
 
 // One fight, with what every fighter did.
-function fightDetail(a: Member[], b: Member[]): { id: string; dealt: number; special: number; taken: number; healed: number }[] {
+function fightDetail(
+  a: Member[],
+  b: Member[],
+): { id: string; dealt: number; special: number; taken: number; healed: number }[] {
   const specs = [
-    ...place(a).map((m) => ({ def: m.def ?? UNIT[m.id], star: m.star, side: 0 as const, hex: m.hex, unit: new FakeUnit((m.def ?? UNIT[m.id]).height), release: RELEASE, items: m.items })),
-    ...place(b).map((m) => ({ def: m.def ?? UNIT[m.id], star: m.star, side: 1 as const, hex: mirror(m.hex), unit: new FakeUnit((m.def ?? UNIT[m.id]).height), release: RELEASE, items: m.items })),
+    ...place(a).map((m) => ({
+      def: m.def ?? UNIT[m.id],
+      star: m.star,
+      side: 0 as const,
+      hex: m.hex,
+      unit: new FakeUnit((m.def ?? UNIT[m.id]).height),
+      release: RELEASE,
+      items: m.items,
+    })),
+    ...place(b).map((m) => ({
+      def: m.def ?? UNIT[m.id],
+      star: m.star,
+      side: 1 as const,
+      hex: mirror(m.hex),
+      unit: new FakeUnit((m.def ?? UNIT[m.id]).height),
+      release: RELEASE,
+      items: m.items,
+    })),
   ];
   const combat = new Combat(specs as never, context() as never);
   for (let i = 0; i < 60 * 30 && combat.winner === undefined; i++) combat.update(1 / 30);
-  return combat.fighters.map((f: { def: UnitDef; dealt: number; dealtBySpecial: number; taken: number; healed: number }) => ({ id: f.def.id, dealt: f.dealt, special: f.dealtBySpecial, taken: f.taken, healed: f.healed }));
+  return combat.fighters.map(
+    (f: { def: UnitDef; dealt: number; dealtBySpecial: number; taken: number; healed: number }) => ({
+      id: f.def.id,
+      dealt: f.dealt,
+      special: f.dealtBySpecial,
+      taken: f.taken,
+      healed: f.healed,
+    }),
+  );
 }
 
 // Fight lengths and draws at a few sizes, mirror matches of random teams.
@@ -329,8 +412,14 @@ export function pace(fights = 300): void {
     let time = 0;
     let draws = 0;
     for (let i = 0; i < fights; i++) {
-      const t = Array.from({ length: size }, () => ({ id: CAST[Math.floor(Math.random() * CAST.length)].id, star: 1 as const }));
-      const u = Array.from({ length: size }, () => ({ id: CAST[Math.floor(Math.random() * CAST.length)].id, star: 1 as const }));
+      const t = Array.from({ length: size }, () => ({
+        id: CAST[Math.floor(Math.random() * CAST.length)].id,
+        star: 1 as const,
+      }));
+      const u = Array.from({ length: size }, () => ({
+        id: CAST[Math.floor(Math.random() * CAST.length)].id,
+        star: 1 as const,
+      }));
       const r = fight(t, u);
       time += r.time;
       if (r.winner === "draw") draws++;
@@ -343,7 +432,8 @@ if (import.meta.main) {
   const [what = "all", n] = process.argv.slice(2);
   const started = Date.now();
   if (what === "duels" || what === "all") printDuels(duels(n ? Number(n) : what === "all" ? 8 : 20), "Duels, 1 v 1");
-  if (what === "mirrors" || what === "all") printDuels(duels(n ? Number(n) : what === "all" ? 4 : 10, 3), "Mirrors, 3 copies v 3 copies");
+  if (what === "mirrors" || what === "all")
+    printDuels(duels(n ? Number(n) : what === "all" ? 4 : 10, 3), "Mirrors, 3 copies v 3 copies");
   if (what === "teams" || what === "all") teams(n ? Number(n) : what === "all" ? 1500 : 3000);
   if (what === "traits") traitEffects(n ? Number(n) : 600);
   if (what === "early") teams(n ? Number(n) : 6000, true);

@@ -115,8 +115,12 @@
   transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.1);
 }
 /* sawn one by one: no two plates in a row bent the same way */
-.tr-row:nth-child(3n + 2) .tr-pill { --skin-cut: url(#mh-edge-b); }
-.tr-row:nth-child(3n) .tr-pill { --skin-cut: url(#mh-edge-c); }
+.tr-row:nth-child(3n + 2) .tr-pill {
+  --skin-cut: url(#mh-edge-b);
+}
+.tr-row:nth-child(3n) .tr-pill {
+  --skin-cut: url(#mh-edge-c);
+}
 /* how many: a little blue enamel door-number plate, like the ones on every Istanbul house */
 .tr-count {
   display: grid;
@@ -178,11 +182,24 @@
 }
 
 @media (max-height: 760px) {
-  .traits-list { gap: 4px; }
-  .tr-hex { width: 36px; height: 40px; }
-  .tr-hex-in .icon { width: 19px; height: 19px; }
-  .tr-count { height: 26px; font-size: 16px; }
-  .tr-name { font-size: 14px; }
+  .traits-list {
+    gap: 4px;
+  }
+  .tr-hex {
+    width: 36px;
+    height: 40px;
+  }
+  .tr-hex-in .icon {
+    width: 19px;
+    height: 19px;
+  }
+  .tr-count {
+    height: 26px;
+    font-size: 16px;
+  }
+  .tr-name {
+    font-size: 14px;
+  }
 }
 
 /* a trait just woke or went up a step: the badge pops */
@@ -190,11 +207,22 @@
   animation: tr-woke 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
 @keyframes tr-woke {
-  0% { transform: scale(0.7) rotate(-12deg); filter: brightness(1.6) drop-shadow(0 0 6px #f6dc92); }
-  60% { transform: scale(1.12) rotate(4deg); }
-  100% { transform: none; }
+  0% {
+    transform: scale(0.7) rotate(-12deg);
+    filter: brightness(1.6) drop-shadow(0 0 6px #f6dc92);
+  }
+  60% {
+    transform: scale(1.12) rotate(4deg);
+  }
+  100% {
+    transform: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tr-row.woke .tr-hex { animation: none; }
-  .tr-pill { transition: none; }
+  .tr-row.woke .tr-hex {
+    animation: none;
+  }
+  .tr-pill {
+    transition: none;
+  }
 }

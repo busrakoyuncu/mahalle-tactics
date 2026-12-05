@@ -2,9 +2,30 @@
 // stars (three copies make a ★2, three ★2 a ★3), money and health. No Three.js here: this
 // is the rules; main.ts draws them.
 
-import { CAST, POOL_SIZE, SHOP_ODDS, STAR_POWER, traitCounts, traitLevel, type TraitId, traitValue, TRAITS, UNIT } from "./cast.ts";
+import {
+  CAST,
+  POOL_SIZE,
+  SHOP_ODDS,
+  STAR_POWER,
+  traitCounts,
+  traitLevel,
+  type TraitId,
+  traitValue,
+  TRAITS,
+  UNIT,
+} from "./cast.ts";
 import { distance, type Hex, key, PLAYER_ROWS } from "./hex.ts";
-import { CHEST_SIZE, combine as combineItems, equipResult, isComponent, type ItemId, ITEMS, MAX_ITEMS, randomComponent, START_ITEMS } from "./items.ts";
+import {
+  CHEST_SIZE,
+  combine as combineItems,
+  equipResult,
+  isComponent,
+  type ItemId,
+  ITEMS,
+  MAX_ITEMS,
+  randomComponent,
+  START_ITEMS,
+} from "./items.ts";
 import { type Threat, THREAT_ROUND, threatFor } from "./threats.ts";
 
 const isItem = (id: unknown): id is ItemId => typeof id === "string" && id in ITEMS;
@@ -131,8 +152,23 @@ export class Match {
   constructor(you: string | string[], rivals: string[], difficulty: Difficulty = "normal") {
     this.difficulty = difficulty;
     for (const u of CAST) this.pool.set(u.id, POOL_SIZE[u.cost]);
-    const make = (name: string, bot: boolean): Player => ({ name, bot, hp: START_HP, gold: 4, teamCap: 3, pieces: [], shop: [], locked: false, out: false, streak: 0, items: [] });
-    this.players = [...(Array.isArray(you) ? you : [you]).map((name) => make(name, false)), ...rivals.map((r) => make(r, true))];
+    const make = (name: string, bot: boolean): Player => ({
+      name,
+      bot,
+      hp: START_HP,
+      gold: 4,
+      teamCap: 3,
+      pieces: [],
+      shop: [],
+      locked: false,
+      out: false,
+      streak: 0,
+      items: [],
+    });
+    this.players = [
+      ...(Array.isArray(you) ? you : [you]).map((name) => make(name, false)),
+      ...rivals.map((r) => make(r, true)),
+    ];
     for (const p of this.players) this.roll(p);
     // everyone starts with a couple of basic items, so items are part of the game from the first round
     for (const p of this.players) this.loot(p, Array.from({ length: START_ITEMS }, randomComponent));
@@ -171,7 +207,8 @@ export class Match {
   // characters or items this build doesn't have).
   static restore(saved: unknown): Match | undefined {
     const s = saved as Partial<SavedMatch> | undefined;
-    if (!s || s.version !== SAVE_VERSION || !Array.isArray(s.players) || s.players.length < 2 || !Array.isArray(s.pool)) return undefined;
+    if (!s || s.version !== SAVE_VERSION || !Array.isArray(s.players) || s.players.length < 2 || !Array.isArray(s.pool))
+      return undefined;
     const known = (p: Player) =>
       Array.isArray(p.pieces) &&
       p.pieces.every((x) => UNIT[x.id] && [1, 2, 3].includes(x.star) && x.items.every((i) => isItem(i))) &&
@@ -215,7 +252,9 @@ export class Match {
       roll -= odds[c];
     }
     for (let c = cost; c >= 1; c--) {
-      const choices = CAST.filter((u) => u.cost === c).flatMap((u) => Array<string>(this.pool.get(u.id) ?? 0).fill(u.id));
+      const choices = CAST.filter((u) => u.cost === c).flatMap((u) =>
+        Array<string>(this.pool.get(u.id) ?? 0).fill(u.id),
+      );
       if (choices.length) {
         const id = choices[Math.floor(Math.random() * choices.length)];
         this.pool.set(id, this.pool.get(id)! - 1);
@@ -246,7 +285,9 @@ export class Match {
   }
 
   freeBenchSlot(p: Player): number | undefined {
-    const used = new Set(p.pieces.filter((x) => x.place.kind === "bench").map((x) => (x.place as { slot: number }).slot));
+    const used = new Set(
+      p.pieces.filter((x) => x.place.kind === "bench").map((x) => (x.place as { slot: number }).slot),
+    );
     for (let s = 0; s < BENCH_SIZE; s++) if (!used.has(s)) return s;
     return undefined;
   }
@@ -262,7 +303,13 @@ export class Match {
     if (bench === undefined && owned.length < 2) return { ok: false, reason: "bench" };
     p.gold -= cost;
     p.shop[slot] = null;
-    const piece: Piece = { uid: nextUid++, id, star: 1, place: bench === undefined ? owned[0].place : { kind: "bench", slot: bench }, items: [] };
+    const piece: Piece = {
+      uid: nextUid++,
+      id,
+      star: 1,
+      place: bench === undefined ? owned[0].place : { kind: "bench", slot: bench },
+      items: [],
+    };
     // With no room it stands with the first copy for a moment and goes into a set with the
     // first two (sets are taken in order), so it is never left sharing a slot.
     if (bench === undefined) p.pieces.splice(p.pieces.indexOf(owned[1]) + 1, 0, piece);
@@ -286,8 +333,11 @@ export class Match {
       }
       for (const [kind, set] of groups) {
         if (set.length < 3) continue;
-        if (fighting && !now && p.pieces.some((x) => x.place.kind === "board" && `${x.id}:${x.star}` === kind)) continue;
-        const three = set.sort((a, b) => (a.place.kind === "board" ? 0 : 1) - (b.place.kind === "board" ? 0 : 1)).slice(0, 3);
+        if (fighting && !now && p.pieces.some((x) => x.place.kind === "board" && `${x.id}:${x.star}` === kind))
+          continue;
+        const three = set
+          .sort((a, b) => (a.place.kind === "board" ? 0 : 1) - (b.place.kind === "board" ? 0 : 1))
+          .slice(0, 3);
         const keep = three[0];
         for (const gone of three.slice(1)) {
           p.pieces.splice(p.pieces.indexOf(gone), 1);
@@ -361,7 +411,9 @@ export class Match {
 
   pieceAt(p: Player, place: Place): Piece | undefined {
     return p.pieces.find((x) =>
-      place.kind === "board" ? x.place.kind === "board" && key(x.place.hex) === key(place.hex) : x.place.kind === "bench" && x.place.slot === place.slot,
+      place.kind === "board"
+        ? x.place.kind === "board" && key(x.place.hex) === key(place.hex)
+        : x.place.kind === "bench" && x.place.slot === place.slot,
     );
   }
 
@@ -475,7 +527,11 @@ export class Match {
   // The round is over: health, streaks and income for everyone, the bots' own fights (a quick
   // estimate of who'd win), knockouts, the next round's shops. `results`: how each of the
   // people's fights went. Old one-player form: endRound(opponent, won, left).
-  endRound(opponent: Player | undefined, youWon: boolean | "draw", left: { you: number; them: number }): RoundOutcome & { loot: ItemId[] } {
+  endRound(
+    opponent: Player | undefined,
+    youWon: boolean | "draw",
+    left: { you: number; them: number },
+  ): RoundOutcome & { loot: ItemId[] } {
     const out = this.endRoundAll([{ human: this.you, opponent, won: youWon, left }]).get(this.you)!;
     return { ...out, loot: [] };
   }
@@ -540,7 +596,9 @@ export class Match {
       if (others.length % 2 === 1 && others.length > 0) {
         // the odd one out fights a ghost of the strongest other team
         const odd = others[others.length - 1];
-        const ghost = this.players.filter((p) => !p.out && p !== odd).sort((a, b) => power(this, b) - power(this, a))[0];
+        const ghost = this.players
+          .filter((p) => !p.out && p !== odd)
+          .sort((a, b) => power(this, b) - power(this, a))[0];
         if (ghost) won.set(odd, this.virtualFight(odd, ghost, true));
       }
       for (const [p, w] of won) p.streak = w ? Math.max(0, p.streak) + 1 : Math.min(0, p.streak) - 1;
@@ -549,7 +607,12 @@ export class Match {
 
     for (const p of this.players) {
       if (p.out) continue;
-      const pay = 5 + Math.min(5, Math.floor(p.gold / 10)) + (won.get(p) ? 1 : 0) + streakBonus(p.streak) + traitValue("esnaf", this.traits(p).esnaf ?? 0);
+      const pay =
+        5 +
+        Math.min(5, Math.floor(p.gold / 10)) +
+        (won.get(p) ? 1 : 0) +
+        streakBonus(p.streak) +
+        traitValue("esnaf", this.traits(p).esnaf ?? 0);
       p.gold += pay;
       const o = outcomes.get(p);
       if (o) o.income = pay;
@@ -731,7 +794,10 @@ export class Match {
     const keep = (x: Piece) => value(x) + (p.focus && UNIT[x.id].traits.includes(p.focus) ? UNIT[x.id].cost * 2 : 0);
     const wanted = new Map(p.shop.filter((id): id is string => !!id).map((id) => [id, wants(id)]));
     const want = (id: string) => wanted.get(id) ?? 0;
-    const order = p.shop.map((id, slot) => ({ id, slot })).filter((s) => s.id).sort((a, b) => want(b.id!) - want(a.id!));
+    const order = p.shop
+      .map((id, slot) => ({ id, slot }))
+      .filter((s) => s.id)
+      .sort((a, b) => want(b.id!) - want(a.id!));
     for (const { id, slot } of order) {
       const cost = UNIT[id!].cost;
       if (p.gold < cost) continue;
@@ -796,9 +862,12 @@ function strength(board: Piece[]): number {
 }
 
 function freeHexes(p: Player): Hex[] {
-  const taken = new Set(p.pieces.filter((x) => x.place.kind === "board").map((x) => key((x.place as { hex: Hex }).hex)));
+  const taken = new Set(
+    p.pieces.filter((x) => x.place.kind === "board").map((x) => key((x.place as { hex: Hex }).hex)),
+  );
   const out: Hex[] = [];
-  for (const row of PLAYER_ROWS) for (let col = 0; col < 7; col++) if (!taken.has(key({ col, row }))) out.push({ col, row });
+  for (const row of PLAYER_ROWS)
+    for (let col = 0; col < 7; col++) if (!taken.has(key({ col, row }))) out.push({ col, row });
   return out;
 }
 
@@ -806,7 +875,9 @@ function freeHexes(p: Player): Hex[] {
 function pickHex(free: Hex[], range: number): Hex {
   const row = range <= 1 ? 3 : range === 2 ? 4 : 5;
   const centre = { col: 3, row };
-  free.sort((a, b) => Math.abs(a.row - row) * 3 + distance(a, centre) - (Math.abs(b.row - row) * 3 + distance(b, centre)));
+  free.sort(
+    (a, b) => Math.abs(a.row - row) * 3 + distance(a, centre) - (Math.abs(b.row - row) * 3 + distance(b, centre)),
+  );
   return free.shift()!;
 }
 

@@ -123,7 +123,12 @@ function strayDog(): THREE.Group {
   const tail = new THREE.Group();
   tail.name = "tail";
   tail.position.set(0, 0.44, -0.3);
-  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.1, -0.08), new THREE.Vector3(0, 0.2, -0.04), new THREE.Vector3(0, 0.22, 0.04)]);
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, 0.1, -0.08),
+    new THREE.Vector3(0, 0.2, -0.04),
+    new THREE.Vector3(0, 0.22, 0.04),
+  ]);
   tail.add(mesh(new THREE.TubeGeometry(curve, 12, 0.03, 8), fur));
   g.add(tail);
   [
@@ -198,7 +203,10 @@ export function animateThreat(unit: Unit, model: ThreatModel, time: number): voi
     // the wings beat, the outer part a little behind, and the body rises with each stroke
     const flap = Math.sin(beat * 11) * 0.6;
     const tip = Math.sin(beat * 11 - 0.7) * 0.45;
-    for (const [name, side] of [["wingR", 1], ["wingL", -1]] as const) {
+    for (const [name, side] of [
+      ["wingR", 1],
+      ["wingL", -1],
+    ] as const) {
       const wing = unit.root.getObjectByName(name);
       const outer = unit.root.getObjectByName(`${name}tip`);
       if (wing) wing.rotation.z = flap * side;

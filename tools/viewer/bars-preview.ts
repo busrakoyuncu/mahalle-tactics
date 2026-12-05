@@ -15,7 +15,15 @@ const cases: Case[] = [
   { label: "yours, full", side: 0, star: 1 },
   { label: "hurt, items", side: 0, star: 2, hp: 420, items: ["tea", combine("quilt", "slipper")] },
   { label: "shield", side: 0, star: 2, hp: 600, shield: 250, mana: 40 },
-  { label: "★3, full mana", side: 0, star: 3, hp: 1500, maxHp: 1800, mana: 100, items: [combine("tea", "tea"), combine("cologne", "quilt"), "slipper"] },
+  {
+    label: "★3, full mana",
+    side: 0,
+    star: 3,
+    hp: 1500,
+    maxHp: 1800,
+    mana: 100,
+    items: [combine("tea", "tea"), combine("cologne", "quilt"), "slipper"],
+  },
   { label: "theirs", side: 1, star: 1, hp: 700 },
   { label: "theirs ★2", side: 1, star: 2, hp: 300, items: ["cologne"] },
   { label: "threat (big)", side: 1, star: 1, hp: 3200, maxHp: 4000 },
@@ -29,7 +37,19 @@ cases.forEach((c, i) => {
   const root = new THREE.Object3D();
   root.position.set((-6 + (i % 4) * 4) / zoom, (i < 4 ? 1.2 : -1.6) / zoom, 0);
   root.updateMatrixWorld();
-  const source: BarSource = { root, height: 0, hp: 1000, maxHp: 1000, shield: 0, mana: 20, maxMana: 100, star: 1, side: 0, visible: true, ...c };
+  const source: BarSource = {
+    root,
+    height: 0,
+    hp: 1000,
+    maxHp: 1000,
+    shield: 0,
+    mana: 20,
+    maxMana: 100,
+    star: 1,
+    side: 0,
+    visible: true,
+    ...c,
+  };
   overlay.track(source);
   const label = document.createElement("div");
   label.className = "label";

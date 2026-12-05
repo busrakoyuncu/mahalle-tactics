@@ -51,7 +51,10 @@ async function main(): Promise<void> {
 
   const asset = await loadAsset(root, id, { draft: values.draft, mesher: values.mesher });
   const stages = stagesFor(asset, stage);
-  const presets = values.presets?.split(",").map((p) => p.trim()).filter(Boolean);
+  const presets = values.presets
+    ?.split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
   if (presets && presets.length > 10) throw new Error("At most 10 stock clips per rig");
   const opts = { image: values.image, model: values.model, presets };
   const { steps, total } = await describe(root, asset, stages, opts);

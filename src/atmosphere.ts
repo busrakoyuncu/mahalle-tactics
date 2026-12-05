@@ -21,7 +21,14 @@ const DAY: Record<Season, Look> = {
   autumn: { sky: 0xd3c4a6, sun: 2.3, sunColor: 0xffd6a0, hemi: 1.5, hemiSky: 0xfff1e0, hemiGround: 0x8a7468 },
   winter: { sky: 0xcbd4de, sun: 1.9, sunColor: 0xe9efff, hemi: 1.7, hemiSky: 0xf2f6ff, hemiGround: 0x8a8a98 },
 };
-const NIGHT: Look = { sky: 0x1f2539, sun: 0.55, sunColor: 0xa9bcff, hemi: 0.6, hemiSky: 0x7f8ec4, hemiGround: 0x352e3e };
+const NIGHT: Look = {
+  sky: 0x1f2539,
+  sun: 0.55,
+  sunColor: 0xa9bcff,
+  hemi: 0.6,
+  hemiSky: 0x7f8ec4,
+  hemiGround: 0x352e3e,
+};
 
 // How dark each round is, as the day goes round: day, day, dusk, night, night, dawn.
 const ROUND_NIGHT = [0, 0, 0.55, 1, 1, 0.3];
@@ -60,7 +67,12 @@ const COVER_GLSL = `
 // in the road, all on the asphalt and clear of the board, the benches, the coins, the cart,
 // the car and the hopscotch. [x, z, length along the street, width across it]
 const PUDDLES: [number, number, number, number][] = [
-  [-4.72, -5.2, 2.2, 0.38], [-4.72, 5.9, 1.6, 0.34], [4.72, 1.9, 2.0, 0.36], [4.72, -4.4, 1.4, 0.32], [-1.6, -4.85, 0.9, 0.55], [2.0, 5.5, 1.0, 0.6],
+  [-4.72, -5.2, 2.2, 0.38],
+  [-4.72, 5.9, 1.6, 0.34],
+  [4.72, 1.9, 2.0, 0.36],
+  [4.72, -4.4, 1.4, 0.32],
+  [-1.6, -4.85, 0.9, 0.55],
+  [2.0, 5.5, 1.0, 0.6],
 ];
 
 // A soft, uneven pool shape: overlapping blobs, so no two puddles are perfect ovals.
@@ -69,7 +81,7 @@ function puddleTexture(seed: number): THREE.CanvasTexture {
   c.width = c.height = 128;
   const ctx = c.getContext("2d")!;
   let r = seed * 97 + 13;
-  const rand = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  const rand = () => (r = (r * 9301 + 49297) % 233280) / 233280;
   for (let i = 0; i < 7; i++) {
     const [x, y] = [34 + rand() * 60, 34 + rand() * 60];
     const radius = 22 + rand() * 22;
@@ -126,7 +138,10 @@ export class Atmosphere {
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    this.snow = new THREE.Points(geometry, new THREE.PointsMaterial({ map: dot(), size: 0.09, transparent: true, depthWrite: false, opacity: 0.95 }));
+    this.snow = new THREE.Points(
+      geometry,
+      new THREE.PointsMaterial({ map: dot(), size: 0.09, transparent: true, depthWrite: false, opacity: 0.95 }),
+    );
     this.snow.visible = false;
     this.snow.frustumCulled = false;
     scene.add(this.snow);
@@ -140,14 +155,25 @@ export class Atmosphere {
     }
     const rainGeometry = new THREE.BufferGeometry();
     rainGeometry.setAttribute("position", new THREE.BufferAttribute(rainPositions, 3));
-    this.rain = new THREE.LineSegments(rainGeometry, new THREE.LineBasicMaterial({ color: 0xc9d6e6, transparent: true, opacity: 0.45, depthWrite: false }));
+    this.rain = new THREE.LineSegments(
+      rainGeometry,
+      new THREE.LineBasicMaterial({ color: 0xc9d6e6, transparent: true, opacity: 0.45, depthWrite: false }),
+    );
     this.rain.visible = false;
     this.rain.frustumCulled = false;
     scene.add(this.rain);
     PUDDLES.forEach(([x, z, length, width], i) => {
       const puddle = new THREE.Mesh(
         new THREE.PlaneGeometry(width, length),
-        new THREE.MeshStandardMaterial({ color: 0x4c5874, roughness: 0.06, metalness: 0.15, transparent: true, opacity: 0.6, depthWrite: false, alphaMap: puddleTexture(i + 1) }),
+        new THREE.MeshStandardMaterial({
+          color: 0x4c5874,
+          roughness: 0.06,
+          metalness: 0.15,
+          transparent: true,
+          opacity: 0.6,
+          depthWrite: false,
+          alphaMap: puddleTexture(i + 1),
+        }),
       );
       puddle.rotation.x = -Math.PI / 2;
       puddle.position.set(x, -0.296, z); // just on the asphalt
@@ -165,7 +191,18 @@ export class Atmosphere {
     }
     const starGeometry = new THREE.BufferGeometry();
     starGeometry.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
-    this.stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ map: dot(), size: 0.5, color: 0xfff6dc, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+    this.stars = new THREE.Points(
+      starGeometry,
+      new THREE.PointsMaterial({
+        map: dot(),
+        size: 0.5,
+        color: 0xfff6dc,
+        transparent: true,
+        opacity: 0,
+        fog: false,
+        depthWrite: false,
+      }),
+    );
     scene.add(this.stars);
   }
 
@@ -190,7 +227,10 @@ export class Atmosphere {
           shader.uniforms.uWet = COVER.wet;
           shader.uniforms.uCoverScale = { value: scale };
           shader.fragmentShader = shader.fragmentShader
-            .replace("void main() {", "uniform float uSnow;\nuniform float uWet;\nuniform float uCoverScale;\nvoid main() {")
+            .replace(
+              "void main() {",
+              "uniform float uSnow;\nuniform float uWet;\nuniform float uCoverScale;\nvoid main() {",
+            )
             .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${COVER_GLSL}`);
         };
         // one shader for every covered material: how thick the cover lies is a uniform, so the

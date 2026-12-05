@@ -60,7 +60,14 @@ function crossings(b: Baked, p: THREE.Vector3, dir: 1 | -1): number {
   let hits = 0;
   for (const t of list) {
     const o = t * 9;
-    const [ay, az, by, bz, cy, cz] = [b.tris[o + 1], b.tris[o + 2], b.tris[o + 4], b.tris[o + 5], b.tris[o + 7], b.tris[o + 8]];
+    const [ay, az, by, bz, cy, cz] = [
+      b.tris[o + 1],
+      b.tris[o + 2],
+      b.tris[o + 4],
+      b.tris[o + 5],
+      b.tris[o + 7],
+      b.tris[o + 8],
+    ];
     // barycentric in the y/z plane
     const d = (by - ay) * (cz - az) - (bz - az) * (cy - ay);
     if (Math.abs(d) < 1e-12) continue;
@@ -150,10 +157,16 @@ export async function clash(unit: Unit, moments = 12): Promise<ClashRow[]> {
 // the page (dev only): `game.lab.shots([["tupcu", "idle", 0.5], ["tupcu", "hit2", 0.25, "side"]])`.
 // Views: front (three-quarter), side, back, game (from above, as the board camera sees them),
 // and close up at the shoulders (high) or the hands (low).
-export async function shots(make: (id: string) => Unit, list: [string | (() => Unit), string, number, string?][], width = 195, height = 260): Promise<number> {
+export async function shots(
+  make: (id: string) => Unit,
+  list: [string | (() => Unit), string, number, string?][],
+  width = 195,
+  height = 260,
+): Promise<number> {
   const host = document.createElement("div");
   host.id = "lab-shots";
-  host.style.cssText = "position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start;overflow:auto";
+  host.style.cssText =
+    "position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start;overflow:auto";
   document.getElementById("lab-shots")?.remove();
   document.body.append(host);
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });

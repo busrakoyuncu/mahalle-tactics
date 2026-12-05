@@ -30,7 +30,8 @@ export function realFal(say: (line: string) => void): FalApi {
       const result = await fal.subscribe(endpoint, {
         input,
         onQueueUpdate(update) {
-          const status = update.status === "IN_QUEUE" ? "waiting in queue" : update.status === "IN_PROGRESS" ? "working" : "";
+          const status =
+            update.status === "IN_QUEUE" ? "waiting in queue" : update.status === "IN_PROGRESS" ? "working" : "";
           if (status && status !== last) say(`  ${endpoint}: ${status}…`);
           last = status;
         },

@@ -105,7 +105,8 @@ export class Coach {
     const target = waiting ? null : step.anchor();
     this.bubble.hidden = this.ring.hidden = !target;
     if (!target) return;
-    const box: { x: number; y: number; width: number; height: number } = target instanceof DOMRect ? target : { x: target.x - 28, y: target.y - 28, width: 56, height: 56 };
+    const box: { x: number; y: number; width: number; height: number } =
+      target instanceof DOMRect ? target : { x: target.x - 28, y: target.y - 28, width: 56, height: 56 };
     this.ring.style.transform = `translate(${box.x - 6}px, ${box.y - 6}px)`;
     this.ring.style.width = `${box.width + 12}px`;
     this.ring.style.height = `${box.height + 12}px`;

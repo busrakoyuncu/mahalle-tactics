@@ -128,9 +128,12 @@ export async function describe(root: string, asset: Asset, stages: Stage[], opts
     }
     if (stage === "model") {
       const mesher = MESHERS[asset.mesher];
-      const source = stages.includes("image") ? "the new image" : ((await pick(dir, "image", "png", opts.image)) ?? "(no image yet)");
+      const source = stages.includes("image")
+        ? "the new image"
+        : ((await pick(dir, "image", "png", opts.image)) ?? "(no image yet)");
       const settings = { kind: asset.kind, texture: asset.texture, faces: asset.faces };
-      const to = asset.kind !== "character" ? rel(publicFile(root, asset)) : rel(join(dir, await nextName(dir, "model", "glb")));
+      const to =
+        asset.kind !== "character" ? rel(publicFile(root, asset)) : rel(join(dir, await nextName(dir, "model", "glb")));
       steps.push({
         stage,
         what: `${mesher.label}, ~${asset.faces} faces, ${asset.texture} texture, from ${source} → ${to}`,
@@ -138,7 +141,9 @@ export async function describe(root: string, asset: Asset, stages: Stage[], opts
       });
     }
     if (stage === "rig" && asset.rig) {
-      const source = stages.includes("model") ? "the new model" : ((await pick(dir, "model", "glb", opts.model)) ?? "(no model yet)");
+      const source = stages.includes("model")
+        ? "the new model"
+        : ((await pick(dir, "model", "glb", opts.model)) ?? "(no model yet)");
       steps.push({
         stage,
         what: opts.presets
@@ -187,7 +192,15 @@ async function makeImage(ctx: Ctx, asset: Asset): Promise<string> {
 
   const name = await nextName(dir, "image", "png");
   await writeFile(join(dir, name), await ctx.fal.download(url));
-  await log(ctx, asset, { stage: "image", endpoint: model.endpoint, request_id: requestId, price_usd: model.price(asset.image.resolution), from: null, to: name, input });
+  await log(ctx, asset, {
+    stage: "image",
+    endpoint: model.endpoint,
+    request_id: requestId,
+    price_usd: model.price(asset.image.resolution),
+    from: null,
+    to: name,
+    input,
+  });
   ctx.say(`  saved ${relative(ctx.root, join(dir, name))}`);
   if (asset.kind === "texture") await publish(ctx, asset, name);
   return name;
@@ -211,7 +224,15 @@ async function makeModel(ctx: Ctx, asset: Asset, image: string): Promise<string>
     ctx.say(`  turned the model from facing ${mesher.facing} to +Z`);
   }
   await writeFile(join(dir, name), glb);
-  await log(ctx, asset, { stage: "model", endpoint: mesher.endpoint, request_id: requestId, price_usd: mesher.price(settings), from: image, to: name, input });
+  await log(ctx, asset, {
+    stage: "model",
+    endpoint: mesher.endpoint,
+    request_id: requestId,
+    price_usd: mesher.price(settings),
+    from: image,
+    to: name,
+    input,
+  });
   ctx.say(`  saved ${relative(ctx.root, join(dir, name))}`);
   if (asset.kind !== "character") await publish(ctx, asset, name);
   return name;
@@ -250,7 +271,15 @@ async function makeRig(ctx: Ctx, asset: Asset, model: string, trial?: string[]):
   const glb = renameAnimations(stiff.glb, names);
   const name = await nextName(dir, trial ? "trial" : "rigged", "glb");
   await writeFile(join(dir, name), glb);
-  await log(ctx, asset, { stage: "rig", endpoint: RIGGER.endpoint, request_id: requestId, price_usd: RIGGER.price, from: model, to: name, input });
+  await log(ctx, asset, {
+    stage: "rig",
+    endpoint: RIGGER.endpoint,
+    request_id: requestId,
+    price_usd: RIGGER.price,
+    from: model,
+    to: name,
+    input,
+  });
   ctx.say(`  saved ${relative(ctx.root, join(dir, name))}, clips: ${animationNames(glb).join(", ")}`);
   if (!trial) await publish(ctx, asset, name);
 }
@@ -262,7 +291,11 @@ export function clipNames(roles: Record<string, string>, presets: string[], outp
   const names = new Map<string, string>();
   clips.forEach((clip, i) => {
     if (!clip.action_id) return;
-    const preset = presets.includes(clip.action_id) ? clip.action_id : clips.length === presets.length ? presets[i] : undefined;
+    const preset = presets.includes(clip.action_id)
+      ? clip.action_id
+      : clips.length === presets.length
+        ? presets[i]
+        : undefined;
     const role = Object.keys(roles).find((r) => roles[r] === preset);
     if (role) names.set(clip.action_id, role);
   });
@@ -279,7 +312,10 @@ async function log(ctx: Ctx, asset: Asset, entry: Omit<LogEntry, "at">): Promise
 async function readLog(dir: string): Promise<LogEntry[]> {
   try {
     const text = await readFile(join(dir, "log.jsonl"), "utf8");
-    return text.split("\n").filter(Boolean).map((line) => JSON.parse(line) as LogEntry);
+    return text
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as LogEntry);
   } catch {
     return [];
   }
@@ -298,7 +334,7 @@ async function publish(ctx: Ctx, asset: Asset, file: string): Promise<void> {
 
   const entries = await readLog(dir);
   const madeWith: string[] = [];
-  for (let current: string | null = file; current; ) {
+  for (let current: string | null = file; current;) {
     const entry = entries.findLast((e) => e.to === current);
     if (!entry) break;
     madeWith.unshift(entry.endpoint);

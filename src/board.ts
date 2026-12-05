@@ -91,7 +91,7 @@ function paintedTop(seed: number): THREE.CanvasTexture {
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext("2d")!;
   let random = seed * 9301 + 49297;
-  const rand = () => ((random = (random * 9301 + 49297) % 233280) / 233280);
+  const rand = () => (random = (random * 9301 + 49297) % 233280) / 233280;
   const at = (margin = 0.2) => size * (margin + rand() * (1 - 2 * margin));
 
   // Base: a slightly lighter, dustier middle where feet wear it.
@@ -106,13 +106,27 @@ function paintedTop(seed: number): THREE.CanvasTexture {
   for (let i = 0; i < 5; i++) {
     ctx.fillStyle = rand() > 0.5 ? "rgba(170, 164, 174, 0.18)" : "rgba(98, 92, 104, 0.14)";
     ctx.beginPath();
-    ctx.ellipse(at(), at(), size * (0.1 + rand() * 0.14), size * (0.05 + rand() * 0.07), rand() * Math.PI, 0, Math.PI * 2);
+    ctx.ellipse(
+      at(),
+      at(),
+      size * (0.1 + rand() * 0.14),
+      size * (0.05 + rand() * 0.07),
+      rand() * Math.PI,
+      0,
+      Math.PI * 2,
+    );
     ctx.fill();
   }
 
   // Now and then a repaired patch: a slightly darker, crooked rectangle.
   if (seed % 5 === 2 || seed % 5 === 4) {
-    const [cx, cy, w, h, turn] = [at(0.3), at(0.3), size * (0.12 + rand() * 0.1), size * (0.09 + rand() * 0.08), (rand() - 0.5) * 0.6];
+    const [cx, cy, w, h, turn] = [
+      at(0.3),
+      at(0.3),
+      size * (0.12 + rand() * 0.1),
+      size * (0.09 + rand() * 0.08),
+      (rand() - 0.5) * 0.6,
+    ];
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(turn);

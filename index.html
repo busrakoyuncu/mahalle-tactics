@@ -1,29 +1,49 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Mahalle Tactics</title>
-<meta name="description" content="An auto battler in an Istanbul neighbourhood: hire the simit seller, the tea boy and grandma, line them up on the hex board and let them settle it. Free, in the browser, against bots." />
-<meta name="theme-color" content="#2a5d9f" />
-<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<meta property="og:type" content="website" />
-<meta property="og:title" content="Mahalle Tactics" />
-<meta property="og:description" content="An auto battler in an Istanbul neighbourhood. Free, in the browser." />
-<meta property="og:image" content="/og.jpg" />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
-<meta name="twitter:card" content="summary_large_image" />
-<style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #b6c8bb; color: #2f2a35; font: 14px/1.4 "Grandstander", system-ui, sans-serif; }
-  #scene { display: block; width: 100%; height: 100%; touch-action: none; }
-
-</style>
-</head>
-<body>
-  <canvas id="scene"></canvas>
-  <div id="hud"></div>
-  <script type="module" src="/src/main.ts"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mahalle Tactics</title>
+    <meta
+      name="description"
+      content="An auto battler in an Istanbul neighbourhood: hire the simit seller, the tea boy and grandma, line them up on the hex board and let them settle it. Free, in the browser, against bots."
+    />
+    <meta name="theme-color" content="#2a5d9f" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Mahalle Tactics" />
+    <meta property="og:description" content="An auto battler in an Istanbul neighbourhood. Free, in the browser." />
+    <meta property="og:image" content="/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #b6c8bb;
+        color: #2f2a35;
+        font:
+          14px/1.4 "Grandstander",
+          system-ui,
+          sans-serif;
+      }
+      #scene {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="hud"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>

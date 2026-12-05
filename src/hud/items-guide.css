@@ -40,7 +40,10 @@
   display: grid;
   place-items: center;
   color: #8a7d8c;
-  font: 700 22px/1 "Grandstander", system-ui, sans-serif;
+  font:
+    700 22px/1 "Grandstander",
+    system-ui,
+    sans-serif;
 }
 .ig-cell {
   display: grid;
@@ -52,7 +55,9 @@
   border-radius: 11px;
   background: transparent;
   cursor: pointer;
-  transition: transform 0.08s, background-color 0.12s;
+  transition:
+    transform 0.08s,
+    background-color 0.12s;
 }
 .ig-cell .item-icon {
   width: 100%;

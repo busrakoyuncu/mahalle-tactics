@@ -28,8 +28,22 @@ export function distance(a: Hex, b: Hex): number {
 export function neighbours(h: Hex): Hex[] {
   const odd = h.row & 1;
   const steps = odd
-    ? [[1, 0], [-1, 0], [0, -1], [1, -1], [0, 1], [1, 1]]
-    : [[1, 0], [-1, 0], [-1, -1], [0, -1], [-1, 1], [0, 1]];
+    ? [
+        [1, 0],
+        [-1, 0],
+        [0, -1],
+        [1, -1],
+        [0, 1],
+        [1, 1],
+      ]
+    : [
+        [1, 0],
+        [-1, 0],
+        [-1, -1],
+        [0, -1],
+        [-1, 1],
+        [0, 1],
+      ];
   return steps.map(([dc, dr]) => ({ col: h.col + dc, row: h.row + dr })).filter(inside);
 }
 

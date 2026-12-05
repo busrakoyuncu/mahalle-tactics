@@ -59,7 +59,18 @@ const BUILDINGS: Record<string, [number, number]> = {
   "sari-apartman": [3.2, 4.0],
   "mavi-apartman": [3.6, 4.6],
 };
-const OTHERS = ["cami", "bufe", "kopek", "cinar", "simit-arabasi", "eski-araba", "kedi", "saksilar", "cesme", "sokak-lambasi"];
+const OTHERS = [
+  "cami",
+  "bufe",
+  "kopek",
+  "cinar",
+  "simit-arabasi",
+  "eski-araba",
+  "kedi",
+  "saksilar",
+  "cesme",
+  "sokak-lambasi",
+];
 
 type Animate = (time: number, dt: number) => void;
 export type Season = "spring" | "summer" | "autumn" | "winter";
@@ -187,7 +198,16 @@ const glowTexture = (() => {
 
 function carLights(street: Street, holder: THREE.Object3D, size: THREE.Vector3, pool: boolean): void {
   const glow = (color: number) => {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTexture(),
+        color,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
     sprite.raycast = () => {}; // a glow is never something you click or tie a string to
     return sprite;
   };
@@ -204,7 +224,17 @@ function carLights(street: Street, holder: THREE.Object3D, size: THREE.Vector3, 
   }
   let light: THREE.Mesh | undefined;
   if (pool) {
-    light = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ map: glowTexture(), color: 0xffe2a8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    light = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 24),
+      new THREE.MeshBasicMaterial({
+        map: glowTexture(),
+        color: 0xffe2a8,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
     light.rotation.x = -Math.PI / 2;
     light.scale.set(size.x * 0.75, 1.4, 1);
     light.position.set(0, 0.02, size.z / 2 + 1.1);
@@ -222,7 +252,10 @@ function nightLamp(street: Street, at: THREE.Vector3, distance: number, strength
   const light = new THREE.PointLight(0xffc46e, 0, distance, 1.4);
   light.position.copy(at);
   street.group.add(light);
-  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0 }));
+  const glow = new THREE.Mesh(
+    new THREE.SphereGeometry(0.07, 12, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0 }),
+  );
   glow.position.copy(at);
   glow.visible = bulb;
   street.group.add(glow);
@@ -262,7 +295,10 @@ function painted(textures: THREE.TextureLoader, name: string, repeatX: number, r
 }
 
 // Scales a generated model to a height (or a length), stands it on y=0 and centres it.
-function fit(model: THREE.Object3D, by: { height?: number; length?: number }): { holder: THREE.Group; size: THREE.Vector3 } {
+function fit(
+  model: THREE.Object3D,
+  by: { height?: number; length?: number },
+): { holder: THREE.Group; size: THREE.Vector3 } {
   const raw = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
   model.scale.multiplyScalar(by.height ? by.height / raw.y : by.length! / Math.max(raw.x, raw.z));
   const box = new THREE.Box3().setFromObject(model);
@@ -315,7 +351,6 @@ function wallPoint(street: Street, side: -1 | 1, z: number, y: number, lowest = 
   }
   return undefined;
 }
-
 
 // The underside of an awning over a shop front, found by looking straight up from below.
 function awningUnderside(street: Street, side: -1 | 1, z: number): THREE.Vector3 | undefined {
@@ -392,7 +427,16 @@ interface Placed {
 }
 
 // Houses along one side of the street, fronts facing the road, from `from` back to `to`.
-function sideRow(street: Street, picker: Picker, side: -1 | 1, facadeX: number, heroes: Kind[], castShadow: boolean, from = ROW_START, to: number = STREET.back): Placed[] {
+function sideRow(
+  street: Street,
+  picker: Picker,
+  side: -1 | 1,
+  facadeX: number,
+  heroes: Kind[],
+  castShadow: boolean,
+  from = ROW_START,
+  to: number = STREET.back,
+): Placed[] {
   const placed: Placed[] = [];
   const queue = [...heroes];
   let z = from;
@@ -402,7 +446,9 @@ function sideRow(street: Street, picker: Picker, side: -1 | 1, facadeX: number, 
     const width = size.x; // the model's width runs along the street once it is turned
     if (z - width < to - 0.3) break;
     const turn = (side < 0 ? Math.PI / 2 : -Math.PI / 2) + (picker.rand() - 0.5) * 0.04;
-    street.buildings.push(put(street, shadows(holder, castShadow), side * (facadeX + size.z / 2), PAVEMENT_Y, z - width / 2, turn));
+    street.buildings.push(
+      put(street, shadows(holder, castShadow), side * (facadeX + size.z / 2), PAVEMENT_Y, z - width / 2, turn),
+    );
     placed.push({ kind, z: z - width / 2, width });
     z -= width + 0.04;
   }
@@ -412,7 +458,16 @@ function sideRow(street: Street, picker: Picker, side: -1 | 1, facadeX: number, 
 // Houses in a row facing the camera, from fromX to toX, with the odd tree in a gap. A closed
 // row (the end of the street) has no trees, casts shadows, and shrinks its last house a
 // little so the row has no hole.
-function terraceRow(street: Street, picker: Picker, tree: THREE.Object3D, facadeZ: number, y: number, fromX: number, toX: number, closed = false): void {
+function terraceRow(
+  street: Street,
+  picker: Picker,
+  tree: THREE.Object3D,
+  facadeZ: number,
+  y: number,
+  fromX: number,
+  toX: number,
+  closed = false,
+): void {
   let x = fromX;
   for (;;) {
     if (!closed && picker.rand() < 0.12) {
@@ -432,7 +487,16 @@ function terraceRow(street: Street, picker: Picker, tree: THREE.Object3D, facade
       holder.scale.multiplyScalar(squeeze);
       [width, depth] = [room, depth * squeeze];
     }
-    street.buildings.push(put(street, shadows(holder, closed), x + width / 2, y, facadeZ - depth / 2, (picker.rand() - 0.5) * (closed ? 0.04 : 0.1)));
+    street.buildings.push(
+      put(
+        street,
+        shadows(holder, closed),
+        x + width / 2,
+        y,
+        facadeZ - depth / 2,
+        (picker.rand() - 0.5) * (closed ? 0.04 : 0.1),
+      ),
+    );
     x += width + (closed ? 0.04 : 0.1 + picker.rand() * 0.3);
     if (toX - x < 0.3) break;
   }
@@ -486,7 +550,10 @@ function ground(street: Street, textures: THREE.TextureLoader): void {
 
   // The whole street sits on a chunky block of earth, like the reference diorama.
   const baseDepth = BASE.front - BASE.back;
-  const base = new THREE.Mesh(new THREE.BoxGeometry(BASE.halfWidth * 2, STREET_Y - BASE.bottom - 0.01, baseDepth), matte(COLORS.mauve));
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(BASE.halfWidth * 2, STREET_Y - BASE.bottom - 0.01, baseDepth),
+    matte(COLORS.mauve),
+  );
   base.position.set(0, (STREET_Y - 0.01 + BASE.bottom) / 2, (BASE.front + BASE.back) / 2);
   base.receiveShadow = true;
   g.add(base);
@@ -508,7 +575,14 @@ function ground(street: Street, textures: THREE.TextureLoader): void {
   ]) {
     const w = maxX - minX;
     const top = matte(0xffffff, { map: painted(textures, "yaya-yolu", w / 1.8, baseDepth / 1.8) });
-    const block = new THREE.Mesh(new THREE.BoxGeometry(w, PAVEMENT_Y - STREET_Y, baseDepth), [side, side, top, side, side, side]);
+    const block = new THREE.Mesh(new THREE.BoxGeometry(w, PAVEMENT_Y - STREET_Y, baseDepth), [
+      side,
+      side,
+      top,
+      side,
+      side,
+      side,
+    ]);
     block.position.set((minX + maxX) / 2, (PAVEMENT_Y + STREET_Y) / 2, (BASE.front + BASE.back) / 2);
     block.receiveShadow = true;
     g.add(block);
@@ -519,9 +593,14 @@ function ground(street: Street, textures: THREE.TextureLoader): void {
   const pieces: { at: THREE.Vector3; i: number }[] = [];
   for (const x of [-STREET.halfWidth + 0.07, STREET.halfWidth - 0.07]) {
     const count = Math.round(depth / 0.5);
-    for (let i = 0; i < count; i++) pieces.push({ at: new THREE.Vector3(x, 0, STREET.front - (i + 0.5) * (depth / count)), i });
+    for (let i = 0; i < count; i++)
+      pieces.push({ at: new THREE.Vector3(x, 0, STREET.front - (i + 0.5) * (depth / count)), i });
   }
-  const kerbs = new THREE.InstancedMesh(new RoundedBoxGeometry(0.14, 0.24, 0.47, 3, 0.04), matte(0xffffff), pieces.length);
+  const kerbs = new THREE.InstancedMesh(
+    new RoundedBoxGeometry(0.14, 0.24, 0.47, 3, 0.04),
+    matte(0xffffff),
+    pieces.length,
+  );
   const dummy = new THREE.Object3D();
   const coral = new THREE.Color(COLORS.coral);
   const cream = new THREE.Color(COLORS.cream);
@@ -538,7 +617,15 @@ function ground(street: Street, textures: THREE.TextureLoader): void {
 
 // One block of a terrace. Faces toward the camera and toward the alley are stone retaining
 // walls; the top is pavement.
-function terraceBlock(street: Street, textures: THREE.TextureLoader, minX: number, maxX: number, front: number, back: number, top: number): void {
+function terraceBlock(
+  street: Street,
+  textures: THREE.TextureLoader,
+  minX: number,
+  maxX: number,
+  front: number,
+  back: number,
+  top: number,
+): void {
   const w = maxX - minX;
   const d = front - back;
   const h = top - BASE.bottom;
@@ -547,7 +634,14 @@ function terraceBlock(street: Street, textures: THREE.TextureLoader, minX: numbe
   const pavement = matte(0xffffff, { map: painted(textures, "yaya-yolu", w / 1.8, d / 1.8) });
   const facesAlley = (x: number) => Math.abs(x - ALLEY.minX) < 0.01 || Math.abs(x - ALLEY.maxX) < 0.01;
   // BoxGeometry faces: +x, -x, +y, -y, +z (the wall we look at), -z.
-  const faces = [facesAlley(maxX) ? stone(d) : earth, facesAlley(minX) ? stone(d) : earth, pavement, earth, stone(w), earth];
+  const faces = [
+    facesAlley(maxX) ? stone(d) : earth,
+    facesAlley(minX) ? stone(d) : earth,
+    pavement,
+    earth,
+    stone(w),
+    earth,
+  ];
   const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), faces);
   block.position.set((minX + maxX) / 2, BASE.bottom + h / 2, (front + back) / 2);
   block.receiveShadow = true;
@@ -578,7 +672,8 @@ function asphaltTexture(): THREE.CanvasTexture {
     ctx.fillRect(rand() * size, rand() * size, 60 + rand() * 120, 40 + rand() * 90);
   }
   for (let i = 0; i < 4000; i++) {
-    ctx.fillStyle = rand() > 0.5 ? `rgba(170, 166, 176, ${0.2 + rand() * 0.3})` : `rgba(52, 48, 58, ${0.2 + rand() * 0.3})`;
+    ctx.fillStyle =
+      rand() > 0.5 ? `rgba(170, 166, 176, ${0.2 + rand() * 0.3})` : `rgba(52, 48, 58, ${0.2 + rand() * 0.3})`;
     ctx.fillRect(rand() * size, rand() * size, 1.6, 1.6);
   }
   ctx.strokeStyle = "rgba(40, 36, 44, 0.7)";
@@ -669,14 +764,30 @@ function farCity(street: Street): void {
       if (pz > 14 && Math.abs(px) < 30) continue; // behind the camera
       const hill = Math.max(0, -(pz + 24)) * 0.22 + Math.max(0, Math.abs(px) - 18) * 0.05; // the hills rise away from the street
       const tall = rand() < 0.3;
-      spots.push({ x: px, z: pz, y: 2.1 + hill, w: 1.8 + rand() * 0.8, d: 1.8 + rand() * 0.8, h: tall ? 3.2 + rand() * 2 : 1.6 + rand() * 1.2, roof: !tall });
+      spots.push({
+        x: px,
+        z: pz,
+        y: 2.1 + hill,
+        w: 1.8 + rand() * 0.8,
+        d: 1.8 + rand() * 0.8,
+        h: tall ? 3.2 + rand() * 2 : 1.6 + rand() * 1.2,
+        roof: !tall,
+      });
     }
   }
 
   const walls = [0xefe3c8, 0xd9a0a0, 0xa9bfa3, 0xe2c473, 0xa9c4d6, 0xb8705f, 0xa68a96, 0xece8e2];
   const roofs = [0xc4715a, 0x8a6f7d, 0xb86a58, 0x9c96a0];
-  const bodies = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), matte(0xffffff, { map: facade }), spots.length);
-  const caps = new THREE.InstancedMesh(new THREE.ConeGeometry(0.72, 0.55, 4, 1).rotateY(Math.PI / 4), matte(0xffffff), spots.length);
+  const bodies = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    matte(0xffffff, { map: facade }),
+    spots.length,
+  );
+  const caps = new THREE.InstancedMesh(
+    new THREE.ConeGeometry(0.72, 0.55, 4, 1).rotateY(Math.PI / 4),
+    matte(0xffffff),
+    spots.length,
+  );
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
   spots.forEach((s, i) => {
@@ -754,7 +865,11 @@ function pigeons(street: Street, center: THREE.Vector3, radius: number, count: n
   type Wave = { f: number; p: number; a: number };
   // three waves: slow and wide, then quicker and smaller
   const waves = (size: number): Wave[] =>
-    [0, 1, 2].map((k) => ({ f: (0.12 + Math.random() * 0.2) * (k + 1), p: Math.random() * Math.PI * 2, a: (size * 0.75) / (k + 1) ** 1.2 }));
+    [0, 1, 2].map((k) => ({
+      f: (0.12 + Math.random() * 0.2) * (k + 1),
+      p: Math.random() * Math.PI * 2,
+      a: (size * 0.75) / (k + 1) ** 1.2,
+    }));
   const at = (w: Wave[], t: number) => w.reduce((sum, { f, p, a }) => sum + a * Math.sin(f * t + p), 0);
   const pace = (w: Wave[], t: number) => w.reduce((sum, { f, p, a }) => sum + a * f * Math.cos(f * t + p), 0);
   const flock = { x: waves(radius * 0.5), z: waves(radius * 0.6) };
@@ -852,7 +967,10 @@ function ball(street: Street, x: number, z: number): void {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   const radius = 0.11;
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 14), matte(0xffffff, { map: texture, roughness: 0.6 }));
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(radius, 20, 14),
+    matte(0xffffff, { map: texture, roughness: 0.6 }),
+  );
   (mesh.material as THREE.Material).userData.noCover = true; // it rolls: no snow cap on it
   street.group.add(shadows(mesh));
   const pos = new THREE.Vector3(x, STREET_Y + radius, z);
@@ -867,7 +985,10 @@ function ball(street: Street, x: number, z: number): void {
       // away from where it was touched, mostly along the street
       const away = pos.clone().sub(point).setY(0);
       if (away.lengthSq() < 1e-4) away.set(Math.random() - 0.5, 0, -1);
-      away.normalize().add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0, -0.35)).normalize();
+      away
+        .normalize()
+        .add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0, -0.35))
+        .normalize();
       vel.copy(away).multiplyScalar(3.4 + Math.random() * 1.4);
       kicked = true;
       return { at: pos.clone().setY(pos.y + 0.3), sound: "street-ball" };
@@ -901,7 +1022,8 @@ function ball(street: Street, x: number, z: number): void {
       vel.z *= -0.6;
     }
     for (const b of blocks) {
-      const inside = (p: THREE.Vector3) => p.x > b.minX - radius && p.x < b.maxX + radius && p.z > b.minZ - radius && p.z < b.maxZ + radius;
+      const inside = (p: THREE.Vector3) =>
+        p.x > b.minX - radius && p.x < b.maxX + radius && p.z > b.minZ - radius && p.z < b.maxZ + radius;
       if (!inside(pos)) continue;
       const cameFromSide = before.x <= b.minX - radius || before.x >= b.maxX + radius;
       if (cameFromSide) vel.x *= -0.6;
@@ -992,13 +1114,68 @@ function clothShape(points: [number, number][]): THREE.ShapeGeometry {
 }
 
 const CLOTH_SHAPES = [
-  clothShape([[-0.06, 0], [-0.17, -0.02], [-0.24, -0.12], [-0.18, -0.17], [-0.13, -0.12], [-0.13, -0.36], [0.13, -0.36], [0.13, -0.12], [0.18, -0.17], [0.24, -0.12], [0.17, -0.02], [0.06, 0], [0, -0.04]]), // T-shirt
-  clothShape([[-0.13, 0], [0.13, 0], [0.13, -0.42], [-0.13, -0.42]]), // towel
-  clothShape([[-0.07, 0], [-0.05, 0], [-0.05, -0.04], [0.05, -0.04], [0.05, 0], [0.07, 0], [0.08, -0.12], [0.16, -0.4], [-0.16, -0.4], [-0.08, -0.12]]), // small dress
-  clothShape([[-0.03, 0], [0.03, 0], [0.03, -0.13], [0.07, -0.15], [0.07, -0.19], [-0.03, -0.19]]), // sock
-  clothShape([[-0.15, 0], [0.15, 0], [0.15, -0.22], [-0.15, -0.22]]), // pillowcase
-  clothShape([[-0.14, 0], [0.14, 0], [0.13, -0.42], [0.03, -0.42], [0, -0.14], [-0.03, -0.42], [-0.13, -0.42]]), // trousers
-  clothShape([[-0.28, 0], [0.28, 0], [0.28, -0.5], [-0.28, -0.5]]), // sheet
+  clothShape([
+    [-0.06, 0],
+    [-0.17, -0.02],
+    [-0.24, -0.12],
+    [-0.18, -0.17],
+    [-0.13, -0.12],
+    [-0.13, -0.36],
+    [0.13, -0.36],
+    [0.13, -0.12],
+    [0.18, -0.17],
+    [0.24, -0.12],
+    [0.17, -0.02],
+    [0.06, 0],
+    [0, -0.04],
+  ]), // T-shirt
+  clothShape([
+    [-0.13, 0],
+    [0.13, 0],
+    [0.13, -0.42],
+    [-0.13, -0.42],
+  ]), // towel
+  clothShape([
+    [-0.07, 0],
+    [-0.05, 0],
+    [-0.05, -0.04],
+    [0.05, -0.04],
+    [0.05, 0],
+    [0.07, 0],
+    [0.08, -0.12],
+    [0.16, -0.4],
+    [-0.16, -0.4],
+    [-0.08, -0.12],
+  ]), // small dress
+  clothShape([
+    [-0.03, 0],
+    [0.03, 0],
+    [0.03, -0.13],
+    [0.07, -0.15],
+    [0.07, -0.19],
+    [-0.03, -0.19],
+  ]), // sock
+  clothShape([
+    [-0.15, 0],
+    [0.15, 0],
+    [0.15, -0.22],
+    [-0.15, -0.22],
+  ]), // pillowcase
+  clothShape([
+    [-0.14, 0],
+    [0.14, 0],
+    [0.13, -0.42],
+    [0.03, -0.42],
+    [0, -0.14],
+    [-0.03, -0.42],
+    [-0.13, -0.42],
+  ]), // trousers
+  clothShape([
+    [-0.28, 0],
+    [0.28, 0],
+    [0.28, -0.5],
+    [-0.28, -0.5],
+  ]), // sheet
 ];
 
 function plaidTexture(base: string, stripe: string): THREE.CanvasTexture {
@@ -1035,7 +1212,14 @@ const CLOTH_MATERIALS = [
   matte(0xffffff, { side: THREE.DoubleSide, map: plaidTexture("#b45a5a", "rgba(80, 40, 50, 0.5)") }),
 ];
 
-function washingLine(street: Street, a: THREE.Vector3, b: THREE.Vector3, sag: number, count: number, seed: number): void {
+function washingLine(
+  street: Street,
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  sag: number,
+  count: number,
+  seed: number,
+): void {
   street.group.add(cable(a, b, sag, 0.007, 0xe9e1d4));
   const rand = seeded(seed);
 
@@ -1047,7 +1231,10 @@ function washingLine(street: Street, a: THREE.Vector3, b: THREE.Vector3, sag: nu
     pivot.position.copy(a.clone().lerp(b, t));
     pivot.position.y -= sag * 4 * t * (1 - t);
     pivot.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x);
-    const cloth = new THREE.Mesh(CLOTH_SHAPES[Math.floor(rand() * CLOTH_SHAPES.length)], CLOTH_MATERIALS[Math.floor(rand() * CLOTH_MATERIALS.length)]);
+    const cloth = new THREE.Mesh(
+      CLOTH_SHAPES[Math.floor(rand() * CLOTH_SHAPES.length)],
+      CLOTH_MATERIALS[Math.floor(rand() * CLOTH_MATERIALS.length)],
+    );
     cloth.castShadow = true;
     pivot.add(cloth);
     for (const x of [-0.05, 0.05]) {
@@ -1103,7 +1290,11 @@ function fallingLeaves(street: Street, canopy: THREE.Vector3, radius: number): v
   const spawn = (leaf: (typeof leaves)[number], anywhere = false) => {
     const angle = Math.random() * Math.PI * 2;
     const r = Math.sqrt(Math.random()) * radius;
-    leaf.mesh.position.set(canopy.x + Math.cos(angle) * r, canopy.y - Math.random() * (anywhere ? 2.5 : 0.6), canopy.z + Math.sin(angle) * r);
+    leaf.mesh.position.set(
+      canopy.x + Math.cos(angle) * r,
+      canopy.y - Math.random() * (anywhere ? 2.5 : 0.6),
+      canopy.z + Math.sin(angle) * r,
+    );
     leaf.mesh.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
     leaf.resting = 0;
   };
@@ -1164,7 +1355,11 @@ function autumnLeaves(street: Street): void {
     return { mesh, color: i % colors.length, phase: Math.random() * 10, speed: 0.5 + Math.random() * 0.35 };
   });
   const drop = (leaf: (typeof falling)[number], anywhere = false) => {
-    leaf.mesh.position.set((Math.random() - 0.5) * 11.5, 4 + Math.random() * 1.5 - (anywhere ? Math.random() * 3.5 : 0), -9 + Math.random() * 15);
+    leaf.mesh.position.set(
+      (Math.random() - 0.5) * 11.5,
+      4 + Math.random() * 1.5 - (anywhere ? Math.random() * 3.5 : 0),
+      -9 + Math.random() * 15,
+    );
     leaf.mesh.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
   };
   let on = false;
@@ -1186,7 +1381,8 @@ function autumnLeaves(street: Street): void {
   // autumn starts with leaves already lying about; more settle as the match goes on
   const sweep = () => {
     pile.count = 0;
-    if (on) for (let i = 0; i < 90; i++) settle((Math.random() - 0.5) * 11.5, -9 + Math.random() * 15, i % colors.length);
+    if (on)
+      for (let i = 0; i < 90; i++) settle((Math.random() - 0.5) * 11.5, -9 + Math.random() * 15, i % colors.length);
   };
   street.onReset(sweep);
   street.onSeason((season) => {
@@ -1229,7 +1425,10 @@ function evilEye(street: Street, at: THREE.Vector3, facing: number): void {
     [0.015, 0x1b1b2a],
   ];
   rings.forEach(([radius, color], i) => {
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.02, 24), matte(color, { roughness: 0.35 }));
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius, radius, 0.02, 24),
+      matte(color, { roughness: 0.35 }),
+    );
     disc.rotation.x = Math.PI / 2;
     disc.position.set(0, -0.27, i * 0.011);
     disc.castShadow = i === 0;
@@ -1254,7 +1453,11 @@ export async function buildStreet(loader: GLTFLoader, textures: THREE.TextureLoa
   const names = [...Object.keys(BUILDINGS), ...OTHERS];
   const loaded = await Promise.all(names.map((name) => loader.loadAsync(`/assets/scenery/${name}.glb`)));
   const model: Record<string, THREE.Object3D> = Object.fromEntries(names.map((name, i) => [name, loaded[i].scene]));
-  const kinds: Kind[] = Object.entries(BUILDINGS).map(([name, height]) => ({ name, height, variants: TINTS.map((tint) => tinted(model[name], tint)) }));
+  const kinds: Kind[] = Object.entries(BUILDINGS).map(([name, height]) => ({
+    name,
+    height,
+    variants: TINTS.map((tint) => tinted(model[name], tint)),
+  }));
   // At night some houses are awake and some asleep: each tint has its own share of lit rooms.
   const LIT = [1, 0.7, 0.12, 0.9];
   for (const k of kinds) k.variants.forEach((variant, i) => nightWindows(street, variant, LIT[i]));
@@ -1282,21 +1485,58 @@ export async function buildStreet(loader: GLTFLoader, textures: THREE.TextureLoa
   lanes(street);
   farCity(street);
   // Only multi-storey houses close the street; the one-storey shops would read as a low wall.
-  const back = new Picker(kinds.filter((k) => k.height[0] >= 2.8), 61);
+  const back = new Picker(
+    kinds.filter((k) => k.height[0] >= 2.8),
+    61,
+  );
   terraceRow(street, back, model.cinar, BACK_ROW_Z, STREET_Y, -FACADE_X, ALLEY.minX - 0.04, true);
   terraceRow(street, back, model.cinar, BACK_ROW_Z, STREET_Y, ALLEY.maxX + 0.04, FACADE_X, true);
   // Beside the end-of-street houses, the first terrace's front edge has its own row, so no
   // bare pavement shows behind the side rows.
   const edge = new Picker(kinds, 67);
-  terraceRow(street, edge, model.cinar, TERRACES[0].front - 0.15, TERRACES[0].top, -BASE.halfWidth, -FACADE_X - 0.1, true);
-  terraceRow(street, edge, model.cinar, TERRACES[0].front - 0.15, TERRACES[0].top, FACADE_X + 0.1, BASE.halfWidth, true);
-  terraceRow(street, new Picker(kinds, 71), model.cinar, TERRACES[0].rowZ, TERRACES[0].top, -BASE.halfWidth, BASE.halfWidth);
+  terraceRow(
+    street,
+    edge,
+    model.cinar,
+    TERRACES[0].front - 0.15,
+    TERRACES[0].top,
+    -BASE.halfWidth,
+    -FACADE_X - 0.1,
+    true,
+  );
+  terraceRow(
+    street,
+    edge,
+    model.cinar,
+    TERRACES[0].front - 0.15,
+    TERRACES[0].top,
+    FACADE_X + 0.1,
+    BASE.halfWidth,
+    true,
+  );
+  terraceRow(
+    street,
+    new Picker(kinds, 71),
+    model.cinar,
+    TERRACES[0].rowZ,
+    TERRACES[0].top,
+    -BASE.halfWidth,
+    BASE.halfWidth,
+  );
   const mosque = fit(model.cami, { height: 6.0 });
   const mosqueX = 0.6 + mosque.size.x / 2;
   put(street, shadows(mosque.holder, false), mosqueX, TERRACES[1].top, TERRACES[1].rowZ - mosque.size.z / 2);
   const top = new Picker(kinds, 84);
   terraceRow(street, top, model.cinar, TERRACES[1].rowZ, TERRACES[1].top, -BASE.halfWidth, 0.4);
-  terraceRow(street, top, model.cinar, TERRACES[1].rowZ, TERRACES[1].top, mosqueX + mosque.size.x / 2 + 0.2, BASE.halfWidth);
+  terraceRow(
+    street,
+    top,
+    model.cinar,
+    TERRACES[1].rowZ,
+    TERRACES[1].top,
+    mosqueX + mosque.size.x / 2 + 0.2,
+    BASE.halfWidth,
+  );
   traffic(street, model["eski-araba"]);
   washingLine(street, v3(ALLEY.minX - 0.05, 2.3, -8.75), v3(ALLEY.maxX + 0.05, 2.4, -8.8), 0.08, 3, 21);
 
@@ -1323,7 +1563,8 @@ export async function buildStreet(loader: GLTFLoader, textures: THREE.TextureLoa
   put(street, cart.holder, -4.5, STREET_Y, 5.15, Math.PI / 2 + 0.3);
   // A simit slides off the tray on the cart's street side (not out of the glass case), falls,
   // bounces once and lies flat in the road, then is gone a few seconds later.
-  const falling: { mesh: THREE.Mesh; v: THREE.Vector3; spin: number; t: number; landed: boolean; bounced: boolean }[] = [];
+  const falling: { mesh: THREE.Mesh; v: THREE.Vector3; spin: number; t: number; landed: boolean; bounced: boolean }[] =
+    [];
   const simitGeometry = new THREE.TorusGeometry(0.07, 0.026, 8, 16);
   const simitMaterial = matte(COLORS.simit);
   simitMaterial.userData.noCover = true;
@@ -1333,11 +1574,26 @@ export async function buildStreet(loader: GLTFLoader, textures: THREE.TextureLoa
     object: cart.holder,
     poke: () => {
       const mesh = shadows(new THREE.Mesh(simitGeometry, simitMaterial));
-      mesh.position.set(cartBox.max.x + 0.05, cartBox.min.y + cart.size.y * 0.55, cartMid.z + (Math.random() - 0.5) * 0.4);
+      mesh.position.set(
+        cartBox.max.x + 0.05,
+        cartBox.min.y + cart.size.y * 0.55,
+        cartMid.z + (Math.random() - 0.5) * 0.4,
+      );
       mesh.rotation.set(-Math.PI / 2, 0, 0);
       g.add(mesh);
-      falling.push({ mesh, v: new THREE.Vector3(0.9 + Math.random() * 0.5, 0.4, (Math.random() - 0.5) * 0.5), spin: 6 + Math.random() * 4, t: 0, landed: false, bounced: false });
-      return { at: mesh.position.clone().setY(mesh.position.y + 0.35), say: { en: "Fresh simit!", tr: "Taze simit!" }, sound: "simit-cart" };
+      falling.push({
+        mesh,
+        v: new THREE.Vector3(0.9 + Math.random() * 0.5, 0.4, (Math.random() - 0.5) * 0.5),
+        spin: 6 + Math.random() * 4,
+        t: 0,
+        landed: false,
+        bounced: false,
+      });
+      return {
+        at: mesh.position.clone().setY(mesh.position.y + 0.35),
+        say: { en: "Fresh simit!", tr: "Taze simit!" },
+        sound: "simit-cart",
+      };
     },
   });
   const floorY = STREET_Y + 0.026;
@@ -1383,7 +1639,10 @@ export async function buildStreet(loader: GLTFLoader, textures: THREE.TextureLoa
   put(street, lampWest.holder, -5.45, PAVEMENT_Y, -1.6);
   const lampEast = fit(model["sokak-lambasi"], { height: 2.3 });
   put(street, lampEast.holder, 5.45, PAVEMENT_Y, 1.3);
-  for (const [lamp, x, z] of [[lampWest, -5.45, -1.6], [lampEast, 5.45, 1.3]] as const) {
+  for (const [lamp, x, z] of [
+    [lampWest, -5.45, -1.6],
+    [lampEast, 5.45, 1.3],
+  ] as const) {
     nightLamp(street, new THREE.Vector3(x - Math.sign(x) * 0.22, PAVEMENT_Y + lamp.size.y - 0.32, z), 7, 9);
   }
   // the bakkal, the kahvehane and the büfe keep their lights on into the night
@@ -1413,7 +1672,10 @@ export async function buildStreet(loader: GLTFLoader, textures: THREE.TextureLoa
     }
   }
   put(street, fountain.holder, fountainX, STREET_Y, STREET.back + fountain.size.z / 2 - 0.04, 0);
-  const wet = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: 0x3d3a45, transparent: true, opacity: 0.22, depthWrite: false }));
+  const wet = new THREE.Mesh(
+    new THREE.CircleGeometry(0.5, 24),
+    new THREE.MeshBasicMaterial({ color: 0x3d3a45, transparent: true, opacity: 0.22, depthWrite: false }),
+  );
   wet.rotation.x = -Math.PI / 2;
   wet.scale.set(1, 0.6, 1);
   wet.position.set(fountainX + 0.05, STREET_Y + 0.006, STREET.back + fountain.size.z + 0.25);
@@ -1426,7 +1688,10 @@ export async function buildStreet(loader: GLTFLoader, textures: THREE.TextureLoa
   );
   water.position.set(spout.x, (spout.y + basin) / 2, spout.z + 0.02);
   water.visible = false;
-  const ripple = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.06, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }));
+  const ripple = new THREE.Mesh(
+    new THREE.RingGeometry(0.03, 0.06, 20),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }),
+  );
   ripple.rotation.x = -Math.PI / 2;
   ripple.position.set(spout.x, basin + 0.01, spout.z + 0.02);
   ripple.visible = false;
@@ -1436,7 +1701,11 @@ export async function buildStreet(loader: GLTFLoader, textures: THREE.TextureLoa
     object: fountain.holder,
     poke: () => {
       flowing = 5;
-      return { at: spout.clone().setY(spout.y + 0.3), say: { en: "Ice-cold water!", tr: "Buz gibi su!" }, sound: "fountain" };
+      return {
+        at: spout.clone().setY(spout.y + 0.3),
+        say: { en: "Ice-cold water!", tr: "Buz gibi su!" },
+        sound: "fountain",
+      };
     },
   });
   street.animations.push((time, dt) => {
@@ -1519,7 +1788,9 @@ export async function buildStreet(loader: GLTFLoader, textures: THREE.TextureLoa
     });
   });
   street.animations.push((time) => {
-    sleepers.forEach((s, i) => s.holder.scale.set(scales[i].x, scales[i].y * (1 + Math.sin(time * (1.4 + i * 0.3) + i) * 0.035), scales[i].z)); // breathing
+    sleepers.forEach((s, i) =>
+      s.holder.scale.set(scales[i].x, scales[i].y * (1 + Math.sin(time * (1.4 + i * 0.3) + i) * 0.035), scales[i].z),
+    ); // breathing
   });
   pigeons(street, v3(0, 3.9, -6.2), 3.2, 9);
 
@@ -1530,8 +1801,18 @@ export async function buildStreet(loader: GLTFLoader, textures: THREE.TextureLoa
     const amca = await loader.loadAsync("/assets/units/amca.glb");
     const walkway = (t: (typeof TERRACES)[number]) => (t.pavement[0] + t.pavement[1]) / 2; // on the pavement, not the road
     const people = neighbours(g, amca, [
-      { kind: "walk", from: v3(-12, TERRACES[0].top, walkway(TERRACES[0])), to: v3(-3.5, TERRACES[0].top, walkway(TERRACES[0])), start: 0.4 },
-      { kind: "walk", from: v3(11, TERRACES[1].top, walkway(TERRACES[1])), to: v3(3, TERRACES[1].top, walkway(TERRACES[1])), start: 0.7 },
+      {
+        kind: "walk",
+        from: v3(-12, TERRACES[0].top, walkway(TERRACES[0])),
+        to: v3(-3.5, TERRACES[0].top, walkway(TERRACES[0])),
+        start: 0.4,
+      },
+      {
+        kind: "walk",
+        from: v3(11, TERRACES[1].top, walkway(TERRACES[1])),
+        to: v3(3, TERRACES[1].top, walkway(TERRACES[1])),
+        start: 0.7,
+      },
       { kind: "sit", at: v3(-8.5, TERRACES[1].top, walkway(TERRACES[1])), facing: 0 },
     ]);
     street.animations.push((_, dt) => people(dt));

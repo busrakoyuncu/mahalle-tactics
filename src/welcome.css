@@ -32,8 +32,12 @@
   background: linear-gradient(90deg, rgb(40 30 40 / 0.62) 0%, rgb(40 30 40 / 0.28) 32%, transparent 52%);
 }
 @keyframes w-drift {
-  from { transform: scale(1.02) translateX(0); }
-  to { transform: scale(1.07) translateX(-1.5%); }
+  from {
+    transform: scale(1.02) translateX(0);
+  }
+  to {
+    transform: scale(1.07) translateX(-1.5%);
+  }
 }
 
 .welcome.gone {
@@ -58,8 +62,14 @@
   animation: w-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 @keyframes w-in {
-  from { opacity: 0; transform: translateY(18px) rotate(-1deg) scale(0.97); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(18px) rotate(-1deg) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* the name, on a Turkish street sign */
@@ -72,7 +82,10 @@
   border-radius: 14px 16px 13px 15px;
   background: linear-gradient(#2a5d9f, #1f4f8e);
   color: #fff;
-  box-shadow: inset 0 0 0 3px #1f4f8e, inset 0 0 0 5.5px #f4efe4, 0 10px 24px rgb(31 40 70 / 0.35);
+  box-shadow:
+    inset 0 0 0 3px #1f4f8e,
+    inset 0 0 0 5.5px #f4efe4,
+    0 10px 24px rgb(31 40 70 / 0.35);
   transform: rotate(-2deg);
 }
 .w-sign::before,
@@ -86,8 +99,12 @@
   background: radial-gradient(circle at 35% 35%, #f6f2e6, #b9b2a0);
   box-shadow: 0 1px 1px rgb(0 0 0 / 0.3);
 }
-.w-sign::before { left: 12px; }
-.w-sign::after { right: 12px; }
+.w-sign::before {
+  left: 12px;
+}
+.w-sign::after {
+  right: 12px;
+}
 .w-sign-nazar {
   position: absolute;
   top: -16px;
@@ -106,14 +123,27 @@
   height: 14px;
   background: #5c4f62;
 }
-.w-nazar { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.25)); }
+.w-nazar {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.25));
+}
 @keyframes w-sway {
-  0%, 100% { transform: rotate(-7deg); }
-  50% { transform: rotate(7deg); }
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
 }
 .w-title {
   margin: 0;
-  font: 400 clamp(34px, 7vw, 46px)/1 var(--font-hand, "Grandstander"), system-ui, sans-serif;
+  font:
+    400 clamp(34px, 7vw, 46px)/1 var(--font-hand, "Grandstander"),
+    system-ui,
+    sans-serif;
   letter-spacing: 0.01em;
   text-shadow: 0 2px 0 rgb(10 30 70 / 0.45);
 }
@@ -158,7 +188,9 @@
   cursor: pointer;
   transition: transform 0.15s;
 }
-.w-option:nth-of-type(even) { --skin-cut: url(#mh-paper-b); }
+.w-option:nth-of-type(even) {
+  --skin-cut: url(#mh-paper-b);
+}
 .w-option strong {
   font-size: 19px;
   line-height: 1.15;
@@ -231,7 +263,10 @@
 .w-load-percent {
   min-width: 3ch;
   color: #fff6e6;
-  font: 700 12px/1 "Grandstander", system-ui, sans-serif;
+  font:
+    700 12px/1 "Grandstander",
+    system-ui,
+    sans-serif;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -263,9 +298,17 @@
   cursor: pointer;
   transition: transform 0.15s;
 }
-.w-extra:nth-of-type(even) { --skin-cut: url(#mh-paper-b); }
-.w-extra strong { font-size: 16px; line-height: 1.15; }
-.w-extra span { font-size: 12px; color: #6f6470; }
+.w-extra:nth-of-type(even) {
+  --skin-cut: url(#mh-paper-b);
+}
+.w-extra strong {
+  font-size: 16px;
+  line-height: 1.15;
+}
+.w-extra span {
+  font-size: 12px;
+  color: #6f6470;
+}
 /* the items guide: across both columns, with the six basic items on it */
 .w-extra.w-items {
   grid-column: 1 / -1;
@@ -279,7 +322,10 @@
   justify-items: start;
   gap: 1px;
 }
-.w-extra .w-items-text span { font-size: 12px; color: #6f6470; }
+.w-extra .w-items-text span {
+  font-size: 12px;
+  color: #6f6470;
+}
 .w-items-row {
   display: flex;
   gap: 3px;
@@ -348,7 +394,10 @@
   padding-left: 20px;
   display: grid;
   gap: 3px;
-  font: 13px/1.4 "Grandstander", system-ui, sans-serif;
+  font:
+    13px/1.4 "Grandstander",
+    system-ui,
+    sans-serif;
   color: #4a4250;
 }
 
@@ -365,7 +414,10 @@
   border-radius: 999px;
   background: transparent;
   color: #5c4f62;
-  font: 700 13px/1.3 "Grandstander", system-ui, sans-serif;
+  font:
+    700 13px/1.3 "Grandstander",
+    system-ui,
+    sans-serif;
   cursor: pointer;
 }
 .w-switch button.on {
@@ -396,10 +448,20 @@
   cursor: pointer;
   transition: transform 0.15s;
 }
-.w-lang strong { font-size: 24px; line-height: 1.1; }
-.w-lang span { font-size: 13px; color: #6f6470; }
-.w-lang:hover { transform: translateY(-3px) rotate(-1deg); }
-.w-lang:nth-child(2):hover { transform: translateY(-3px) rotate(1deg); }
+.w-lang strong {
+  font-size: 24px;
+  line-height: 1.1;
+}
+.w-lang span {
+  font-size: 13px;
+  color: #6f6470;
+}
+.w-lang:hover {
+  transform: translateY(-3px) rotate(-1deg);
+}
+.w-lang:nth-child(2):hover {
+  transform: translateY(-3px) rotate(1deg);
+}
 
 .w-link {
   border: 0;
@@ -407,30 +469,58 @@
   color: #5c4f62;
   text-decoration: underline;
   text-underline-offset: 3px;
-  font: 600 14px/1.3 "Grandstander", system-ui, sans-serif;
+  font:
+    600 14px/1.3 "Grandstander",
+    system-ui,
+    sans-serif;
   cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .w-panel, .w-sign-nazar, .welcome::before { animation: none; }
+  .w-panel,
+  .w-sign-nazar,
+  .welcome::before {
+    animation: none;
+  }
 }
 
 .w-end-title {
   margin: 6px 0 0;
-  font: 400 32px/1.1 var(--font-hand, "Grandstander"), system-ui, sans-serif;
+  font:
+    400 32px/1.1 var(--font-hand, "Grandstander"),
+    system-ui,
+    sans-serif;
   text-align: center;
 }
 
 /* shorter screens: a tighter panel, so it stays above the cast's faces */
 @media (max-height: 760px) {
-  .welcome { padding-top: 40px; }
-  .w-panel { gap: 10px; padding: 22px 22px 14px; width: min(410px, 100%); }
-  .w-sign { margin-top: -50px; }
-  .w-title { font-size: 38px; }
-  .w-tagline { font-size: 15px; }
-  .w-options { gap: 8px; }
-  .w-option { padding: 8px 14px 9px; }
-  .w-option strong { font-size: 17px; }
+  .welcome {
+    padding-top: 40px;
+  }
+  .w-panel {
+    gap: 10px;
+    padding: 22px 22px 14px;
+    width: min(410px, 100%);
+  }
+  .w-sign {
+    margin-top: -50px;
+  }
+  .w-title {
+    font-size: 38px;
+  }
+  .w-tagline {
+    font-size: 15px;
+  }
+  .w-options {
+    gap: 8px;
+  }
+  .w-option {
+    padding: 8px 14px 9px;
+  }
+  .w-option strong {
+    font-size: 17px;
+  }
 }
 
 /* only where the screen is too small for the game as laid out */
@@ -445,7 +535,9 @@
   color: #5c4f62;
 }
 @media (max-width: 900px), (max-height: 560px) {
-  .w-small-note { display: block; }
+  .w-small-note {
+    display: block;
+  }
 }
 
 /* the game's options under Play: the rivals' difficulty and the planning clock */
@@ -496,7 +588,10 @@
   border-radius: 10px;
   background: #fffdf7;
   color: #2f2a35;
-  font: 600 14px/1.2 "Grandstander", system-ui, sans-serif;
+  font:
+    600 14px/1.2 "Grandstander",
+    system-ui,
+    sans-serif;
 }
 .w-coop-form input:focus {
   outline: none;
@@ -509,7 +604,10 @@
   border-radius: 999px;
   background: linear-gradient(#c86e6f, #a94f55);
   color: #fff;
-  font: 700 14px/1 "Grandstander", system-ui, sans-serif;
+  font:
+    700 14px/1 "Grandstander",
+    system-ui,
+    sans-serif;
   box-shadow: 0 3px 0 #7a3237;
   cursor: pointer;
 }

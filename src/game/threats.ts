@@ -32,7 +32,12 @@ export interface Threat {
 
 const none = { en: "", tr: "" };
 // one of the game's units, for a threat: no traits, no cost, a special only if it has one
-function unit(id: string, name: Text, attack: Text, stats: Partial<UnitDef> & Pick<UnitDef, "hp" | "damage" | "attackSpeed" | "range" | "height" | "role">): UnitDef {
+function unit(
+  id: string,
+  name: Text,
+  attack: Text,
+  stats: Partial<UnitDef> & Pick<UnitDef, "hp" | "damage" | "attackSpeed" | "range" | "height" | "role">,
+): UnitDef {
   return {
     id: `threat-${id}`,
     name,
@@ -46,48 +51,105 @@ function unit(id: string, name: Text, attack: Text, stats: Partial<UnitDef> & Pi
   };
 }
 
-const GULL = unit("gull", { en: "Seagull", tr: "Martı" }, { en: "Peck", tr: "Gagalama" }, { hp: 860, damage: 84, attackSpeed: 1.1, range: 1, height: 0.42, role: "attack" });
-const DOG = unit("dog", { en: "Stray Dog", tr: "Sokak Köpeği" }, { en: "Bite", tr: "Isırma" }, { hp: 2800, damage: 225, attackSpeed: 1.0, range: 1, height: 0.62, role: "attack", toughness: 0.05 });
-const SNATCHER = unit("snatcher", { en: "Snatcher", tr: "Kapkaççı" }, { en: "Shove", tr: "İtme" }, {
-  hp: 3450,
-  damage: 225,
-  attackSpeed: 1.0,
-  range: 1,
-  height: 1.0,
-  role: "attack",
-  toughness: 0.1,
-  mana: 60,
-  startMana: 10,
-  ability: { kind: "shave", value: 1070, name: { en: "Snatch!", tr: "Kapkaç!" }, text: { en: "Darts to the weakest neighbour nearby: 1070 damage.", tr: "Yakındaki en zayıf komşuya atılır: 1070 hasar." } },
-});
-const BULLDOZER = unit("bulldozer", { en: "Bulldozer", tr: "Kepçe" }, { en: "Scoop", tr: "Kepçe darbesi" }, {
-  hp: 20000,
-  damage: 410,
-  attackSpeed: 0.55,
-  range: 1,
-  height: 1.1, // about a tile and a half long
-  role: "tank",
-  toughness: 0.25,
-  mana: 60,
-  startMana: 0,
-  ability: { kind: "sweep", value: 960, name: { en: "Demolition!", tr: "Yıkım!" }, text: { en: "Swings its scoop all round: 960 damage and a 1 second stun to everyone next to it.", tr: "Kepçesini etrafında savurur: yanındaki herkese 960 hasar ve 1 saniye sersemletme." } },
-});
-const DEVELOPER = unit("developer", { en: "Developer", tr: "Müteahhit" }, { en: "Contract", tr: "Sözleşme" }, {
-  hp: 5800,
-  damage: 265,
-  attackSpeed: 0.8,
-  range: 3,
-  height: 1.25, // a head taller than the neighbours
-  role: "skill",
-  mana: 70,
-  startMana: 20,
-  projectile: "stamp",
-  ability: { kind: "lecture", value: 660, name: { en: "Demolition Order", tr: "Yıkım Kararı" }, text: { en: "Serves papers to his target and everyone next to it: 660 damage and 2 seconds stunned.", tr: "Hedefine ve yanındakilere kâğıt tebliğ eder: 660 hasar ve 2 saniye sersemletme." } },
-});
+const GULL = unit(
+  "gull",
+  { en: "Seagull", tr: "Martı" },
+  { en: "Peck", tr: "Gagalama" },
+  { hp: 860, damage: 84, attackSpeed: 1.1, range: 1, height: 0.42, role: "attack" },
+);
+const DOG = unit(
+  "dog",
+  { en: "Stray Dog", tr: "Sokak Köpeği" },
+  { en: "Bite", tr: "Isırma" },
+  { hp: 2800, damage: 225, attackSpeed: 1.0, range: 1, height: 0.62, role: "attack", toughness: 0.05 },
+);
+const SNATCHER = unit(
+  "snatcher",
+  { en: "Snatcher", tr: "Kapkaççı" },
+  { en: "Shove", tr: "İtme" },
+  {
+    hp: 3450,
+    damage: 225,
+    attackSpeed: 1.0,
+    range: 1,
+    height: 1.0,
+    role: "attack",
+    toughness: 0.1,
+    mana: 60,
+    startMana: 10,
+    ability: {
+      kind: "shave",
+      value: 1070,
+      name: { en: "Snatch!", tr: "Kapkaç!" },
+      text: {
+        en: "Darts to the weakest neighbour nearby: 1070 damage.",
+        tr: "Yakındaki en zayıf komşuya atılır: 1070 hasar.",
+      },
+    },
+  },
+);
+const BULLDOZER = unit(
+  "bulldozer",
+  { en: "Bulldozer", tr: "Kepçe" },
+  { en: "Scoop", tr: "Kepçe darbesi" },
+  {
+    hp: 20000,
+    damage: 410,
+    attackSpeed: 0.55,
+    range: 1,
+    height: 1.1, // about a tile and a half long
+    role: "tank",
+    toughness: 0.25,
+    mana: 60,
+    startMana: 0,
+    ability: {
+      kind: "sweep",
+      value: 960,
+      name: { en: "Demolition!", tr: "Yıkım!" },
+      text: {
+        en: "Swings its scoop all round: 960 damage and a 1 second stun to everyone next to it.",
+        tr: "Kepçesini etrafında savurur: yanındaki herkese 960 hasar ve 1 saniye sersemletme.",
+      },
+    },
+  },
+);
+const DEVELOPER = unit(
+  "developer",
+  { en: "Developer", tr: "Müteahhit" },
+  { en: "Contract", tr: "Sözleşme" },
+  {
+    hp: 5800,
+    damage: 265,
+    attackSpeed: 0.8,
+    range: 3,
+    height: 1.25, // a head taller than the neighbours
+    role: "skill",
+    mana: 70,
+    startMana: 20,
+    projectile: "stamp",
+    ability: {
+      kind: "lecture",
+      value: 660,
+      name: { en: "Demolition Order", tr: "Yıkım Kararı" },
+      text: {
+        en: "Serves papers to his target and everyone next to it: 660 damage and 2 seconds stunned.",
+        tr: "Hedefine ve yanındakilere kâğıt tebliğ eder: 660 hasar ve 2 saniye sersemletme.",
+      },
+    },
+  },
+);
 
 const at = (col: number, row: number): Hex => ({ col, row });
 // a stronger copy for the later stages
-const scaled = (def: UnitDef, k: number): UnitDef => (k === 1 ? def : { ...def, hp: Math.round(def.hp * k), damage: Math.round(def.damage * k), ability: { ...def.ability, value: Math.round(def.ability.value * k) } });
+const scaled = (def: UnitDef, k: number): UnitDef =>
+  k === 1
+    ? def
+    : {
+        ...def,
+        hp: Math.round(def.hp * k),
+        damage: Math.round(def.damage * k),
+        ability: { ...def.ability, value: Math.round(def.ability.value * k) },
+      };
 
 // Who comes at the end of a stage. From stage 5 on, the developer himself, stronger each stage.
 // The numbers were set with the fight simulator against boards the bots build in simulated
@@ -104,7 +166,11 @@ export function threatFor(stage: number): Threat {
         arrive: { en: "Seagulls are after the simits!", tr: "Martılar simitlerin peşinde!" },
         won: { en: "The gulls flew off", tr: "Martılar kaçtı" },
         lost: { en: "The gulls got the simits", tr: "Martılar simitleri kaptı" },
-        units: [at(1, 3), at(2, 3), at(3, 3), at(4, 3), at(5, 3), at(3, 4)].map((hex) => ({ def: GULL, model: "gull" as const, hex })),
+        units: [at(1, 3), at(2, 3), at(3, 3), at(4, 3), at(5, 3), at(3, 4)].map((hex) => ({
+          def: GULL,
+          model: "gull" as const,
+          hex,
+        })),
         power: 6.2,
       };
     case 2:

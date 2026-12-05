@@ -36,7 +36,10 @@ const motes = new Map<number, THREE.MeshStandardMaterial>();
 export function motePaint(color: number): THREE.MeshStandardMaterial {
   let m = motes.get(color);
   if (!m) {
-    m = paint(new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35).getHex(), { emissive: color, emissiveIntensity: 0.4 });
+    m = paint(new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35).getHex(), {
+      emissive: color,
+      emissiveIntensity: 0.4,
+    });
     motes.set(color, m);
   }
   return m;
@@ -119,7 +122,7 @@ export function leaf(): THREE.Mesh {
 // one tile across at scale 1.
 const BLOBS_FLAT = [0, 1, 2].map((v) => {
   let seed = 17 + v * 31;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const n = 9;
   const pts = Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2;
@@ -146,5 +149,14 @@ export function flatBlob(material: THREE.Material): THREE.Mesh {
 
 // One of each, for the warm-up to build their shaders while the game loads.
 export function samples(): THREE.Object3D[] {
-  return [puff(), pebble(), drop(), coal(), mote(0xffffff), leaf(), flatBlob(PAINT.wet), flatBlob(splatPaint(0xffffff))];
+  return [
+    puff(),
+    pebble(),
+    drop(),
+    coal(),
+    mote(0xffffff),
+    leaf(),
+    flatBlob(PAINT.wet),
+    flatBlob(splatPaint(0xffffff)),
+  ];
 }

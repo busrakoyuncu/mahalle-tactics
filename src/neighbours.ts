@@ -93,7 +93,12 @@ export function neighbours(group: THREE.Group, gltf: GLTF, plans: Plan[]): (dt: 
   let seed = 3;
   const rand = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   // Clearly different clothes tones and heights for each copy.
-  const tints = [new THREE.Color(1, 1, 1), new THREE.Color(0.82, 0.9, 1.0), new THREE.Color(1.0, 0.86, 0.8), new THREE.Color(0.88, 1.0, 0.86)];
+  const tints = [
+    new THREE.Color(1, 1, 1),
+    new THREE.Color(0.82, 0.9, 1.0),
+    new THREE.Color(1.0, 0.86, 0.8),
+    new THREE.Color(0.88, 1.0, 0.86),
+  ];
   const sizes = [1.0, 0.92, 1.07, 0.96];
   const updates = plans.map((plan, i) => {
     const person = new Neighbour(gltf, sizes[i % sizes.length], tints[i % tints.length]);

@@ -9,7 +9,11 @@ import { itemIcon, statLine } from "./item-icons.ts";
 import "./items-guide.css";
 
 type Child = Node | string | null | undefined | false;
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string | boolean | undefined> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | boolean | undefined> = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   for (const [name, value] of Object.entries(attrs)) {
     if (value === undefined || value === false) continue;
@@ -62,7 +66,13 @@ export class ItemsGuide {
     this.panel.setAttribute("aria-label", t("items"));
     const close = el("button", { class: "pl-close", "aria-label": t("done") }, "×");
     close.addEventListener("click", () => this.close());
-    const head = el("div", { class: "pl-head" }, el("span", { class: "ig-head-icon" }, itemIcon("demlik")), el("div", {}, el("h2", {}, t("items")), el("p", {}, t("itemsSub"))), close);
+    const head = el(
+      "div",
+      { class: "pl-head" },
+      el("span", { class: "ig-head-icon" }, itemIcon("demlik")),
+      el("div", {}, el("h2", {}, t("items")), el("p", {}, t("itemsSub"))),
+      close,
+    );
 
     this.cells = [];
     const table = el("div", { class: "ig-table" }, el("span", { class: "ig-corner", "aria-hidden": "true" }, "+"));
@@ -76,13 +86,22 @@ export class ItemsGuide {
     this.panel.replaceChildren(
       head,
       el("p", { class: "ig-intro" }, t("itemsIntro")),
-      el("div", { class: "ig-body" }, el("div", { class: "ig-left" }, table, el("p", { class: "ig-hint" }, t("itemsTable"))), this.card),
+      el(
+        "div",
+        { class: "ig-body" },
+        el("div", { class: "ig-left" }, table, el("p", { class: "ig-hint" }, t("itemsTable"))),
+        this.card,
+      ),
     );
     this.pick(this.picked, true);
   }
 
   private cell(spec: Omit<Cell, "button">, kind: string): HTMLButtonElement {
-    const button = el("button", { class: `ig-cell ${kind}`.trim(), "aria-label": tx(ITEMS[spec.id].name) }, itemIcon(spec.id));
+    const button = el(
+      "button",
+      { class: `ig-cell ${kind}`.trim(), "aria-label": tx(ITEMS[spec.id].name) },
+      itemIcon(spec.id),
+    );
     button.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && this.pick(spec.id));
     button.addEventListener("focus", () => this.pick(spec.id));
     button.addEventListener("click", () => this.pick(spec.id));
@@ -117,20 +136,43 @@ export class ItemsGuide {
         "div",
         { class: "ig-card-top" },
         itemIcon(id),
-        el("div", {}, el("span", { class: "ig-kind" }, t(isComponent(id) ? "itemBasic" : "itemFinished")), el("h3", {}, tx(def.name))),
+        el(
+          "div",
+          {},
+          el("span", { class: "ig-kind" }, t(isComponent(id) ? "itemBasic" : "itemFinished")),
+          el("h3", {}, tx(def.name)),
+        ),
       ),
       el("p", { class: "ig-stats" }, statLine(id)),
     ];
     if (def.effect) out.push(el("p", { class: "ig-effect" }, tx(def.effect)));
     if (def.recipe) {
       const [a, b] = def.recipe;
-      out.push(el("p", { class: "ig-recipe" }, el("span", { class: "ig-label" }, t("itemFrom")), itemIcon(a), el("span", {}, tx(ITEMS[a].name)), el("span", { class: "ig-plus" }, "+"), itemIcon(b), el("span", {}, tx(ITEMS[b].name))));
+      out.push(
+        el(
+          "p",
+          { class: "ig-recipe" },
+          el("span", { class: "ig-label" }, t("itemFrom")),
+          itemIcon(a),
+          el("span", {}, tx(ITEMS[a].name)),
+          el("span", { class: "ig-plus" }, "+"),
+          itemIcon(b),
+          el("span", {}, tx(ITEMS[b].name)),
+        ),
+      );
     }
     if (isComponent(id)) {
       const list = el("div", { class: "ig-makes" });
       for (const other of COMPONENTS) {
         const made = combine(id, other);
-        const row = el("button", { class: "ig-make" }, itemIcon(other), el("span", { class: "ig-plus" }, "→"), itemIcon(made), el("span", {}, tx(ITEMS[made].name)));
+        const row = el(
+          "button",
+          { class: "ig-make" },
+          itemIcon(other),
+          el("span", { class: "ig-plus" }, "→"),
+          itemIcon(made),
+          el("span", {}, tx(ITEMS[made].name)),
+        );
         row.addEventListener("click", () => this.pick(made));
         list.append(row);
       }

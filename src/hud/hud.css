@@ -50,7 +50,8 @@
 
   /* shadows are plum-brown, never black, and soft: a close contact shadow plus a wide one */
   --sh: 70 52 64;
-  --shadow: 0 1px 2px rgb(var(--sh) / 0.18), 0 6px 14px -4px rgb(var(--sh) / 0.3), 0 18px 32px -14px rgb(var(--sh) / 0.36);
+  --shadow:
+    0 1px 2px rgb(var(--sh) / 0.18), 0 6px 14px -4px rgb(var(--sh) / 0.3), 0 18px 32px -14px rgb(var(--sh) / 0.36);
   --shadow-small: 0 1px 1px rgb(var(--sh) / 0.22), 0 4px 8px -3px rgb(var(--sh) / 0.32);
   --paper-shadow: drop-shadow(0 1px 1px rgb(var(--sh) / 0.28)) drop-shadow(0 4px 4px rgb(var(--sh) / 0.2));
 
@@ -136,7 +137,6 @@
 <svg xmlns='http://www.w3.org/2000/svg' width='48' height='26' viewBox='0 0 48 26' preserveAspectRatio='none'>\
 <path fill='%23f4e8c6' fill-rule='evenodd' d='M9.5 1.2H45.2C46.3 1.2 46.8 1.8 46.8 2.8V23.2C46.8 24.3 46.2 24.8 45.2 24.8H9.5L1.4 13.2ZM9.6 13a2.3 2.3 0 1 0 .01 0Z'/>\
 <circle cx='9.6' cy='15.3' r='3.6' fill='none' stroke='%23d8c597' stroke-width='1.1'/></svg>");
-
 }
 
 #hud {
@@ -193,9 +193,7 @@
   padding: 8px 22px 10px;
   border-radius: 13px 16px 12px 15px / 15px 12px 16px 13px;
   --skin-bg:
-    var(--tex-chips),
-    var(--tex-grain),
-    var(--tex-paint) 0 0 / 320px 320px,
+    var(--tex-chips), var(--tex-grain), var(--tex-paint) 0 0 / 320px 320px,
     radial-gradient(ellipse 80% 60% at 50% 0%, rgb(255 255 255 / 0.16), transparent 70%),
     linear-gradient(var(--enamel-hi), var(--enamel) 55%, var(--enamel-lo));
   --skin-line: 2px solid var(--enamel-line);
@@ -366,7 +364,10 @@
   /* it takes the mouse, and lingers a moment after the pointer leaves its row, so you can move
      onto it across the gap and read it (it belongs to the row, so hovering it keeps it open) */
   visibility: hidden;
-  transition: opacity 0.15s 0.2s, transform 0.2s 0.2s, visibility 0s 0.35s;
+  transition:
+    opacity 0.15s 0.2s,
+    transform 0.2s 0.2s,
+    visibility 0s 0.35s;
 }
 /* a strip of tape */
 .tip::before {
@@ -379,8 +380,7 @@
   height: 13px;
   margin-left: -19px;
   background:
-    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.28) 0 3px, transparent 3px 7px),
-    rgb(227 211 160 / 0.82);
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.28) 0 3px, transparent 3px 7px), rgb(227 211 160 / 0.82);
   clip-path: polygon(0 10%, 5% 0, 10% 12%, 100% 6%, 95% 30%, 100% 52%, 95% 74%, 100% 96%, 0 92%, 5% 70%, 0 48%, 4% 28%);
   transform: rotate(-4deg);
 }
@@ -391,7 +391,8 @@
   inset: 0;
   z-index: -1;
   background: var(--tex-grain), linear-gradient(170deg, #fffcf3, var(--note) 50%, #f2e9d1);
-  filter: var(--mh-bend, url(#mh-paper-b)) drop-shadow(0 2px 2px rgb(var(--sh) / 0.22)) drop-shadow(0 10px 12px rgb(var(--sh) / 0.26));
+  filter: var(--mh-bend, url(#mh-paper-b)) drop-shadow(0 2px 2px rgb(var(--sh) / 0.22))
+    drop-shadow(0 10px 12px rgb(var(--sh) / 0.26));
 }
 .tip strong {
   font: 400 19px/1.1 var(--font-hand);
@@ -408,7 +409,15 @@
   padding: 30px 15px 18px;
   border-radius: 16px 13px 17px 14px / 14px 17px 13px 16px;
   background:
-    linear-gradient(112deg, transparent 22%, rgb(255 252 236 / 0.4) 38%, transparent 54%, transparent 70%, rgb(255 252 236 / 0.18) 80%, transparent 90%),
+    linear-gradient(
+      112deg,
+      transparent 22%,
+      rgb(255 252 236 / 0.4) 38%,
+      transparent 54%,
+      transparent 70%,
+      rgb(255 252 236 / 0.18) 80%,
+      transparent 90%
+    ),
     var(--tex-brushed) 0 0 / 400px 160px,
     linear-gradient(172deg, var(--brass-light), var(--brass) 50%, var(--brass-dark));
   box-shadow:
@@ -428,7 +437,8 @@
   height: 11px;
   margin-left: -31px;
   border-radius: 6px 7px 6px 7px;
-  background: radial-gradient(circle, rgb(74 58 34 / 0.62) 1.5px, rgb(255 250 230 / 0.35) 2px, transparent 2.4px) 1px 0 / 8px 5.5px;
+  background: radial-gradient(circle, rgb(74 58 34 / 0.62) 1.5px, rgb(255 250 230 / 0.35) 2px, transparent 2.4px) 1px
+    0 / 8px 5.5px;
 }
 
 /* engraved in the brass */
@@ -476,7 +486,10 @@
   font: 400 26px/1.05 var(--font-hand);
   letter-spacing: 0.2em;
   text-shadow: 1px 1px 0 rgb(var(--sh) / 0.18);
-  box-shadow: inset 0 0 0 2px rgb(255 252 240 / 0.5), var(--shadow-small), 0 6px 10px -4px rgb(var(--sh) / 0.3);
+  box-shadow:
+    inset 0 0 0 2px rgb(255 252 240 / 0.5),
+    var(--shadow-small),
+    0 6px 10px -4px rgb(var(--sh) / 0.3);
   transform: rotate(-1.6deg);
 }
 /* The awning casts its own soft shadow; the fabric and its scallops live on ::before,
@@ -495,12 +508,10 @@
   background:
     /* a stitched hem between the slope and the scalloped valance */
     repeating-linear-gradient(90deg, rgb(255 248 232 / 0.75) 0 4px, transparent 4px 8px) 0 16px / 100% 1.5px no-repeat,
-    /* shade under the shop's roof */
-    linear-gradient(rgb(var(--sh) / 0.3), rgb(var(--sh) / 0) 14px),
+    /* shade under the shop's roof */ linear-gradient(rgb(var(--sh) / 0.3), rgb(var(--sh) / 0) 14px),
     /* each stripe folds a little: darker at its seams */
     repeating-linear-gradient(90deg, rgb(var(--sh) / 0.14), rgb(var(--sh) / 0) 7px 23px, rgb(var(--sh) / 0.14) 30px),
-    /* canvas weave */
-    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 3px),
+    /* canvas weave */ repeating-linear-gradient(0deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 3px),
     var(--tex-grain),
     repeating-linear-gradient(90deg, var(--coral) 0 30px, #f3e6c9 30px 60px);
   -webkit-mask: var(--awning-scallop) 0 0 / 30px 40px repeat-x;
@@ -523,10 +534,8 @@
     linear-gradient(rgb(255 244 228 / 0.55), rgb(255 244 228 / 0.55)) left calc(100% - 10px) / 100% 1px no-repeat,
     linear-gradient(rgb(var(--sh) / 0.32), rgb(var(--sh) / 0.32)) left calc(100% - 11px) / 100% 1px no-repeat,
     linear-gradient(transparent, rgb(var(--sh) / 0.18)) left calc(100% - 12px) / 100% 5px no-repeat,
-    linear-gradient(#d6b89c, #c09f84 60%, #a88a72) left bottom / 100% 11px no-repeat,
-    var(--tex-wood) 0 0 / 520px 160px,
-    var(--tex-grain),
-    var(--tex-paint) 0 0 / 320px 320px,
+    linear-gradient(#d6b89c, #c09f84 60%, #a88a72) left bottom / 100% 11px no-repeat, var(--tex-wood) 0 0 / 520px 160px,
+    var(--tex-grain), var(--tex-paint) 0 0 / 320px 320px,
     linear-gradient(var(--wood-hi), var(--wood) 55%, var(--wood-lo));
   --skin-inset: inset 0 1px 0 rgb(255 240 220 / 0.35), inset 1px 0 0 rgb(255 240 220 / 0.2);
   --skin-cut: url(#mh-edge-b);
@@ -617,7 +626,10 @@
   font: 700 20px/1 var(--font-display);
   outline: 1.5px dashed rgb(247 241 220 / 0.45);
   outline-offset: -5px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15), inset 0 -2px 3px rgb(40 30 45 / 0.3), var(--shadow-small);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.15),
+    inset 0 -2px 3px rgb(40 30 45 / 0.3),
+    var(--shadow-small);
 }
 .purse .coin {
   width: 22px;
@@ -628,7 +640,10 @@
 
 .reroll {
   --edge: #164f66;
-  background: var(--tex-grain), var(--tex-paint) 0 0 / 320px 320px, linear-gradient(#2b7d9c, var(--teal-deep) 60%, #1b6683);
+  background:
+    var(--tex-grain),
+    var(--tex-paint) 0 0 / 320px 320px,
+    linear-gradient(#2b7d9c, var(--teal-deep) 60%, #1b6683);
   color: #fff !important;
 }
 .reroll .price {
@@ -695,13 +710,19 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cdefs%3E%3CradialGradient id='f' cx='.38' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23d0686c'/%3E%3Cstop offset='1' stop-color='%23a8434b'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M14.0 0.3L15.8 1.7L18.0 0.9L19.4 2.8L21.7 2.7L22.4 4.9L24.7 5.5L24.7 7.8L26.8 9.0L26.1 11.2L27.7 13.0L26.4 14.9L27.4 17.0L25.5 18.5L25.9 20.8L23.7 21.7L23.3 24.0L21.0 24.2L19.9 26.3L17.7 25.8L16.0 27.5L14.0 26.4L12.0 27.5L10.3 25.8L8.1 26.3L7.0 24.2L4.7 24.0L4.3 21.7L2.1 20.9L2.5 18.5L0.6 17.0L1.6 14.9L0.3 13.0L1.9 11.2L1.2 9.0L3.3 7.8L3.3 5.5L5.6 4.9L6.3 2.7L8.6 2.8L10.0 0.9L12.2 1.7Z' fill='%238f3a40' stroke='%238f3a40' stroke-width='.8' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='14' r='10.7' fill='url(%23f)'/%3E%3Ccircle cx='14' cy='14' r='9.1' fill='none' stroke='rgb(255 235 215 / .45)' stroke-width='.9'/%3E%3Cellipse cx='10.6' cy='9.4' rx='4.6' ry='2.6' fill='%23fff' opacity='.22' transform='rotate(-30 10.6 9.4)'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cdefs%3E%3CradialGradient id='f' cx='.38' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23d0686c'/%3E%3Cstop offset='1' stop-color='%23a8434b'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M14.0 0.3L15.8 1.7L18.0 0.9L19.4 2.8L21.7 2.7L22.4 4.9L24.7 5.5L24.7 7.8L26.8 9.0L26.1 11.2L27.7 13.0L26.4 14.9L27.4 17.0L25.5 18.5L25.9 20.8L23.7 21.7L23.3 24.0L21.0 24.2L19.9 26.3L17.7 25.8L16.0 27.5L14.0 26.4L12.0 27.5L10.3 25.8L8.1 26.3L7.0 24.2L4.7 24.0L4.3 21.7L2.1 20.9L2.5 18.5L0.6 17.0L1.6 14.9L0.3 13.0L1.9 11.2L1.2 9.0L3.3 7.8L3.3 5.5L5.6 4.9L6.3 2.7L8.6 2.8L10.0 0.9L12.2 1.7Z' fill='%238f3a40' stroke='%238f3a40' stroke-width='.8' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='14' r='10.7' fill='url(%23f)'/%3E%3Ccircle cx='14' cy='14' r='9.1' fill='none' stroke='rgb(255 235 215 / .45)' stroke-width='.9'/%3E%3Cellipse cx='10.6' cy='9.4' rx='4.6' ry='2.6' fill='%23fff' opacity='.22' transform='rotate(-30 10.6 9.4)'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
   filter: drop-shadow(0 2px 0 rgb(60 40 30 / 0.55)) drop-shadow(0 3px 3px rgb(20 16 26 / 0.3));
   color: #fffaee;
-  font: 700 11px/1 "Grandstander", system-ui, sans-serif;
+  font:
+    700 11px/1 "Grandstander",
+    system-ui,
+    sans-serif;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: transform 0.1s, filter 0.1s;
+  transition:
+    transform 0.1s,
+    filter 0.1s;
 }
 .top-control.speed {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cdefs%3E%3CradialGradient id='f' cx='.38' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23f3d47e'/%3E%3Cstop offset='1' stop-color='%23c99b3e'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M14.0 0.3L15.8 1.7L18.0 0.9L19.4 2.8L21.7 2.7L22.4 4.9L24.7 5.5L24.7 7.8L26.8 9.0L26.1 11.2L27.7 13.0L26.4 14.9L27.4 17.0L25.5 18.5L25.9 20.8L23.7 21.7L23.3 24.0L21.0 24.2L19.9 26.3L17.7 25.8L16.0 27.5L14.0 26.4L12.0 27.5L10.3 25.8L8.1 26.3L7.0 24.2L4.7 24.0L4.3 21.7L2.1 20.9L2.5 18.5L0.6 17.0L1.6 14.9L0.3 13.0L1.9 11.2L1.2 9.0L3.3 7.8L3.3 5.5L5.6 4.9L6.3 2.7L8.6 2.8L10.0 0.9L12.2 1.7Z' fill='%239c7426' stroke='%239c7426' stroke-width='.8' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='14' r='10.7' fill='url(%23f)'/%3E%3Ccircle cx='14' cy='14' r='9.1' fill='none' stroke='rgb(110 70 10 / .35)' stroke-width='.9'/%3E%3Cellipse cx='10.6' cy='9.4' rx='4.6' ry='2.6' fill='%23fff' opacity='.22' transform='rotate(-30 10.6 9.4)'/%3E%3C/svg%3E");
@@ -763,7 +784,10 @@
 }
 .pause-title {
   margin: 0 0 4px;
-  font: 400 30px/1 var(--font-hand, "Grandstander"), system-ui, sans-serif;
+  font:
+    400 30px/1 var(--font-hand, "Grandstander"),
+    system-ui,
+    sans-serif;
   text-align: center;
 }
 .pause-button {
@@ -776,11 +800,16 @@
   --skin-cut: url(#mh-paper-a);
   --skin-drop: drop-shadow(0 2px 0 rgb(92 79 98 / 0.2));
   color: #2f2a35;
-  font: 600 16px/1.2 "Grandstander", system-ui, sans-serif;
+  font:
+    600 16px/1.2 "Grandstander",
+    system-ui,
+    sans-serif;
   cursor: pointer;
   transition: transform 0.12s ease;
 }
-.pause-button:nth-of-type(even) { --skin-cut: url(#mh-paper-b); }
+.pause-button:nth-of-type(even) {
+  --skin-cut: url(#mh-paper-b);
+}
 .pause-button:hover {
   --skin-bg: var(--tex-grain), #fbf3df;
   transform: translateY(-1px);
@@ -864,11 +893,24 @@
   transform-origin: 50% 0;
 }
 @keyframes sign-flip {
-  0% { transform: rotate(-0.8deg) perspective(400px) rotateX(0deg); }
-  40% { transform: rotate(-0.8deg) perspective(400px) rotateX(-88deg); }
-  100% { transform: rotate(-0.8deg) perspective(400px) rotateX(0deg); }
+  0% {
+    transform: rotate(-0.8deg) perspective(400px) rotateX(0deg);
+  }
+  40% {
+    transform: rotate(-0.8deg) perspective(400px) rotateX(-88deg);
+  }
+  100% {
+    transform: rotate(-0.8deg) perspective(400px) rotateX(0deg);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .street-sign.flip { animation: none; }
-  .top-control, .sh-chip, .sh-big-icon, .pause-button { transition: none; }
+  .street-sign.flip {
+    animation: none;
+  }
+  .top-control,
+  .sh-chip,
+  .sh-big-icon,
+  .pause-button {
+    transition: none;
+  }
 }

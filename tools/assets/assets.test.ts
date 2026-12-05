@@ -5,7 +5,15 @@ import { basename, join, resolve } from "node:path";
 import { test } from "node:test";
 import { buildPrompt, loadAsset } from "./config.ts";
 import type { FalApi } from "./fal.ts";
-import { animationNames, emissiveToBaseColour, faceForward, readGlbJson, renameAnimations, stiffenHead, writeGlbJson } from "./glb.ts";
+import {
+  animationNames,
+  emissiveToBaseColour,
+  faceForward,
+  readGlbJson,
+  renameAnimations,
+  stiffenHead,
+  writeGlbJson,
+} from "./glb.ts";
 import { clipNames, describe, run, stagesFor } from "./run.ts";
 
 const repo = resolve(import.meta.dirname, "..", "..");
@@ -39,12 +47,16 @@ function fakeFal() {
   const fal: FalApi = {
     async run(endpoint, input) {
       calls.push({ endpoint, input });
-      if (endpoint.includes("nano-banana")) return { requestId: "img", data: { images: [{ url: "https://fal.test/a.png" }] } };
+      if (endpoint.includes("nano-banana"))
+        return { requestId: "img", data: { images: [{ url: "https://fal.test/a.png" }] } };
       if (endpoint === "hyper3d/rigging") {
         presets = input.animation_presets as string[];
         return {
           requestId: "rig",
-          data: { model_mesh: { url: "https://fal.test/rigged.glb" }, animations: presets.map((action_id) => ({ action_id })) },
+          data: {
+            model_mesh: { url: "https://fal.test/rigged.glb" },
+            animations: presets.map((action_id) => ({ action_id })),
+          },
         };
       }
       return { requestId: "mesh", data: { model_mesh: { url: "https://fal.test/model.glb" } } };
@@ -61,7 +73,11 @@ function fakeFal() {
 }
 
 test("an asset's own prompt fields come first and win over shared ones", () => {
-  const prompt = buildPrompt({ subject: "Mom", pose: "hands on hips" }, { style: "toon", pose: "A-pose" }, { framing: "full body" });
+  const prompt = buildPrompt(
+    { subject: "Mom", pose: "hands on hips" },
+    { style: "toon", pose: "A-pose" },
+    { framing: "full body" },
+  );
   assert.deepEqual(Object.keys(prompt), ["subject", "pose", "style", "framing"]);
   assert.equal(prompt.pose, "hands on hips");
 });
@@ -95,7 +111,10 @@ test("street textures only render an image and publish it as a png", async () =>
   assert.ok(cobbles.prompt.background.startsWith("None"));
   assert.throws(() => stagesFor(cobbles, "model"), /only has an image stage/);
   await run({ root, fal, say: () => {} }, cobbles, stagesFor(cobbles, "all"));
-  assert.deepEqual(calls.map((c) => c.endpoint), ["fal-ai/nano-banana-pro"]);
+  assert.deepEqual(
+    calls.map((c) => c.endpoint),
+    ["fal-ai/nano-banana-pro"],
+  );
   await readFile(join(root, "public", "assets", "textures", "kaldirim-tasi.png"));
 });
 
@@ -134,7 +153,13 @@ test("all stages save numbered work files and publish a rigged GLB with named cl
   await run(ctx, mom, ["image"]);
 
   const dir = join(root, "art", "characters", "anne");
-  assert.deepEqual((await readdir(dir)).sort(), ["image-001.png", "image-002.png", "log.jsonl", "model-001.glb", "rigged-001.glb"]);
+  assert.deepEqual((await readdir(dir)).sort(), [
+    "image-001.png",
+    "image-002.png",
+    "log.jsonl",
+    "model-001.glb",
+    "rigged-001.glb",
+  ]);
   assert.deepEqual(
     calls.map((c) => c.endpoint),
     ["fal-ai/nano-banana-pro", "tripo3d/h3.1/image-to-3d", "hyper3d/rigging", "fal-ai/nano-banana-pro"],
@@ -144,7 +169,17 @@ test("all stages save numbered work files and publish a rigged GLB with named cl
   assert.equal(calls[2].input.image_url, "https://fal.test/upload/image-001.png");
 
   const unit = await readFile(join(root, "public", "assets", "units", "anne.glb"));
-  assert.deepEqual(animationNames(unit), ["idle", "move", "attack", "hit", "death", "victory", "hit2", "special", "attack2"]);
+  assert.deepEqual(animationNames(unit), [
+    "idle",
+    "move",
+    "attack",
+    "hit",
+    "death",
+    "victory",
+    "hit2",
+    "special",
+    "attack2",
+  ]);
 
   const licenses = JSON.parse(await readFile(join(root, "assets-licenses.json"), "utf8"));
   assert.deepEqual(licenses[0].made_with, ["fal-ai/nano-banana-pro", "tripo3d/h3.1/image-to-3d", "hyper3d/rigging"]);
@@ -183,11 +218,17 @@ test("clips are matched to roles by id, or by order when ids differ", () => {
   const presets = ["human_000025", "human_000064"];
   assert.deepEqual(
     [...clipNames(roles, presets, { animations: [{ action_id: "human_000064" }, { action_id: "human_000025" }] })],
-    [["human_000064", "attack"], ["human_000025", "idle"]],
+    [
+      ["human_000064", "attack"],
+      ["human_000025", "idle"],
+    ],
   );
   assert.deepEqual(
     [...clipNames(roles, presets, { animations: [{ action_id: "Happy Idle" }, { action_id: "Throw" }] })],
-    [["Happy Idle", "idle"], ["Throw", "attack"]],
+    [
+      ["Happy Idle", "idle"],
+      ["Throw", "attack"],
+    ],
   );
   const glb = renameAnimations(glbWith(["Happy Idle", "Other"]), new Map([["Happy Idle", "idle"]]));
   assert.deepEqual(animationNames(glb), ["idle", "Other"]);
@@ -200,7 +241,10 @@ test("a model facing +X is turned to face +Z, positions and normals alike", () =
     {
       asset: { version: "2.0" },
       meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1 } }] }],
-      bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: 24 }, { buffer: 0, byteOffset: 24, byteLength: 24 }],
+      bufferViews: [
+        { buffer: 0, byteOffset: 0, byteLength: 24 },
+        { buffer: 0, byteOffset: 24, byteLength: 24 },
+      ],
       accessors: [
         { bufferView: 0, count: 2, componentType: 5126, type: "VEC3", min: [0, 0, 0], max: [1, 2, 3] },
         { bufferView: 1, count: 2, componentType: 5126, type: "VEC3" },
@@ -210,10 +254,21 @@ test("a model facing +X is turned to face +Z, positions and normals alike", () =
   );
   const turned = faceForward(glb, "+x");
   const binStart = 20 + turned.readUInt32LE(12) + 8;
-  const floats = [...new Float32Array(turned.buffer.slice(turned.byteOffset + binStart, turned.byteOffset + binStart + 48))];
-  assert.deepEqual(floats.map((v) => v + 0), [0, 0, 1, -3, 2, 0, 0, 0, 1, 1, 0, 0]);
+  const floats = [
+    ...new Float32Array(turned.buffer.slice(turned.byteOffset + binStart, turned.byteOffset + binStart + 48)),
+  ];
+  assert.deepEqual(
+    floats.map((v) => v + 0),
+    [0, 0, 1, -3, 2, 0, 0, 0, 1, 1, 0, 0],
+  );
   const accessor = (readGlbJson(turned).accessors as { min: number[]; max: number[] }[])[0];
-  assert.deepEqual([accessor.min, accessor.max], [[-3, 0, 0], [0, 2, 1]]);
+  assert.deepEqual(
+    [accessor.min, accessor.max],
+    [
+      [-3, 0, 0],
+      [0, 2, 1],
+    ],
+  );
   assert.equal(turned.length, glb.length);
 });
 
@@ -255,7 +310,10 @@ test("vertices above the head joint end up moving with the head alone", () => {
   const start = 20 + fixed.readUInt32LE(12) + 8;
   const w = [...new Float32Array(fixed.buffer.slice(fixed.byteOffset + start + 256, fixed.byteOffset + start + 320))];
   const j = [...fixed.subarray(start + 240, start + 256)];
-  assert.deepEqual(w.slice(0, 4).map((v) => +v.toFixed(3)), [0.6, 0.4, 0, 0]); // neck: below the head joint, untouched
+  assert.deepEqual(
+    w.slice(0, 4).map((v) => +v.toFixed(3)),
+    [0.6, 0.4, 0, 0],
+  ); // neck: below the head joint, untouched
   // A third of the way up the blend band: head 0.4 → 0.6, neck 0.6 → 0.4.
   assert.deepEqual([j[4], j[5], +w[4].toFixed(3), +w[5].toFixed(3)], [1, 0, 0.6, 0.4]);
   assert.deepEqual([j[8], +w[8].toFixed(3)], [1, 1]); // face: head only
@@ -266,7 +324,11 @@ test("an emissive-only texture moves to base colour, and a normal material is le
   const unlit = writeGlbJson(glbWith([]), {
     asset: { version: "2.0" },
     materials: [
-      { pbrMetallicRoughness: { baseColorFactor: [0, 0, 0, 1] }, emissiveFactor: [1, 1, 1], emissiveTexture: { index: 0 } },
+      {
+        pbrMetallicRoughness: { baseColorFactor: [0, 0, 0, 1] },
+        emissiveFactor: [1, 1, 1],
+        emissiveTexture: { index: 0 },
+      },
       { pbrMetallicRoughness: { baseColorTexture: { index: 1 } } },
     ],
   });

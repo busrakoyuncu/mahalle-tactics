@@ -41,7 +41,9 @@ export function itemIcon(id: ItemId): SVGSVGElement {
   template.innerHTML =
     `<svg class="item-icon ${basic ? "basic" : "finished"}" viewBox="0 0 32 32" aria-hidden="true">` +
     `<rect x="1" y="1" width="30" height="30" rx="7" fill="${tile}" stroke="${RIM}" stroke-width="2"/>` +
-    (basic ? "" : `<rect x="3" y="3" width="26" height="26" rx="5.2" fill="none" stroke="${GOLD}" stroke-width="1.6"/>`) +
+    (basic
+      ? ""
+      : `<rect x="3" y="3" width="26" height="26" rx="5.2" fill="none" stroke="${GOLD}" stroke-width="1.6"/>`) +
     `<image href="${itemPicture(id)}" x="${inset}" y="${inset}" width="${32 - inset * 2}" height="${32 - inset * 2}"/></svg>`;
   return template.content.firstElementChild as SVGSVGElement;
 }
@@ -55,7 +57,9 @@ const STAT_WORDS: Record<keyof ItemStats, (v: number) => { en: string; tr: strin
 
 // What an item adds, in one line ("+18% attack speed · +110 health").
 export function statLine(id: ItemId): string {
-  return (Object.entries(ITEMS[id].stats) as [keyof ItemStats, number][]).map(([k, v]) => tx(STAT_WORDS[k](v))).join(" · ");
+  return (Object.entries(ITEMS[id].stats) as [keyof ItemStats, number][])
+    .map(([k, v]) => tx(STAT_WORDS[k](v)))
+    .join(" · ");
 }
 
 // The words of an item's tooltip: its name, what it adds, what it does, and how it's made or
@@ -68,7 +72,10 @@ export function itemTip(id: ItemId): string {
     lines.push(`${tx(ITEMS[def.recipe[0]].name)} + ${tx(ITEMS[def.recipe[1]].name)}`);
   } else if (isComponent(id)) {
     const makes = COMPONENTS.map((other) => `+ ${tx(ITEMS[other].name)} → ${tx(ITEMS[combine(id, other)].name)}`);
-    lines.push((lang.get() === "tr" ? "Başka bir temel eşyayla birleşir:\n" : "Combines with another basic item:\n") + makes.join("\n"));
+    lines.push(
+      (lang.get() === "tr" ? "Başka bir temel eşyayla birleşir:\n" : "Combines with another basic item:\n") +
+        makes.join("\n"),
+    );
   }
   return lines.join("\n");
 }
@@ -88,19 +95,47 @@ export function itemCard(id: ItemId): HTMLElement {
   const card = el(
     "div",
     "it-card",
-    el("div", "it-head", itemIcon(id), el("div", "", el("strong", "", tx(def.name)), el("span", "it-kind", t(isComponent(id) ? "itemBasic" : "itemFinished")))),
+    el(
+      "div",
+      "it-head",
+      itemIcon(id),
+      el(
+        "div",
+        "",
+        el("strong", "", tx(def.name)),
+        el("span", "it-kind", t(isComponent(id) ? "itemBasic" : "itemFinished")),
+      ),
+    ),
     el("p", "it-stats", statLine(id)),
   );
   if (def.effect) card.append(el("p", "it-effect", tx(def.effect)));
   if (def.recipe) {
     const [a, b] = def.recipe;
-    card.append(el("p", "it-recipe", el("span", "it-label", t("itemFrom")), itemIcon(a), tx(ITEMS[a].name), " + ", itemIcon(b), tx(ITEMS[b].name)));
+    card.append(
+      el(
+        "p",
+        "it-recipe",
+        el("span", "it-label", t("itemFrom")),
+        itemIcon(a),
+        tx(ITEMS[a].name),
+        " + ",
+        itemIcon(b),
+        tx(ITEMS[b].name),
+      ),
+    );
   }
   if (isComponent(id)) {
     const makes = el("div", "it-makes");
     for (const other of COMPONENTS) {
       const made = combine(id, other);
-      makes.append(el("div", "it-row", el("span", "it-pair", itemIcon(other), "→", itemIcon(made)), el("div", "", el("strong", "", tx(ITEMS[made].name)), el("span", "", tx(ITEMS[made].effect!)))));
+      makes.append(
+        el(
+          "div",
+          "it-row",
+          el("span", "it-pair", itemIcon(other), "→", itemIcon(made)),
+          el("div", "", el("strong", "", tx(ITEMS[made].name)), el("span", "", tx(ITEMS[made].effect!))),
+        ),
+      );
     }
     card.append(el("p", "it-label", t("itemMakes")), makes);
   }

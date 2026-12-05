@@ -32,21 +32,25 @@ const SFX_ENDPOINT = "fal-ai/elevenlabs/sound-effects/v3";
 const MUSIC_ENDPOINT = "fal-ai/elevenlabs/music";
 // list prices, checked 2026-11-21: $0.002 a second of sound; music $0.60 a minute, rounded up
 const price = (e: Entry) => (e.kind === "music" ? Math.ceil(e.seconds / 60) * 0.6 : e.seconds * 0.002) * e.takes;
-const files = (e: Entry) => Array.from({ length: e.takes }, (_, i) => (e.takes > 1 ? `${e.id}-${i + 1}.mp3` : `${e.id}.mp3`));
+const files = (e: Entry) =>
+  Array.from({ length: e.takes }, (_, i) => (e.takes > 1 ? `${e.id}-${i + 1}.mp3` : `${e.id}.mp3`));
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const { sounds } = JSON.parse(await readFile(join(ROOT, "content", "sounds.json"), "utf8")) as { sounds: Entry[] };
   if (args.includes("--list")) return list(sounds);
   if (args.includes("--tidy")) {
-    for (const s of sounds) for (const name of files(s)) if (existsSync(join(RAW, name))) tidy(s, join(RAW, name), join(OUT, name));
+    for (const s of sounds)
+      for (const name of files(s)) if (existsSync(join(RAW, name))) tidy(s, join(RAW, name), join(OUT, name));
     return writeManifest(sounds);
   }
 
   const asked = args.filter((a) => !a.startsWith("--"));
   const unknown = asked.filter((id) => !sounds.some((s) => s.id === id));
   if (unknown.length) throw new Error(`Not in content/sounds.json: ${unknown.join(", ")}`);
-  const todo = asked.length ? sounds.filter((s) => asked.includes(s.id)) : sounds.filter((s) => files(s).some((f) => !existsSync(join(OUT, f))));
+  const todo = asked.length
+    ? sounds.filter((s) => asked.includes(s.id))
+    : sounds.filter((s) => files(s).some((f) => !existsSync(join(OUT, f))));
   await mkdir(OUT, { recursive: true });
   await mkdir(RAW, { recursive: true });
   if (todo.length) {
@@ -57,18 +61,22 @@ async function main(): Promise<void> {
     // a few at a time: quicker, without hammering the queue
     const queue = [...todo];
     const failed: string[] = [];
-    await Promise.all(Array.from({ length: 4 }, async () => {
-      for (let s = queue.shift(); s; s = queue.shift()) {
-        try {
-          await make(s);
-        } catch (error) {
-          // one refusal doesn't stop the rest; say why, and run again to retry what's missing
-          const body = (error as { body?: unknown }).body;
-          console.error(`  ${s.id}: failed: ${error instanceof Error ? error.message : error}${body ? ` ${JSON.stringify(body)}` : ""}`);
-          failed.push(s.id);
+    await Promise.all(
+      Array.from({ length: 4 }, async () => {
+        for (let s = queue.shift(); s; s = queue.shift()) {
+          try {
+            await make(s);
+          } catch (error) {
+            // one refusal doesn't stop the rest; say why, and run again to retry what's missing
+            const body = (error as { body?: unknown }).body;
+            console.error(
+              `  ${s.id}: failed: ${error instanceof Error ? error.message : error}${body ? ` ${JSON.stringify(body)}` : ""}`,
+            );
+            failed.push(s.id);
+          }
         }
-      }
-    }));
+      }),
+    );
     if (failed.length) console.error(`Not made: ${failed.join(", ")}`);
   } else console.log("Every sound is already made.");
   await writeManifest(sounds);
@@ -80,7 +88,9 @@ function list(sounds: Entry[]): void {
     const cost = price(s);
     total += cost;
     const takes = s.takes > 1 ? ` ×${s.takes}` : "";
-    console.log(`${s.id.padEnd(13)} ${s.kind.padEnd(5)} ${String(s.seconds).padStart(4)}s${takes.padEnd(3)} $${cost.toFixed(3)}  ${s.prompt}`);
+    console.log(
+      `${s.id.padEnd(13)} ${s.kind.padEnd(5)} ${String(s.seconds).padStart(4)}s${takes.padEnd(3)} $${cost.toFixed(3)}  ${s.prompt}`,
+    );
   }
   console.log(`\n${sounds.length} sounds, about $${total.toFixed(2)} in all.`);
 }
@@ -89,8 +99,19 @@ async function make(s: Entry): Promise<void> {
   for (const [i, name] of files(s).entries()) {
     const input =
       s.kind === "music"
-        ? { prompt: s.prompt, music_length_ms: Math.round(s.seconds * 1000), force_instrumental: true, output_format: "mp3_44100_128" }
-        : { text: s.prompt, duration_seconds: s.seconds, loop: s.kind === "loop", prompt_influence: 0.45, output_format: "mp3_44100_128" };
+        ? {
+            prompt: s.prompt,
+            music_length_ms: Math.round(s.seconds * 1000),
+            force_instrumental: true,
+            output_format: "mp3_44100_128",
+          }
+        : {
+            text: s.prompt,
+            duration_seconds: s.seconds,
+            loop: s.kind === "loop",
+            prompt_influence: 0.45,
+            output_format: "mp3_44100_128",
+          };
     const started = Date.now();
     const result = await fal.subscribe(s.kind === "music" ? MUSIC_ENDPOINT : SFX_ENDPOINT, { input });
     const url = (result.data as { audio?: { url?: string } }).audio?.url;
@@ -100,7 +121,9 @@ async function make(s: Entry): Promise<void> {
     if (!response.ok) throw new Error(`${s.id}: download failed (${response.status})`);
     await writeFile(raw, Buffer.from(await response.arrayBuffer()));
     tidy(s, raw, join(OUT, name));
-    console.log(`  ${name}${s.takes > 1 ? ` (${i + 1}/${s.takes})` : ""}: done in ${Math.round((Date.now() - started) / 1000)}s`);
+    console.log(
+      `  ${name}${s.takes > 1 ? ` (${i + 1}/${s.takes})` : ""}: done in ${Math.round((Date.now() - started) / 1000)}s`,
+    );
   }
 }
 
@@ -112,8 +135,23 @@ function tidy(s: Entry, from: string, to: string): void {
       "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.01:detection=peak," +
       "areverse,silenceremove=start_periods=1:start_threshold=-58dB:start_silence=0.03:detection=peak,areverse";
     const fades = "afade=t=in:d=0.003,areverse,afade=t=in:d=0.025,areverse";
-    const peak = Number(/max_volume: (-?[\d.]+) dB/.exec(probe(["-i", from, "-af", `${trim},volumedetect`, "-f", "null", "-"]))?.[1] ?? -1);
-    run(["-i", from, "-af", `${trim},${fades},volume=${(-1.5 - peak).toFixed(2)}dB`, "-ac", "1", "-ar", "44100", "-b:a", "96k", to]);
+    const peak = Number(
+      /max_volume: (-?[\d.]+) dB/.exec(probe(["-i", from, "-af", `${trim},volumedetect`, "-f", "null", "-"]))?.[1] ??
+        -1,
+    );
+    run([
+      "-i",
+      from,
+      "-af",
+      `${trim},${fades},volume=${(-1.5 - peak).toFixed(2)}dB`,
+      "-ac",
+      "1",
+      "-ar",
+      "44100",
+      "-b:a",
+      "96k",
+      to,
+    ]);
   } else if (s.kind === "loop") {
     run(["-i", from, "-af", "loudnorm=I=-24:TP=-2:LRA=11", "-ar", "44100", "-b:a", "128k", to]); // seamless as made: no trims or fades
   } else {
