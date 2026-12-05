@@ -760,7 +760,10 @@ export class Match {
       board.forEach((_, i) =>
         bench.forEach((b, j) => {
           const next = strength(board.map((x, k) => (k === i ? b : x))) - now;
-          if (next > gain + 1e-9) (gain = next), (swap = [i, j]);
+          if (next > gain + 1e-9) {
+            gain = next;
+            swap = [i, j];
+          }
         }),
       );
       if (!swap) break;

@@ -104,6 +104,3 @@ export function initialState(): HudState {
     ownedIds: ["anne", "cocuk", "baba", "cayci"],
   };
 }
-
-// Kept for older callers: the whole cast, cheapest first.
-export const CAST_BY_COST = [...CAST].sort((a, b) => a.cost - b.cost);

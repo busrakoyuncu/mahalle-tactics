@@ -56,8 +56,8 @@ function play(t: Totals): void {
       t.streak += streakBonus(p.streak);
       t.esnaf += traitValue("esnaf", m.traits(p).esnaf ?? 0);
       t.streaks[Math.min(9, Math.abs(p.streak))]++;
-      (t.banked[round] ??= 0), (t.banked[round] += banked / 4);
-      (t.cap[round] ??= 0), (t.cap[round] += p.teamCap / 4);
+      t.banked[round] = (t.banked[round] ?? 0) + banked / 4;
+      t.cap[round] = (t.cap[round] ?? 0) + p.teamCap / 4;
     }
     t.rounds++;
   }

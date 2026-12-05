@@ -1467,17 +1467,6 @@ function updateRival(dt: number): void {
   }
 }
 
-// Plays out whatever the rival hasn't finished, at once.
-function flushRival(): void {
-  for (const step of rivalQueue.splice(0)) step();
-  for (const e of enemyViews) {
-    if (!e.hop) continue;
-    e.unit.root.position.copy(e.hop.to);
-    e.unit.root.rotation.y = rivalFacing(e.shown);
-    e.hop = undefined;
-  }
-}
-
 // A fight still running (when a game is left mid-fight) is wound up without scoring it.
 function abandonFight(): void {
   if (!combat) return;

@@ -364,55 +364,6 @@ export function twinkleTexture(color: number): THREE.CanvasTexture {
   });
 }
 
-// The circle a special is cast from, laid on the ground under the caster: two rings with a
-// row of diamonds between them and four little stars, white with a plum outline, so the
-// material's colour tints it and the outline stays dark.
-export function glyphTexture(): THREE.CanvasTexture {
-  return drawn("glyph", 256, (ctx, s) => {
-    const c = s / 2;
-    ctx.strokeStyle = "#4a3f50";
-    ctx.fillStyle = "#ffffff";
-    const ring = (r: number, w: number) => {
-      ctx.beginPath();
-      ctx.arc(c, c, r, 0, Math.PI * 2);
-      ctx.lineWidth = w + 6;
-      ctx.strokeStyle = "#4a3f50";
-      ctx.stroke();
-      ctx.lineWidth = w;
-      ctx.strokeStyle = "#ffffff";
-      ctx.stroke();
-    };
-    ring(s * 0.45, 7);
-    ring(s * 0.33, 4);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const r = s * 0.39;
-      ctx.save();
-      ctx.translate(c + Math.cos(a) * r, c + Math.sin(a) * r);
-      ctx.rotate(a);
-      ctx.beginPath();
-      ctx.moveTo(-9, 0);
-      ctx.lineTo(0, -5);
-      ctx.lineTo(9, 0);
-      ctx.lineTo(0, 5);
-      ctx.closePath();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#4a3f50";
-      ctx.stroke();
-      ctx.fill();
-      ctx.restore();
-    }
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-      starPath(ctx, c + Math.cos(a) * s * 0.2, c + Math.sin(a) * s * 0.2, 4, s * 0.06, s * 0.018, [1]);
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#4a3f50";
-      ctx.stroke();
-      ctx.fill();
-    }
-  });
-}
-
 // Cracks in the ground from a heavy slam: jagged dark lines running out from the middle, with a
 // pale lip along them, on clear ground.
 export function crackTexture(): THREE.CanvasTexture {
@@ -470,13 +421,6 @@ export function newspaper(length = 0.34): THREE.Group {
   const band = mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.03, 10), M.plum, 0, 0.16 * k, 0);
   const print = mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.12 * k, 10, 1, true), matte(0xd9d2c4), 0, 0.03 * k, 0);
   return group(roll, band, print);
-}
-
-// The Grocer's tab book, where everyone's debts are written.
-export function tabBook(): THREE.Group {
-  const cover = mesh(new THREE.BoxGeometry(0.12, 0.17, 0.03), M.coral);
-  const pages = mesh(new THREE.BoxGeometry(0.11, 0.16, 0.032), M.cream, 0.006, 0, 0);
-  return group(pages, cover);
 }
 
 export function broom(): THREE.Group {

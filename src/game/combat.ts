@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { StunStars } from "../effects.ts";
 import type { Unit } from "../unit.ts";
-import { STAR_DAMAGE, STAR_HEALTH, type TraitId, traitCounts, traitValue, type UnitDef } from "./cast.ts";
+import { STAR_DAMAGE, STAR_HEALTH, type TraitId, traitValue, type UnitDef } from "./cast.ts";
 import { all as allHexes, distance, type Hex, key, neighbours } from "./hex.ts";
 import { lang, tx } from "./i18n.ts";
 import { type ItemId, itemStats } from "./items.ts";

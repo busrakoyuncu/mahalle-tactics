@@ -2,6 +2,7 @@
 // fal outputs differ per model, so each entry also knows where its file URL is.
 
 // fal outputs are loosely typed JSON; each model reads only the fields it needs.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type FalOutput = any;
 
 export type Texture = "none" | "standard" | "hd";

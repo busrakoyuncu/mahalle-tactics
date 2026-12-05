@@ -58,8 +58,6 @@ function tier(def: TraitDef, count: number): "none" | "bronze" | "gold" {
 }
 
 
-const lira = (amount: number) => `₺${amount}`;
-
 // A trait's card: its name, one line per breakpoint (the one you've reached lit), the flavour,
 // and every character who has it: on your board in colour, on your bench faded, the rest grey.
 function traitTip(def: TraitDef, count: number, state: HudState): HTMLElement {

@@ -73,7 +73,7 @@ async function readJson<T>(path: string): Promise<T> {
   try {
     return JSON.parse(await readFile(path, "utf8")) as T;
   } catch (error) {
-    throw new Error(`Can't read ${path}: ${(error as Error).message}`);
+    throw new Error(`Can't read ${path}: ${(error as Error).message}`, { cause: error });
   }
 }
 
@@ -82,7 +82,7 @@ export async function loadStreet(root: string): Promise<StreetItem[]> {
     return (JSON.parse(await readFile(join(root, "content", "street.json"), "utf8")) as { items: StreetItem[] }).items;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw new Error(`Can't read content/street.json: ${(error as Error).message}`);
+    throw new Error(`Can't read content/street.json: ${(error as Error).message}`, { cause: error });
   }
 }
 
