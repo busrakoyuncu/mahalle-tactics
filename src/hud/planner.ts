@@ -2,6 +2,7 @@
 // traits it would wake on the right. Shop cards of planned characters get a pin. The plan is
 // kept in this browser (a convenience; the game works without it).
 
+import { asset } from "../assets.ts";
 import { CAST, TRAITS, type TraitId, traitCounts, traitLevel } from "../game/cast.ts";
 import { t, tx } from "../game/i18n.ts";
 import { plannerIcon } from "./hud.ts";
@@ -103,7 +104,7 @@ export class Planner {
         const tile = el(
           "button",
           { class: `pl-tile cost-${cost}`, "data-tip": `${tx(c.ability.name)}: ${tx(c.ability.text)}` },
-          el("span", { class: "pl-art" }, el("img", { src: `/assets/cards/${c.id}.webp`, alt: "" })),
+          el("span", { class: "pl-art" }, el("img", { src: asset(`cards/${c.id}.webp`), alt: "" })),
           el("span", { class: "pl-tile-traits" }, ...c.traits.map((tr) => traitIcon(tr))),
           roleDots(c),
           el("span", { class: "pl-tile-name" }, tx(c.name)),
@@ -170,7 +171,7 @@ export class Planner {
       const slot = el(
         "button",
         { class: `pl-slot cost-${c.cost}`, "aria-label": `${tx(c.name)} ×` },
-        el("img", { src: `/assets/portraits/${c.id}.webp`, alt: "" }),
+        el("img", { src: asset(`portraits/${c.id}.webp`), alt: "" }),
         el("span", {}, tx(c.name)),
       );
       slot.addEventListener("click", () => this.toggle(c.id));

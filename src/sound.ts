@@ -9,6 +9,8 @@
 // other as the day and season turn; the music crossfades between planning and fight, and loops
 // by overlapping its own end with its start.
 
+import { asset } from "./assets.ts";
+
 export type Group = "fx" | "ui" | "street" | "music";
 
 interface Spec {
@@ -108,7 +110,7 @@ class SoundBoard {
   // player has clicked: the browser only lets sound out after a click, see unlock().
   async load(): Promise<void> {
     try {
-      const response = await fetch("/assets/sounds/sounds.json");
+      const response = await fetch(asset("sounds/sounds.json"));
       if (!response.ok) return; // no sounds made yet: a silent game
       this.files = await response.json();
     } catch {
@@ -121,7 +123,7 @@ class SoundBoard {
         const decoded = await Promise.all(
           names.map(async (name) => {
             try {
-              const data = await (await fetch(`/assets/sounds/${name}`)).arrayBuffer();
+              const data = await (await fetch(asset(`sounds/${name}`))).arrayBuffer();
               return await ctx.decodeAudioData(data);
             } catch {
               return undefined;

@@ -3,6 +3,7 @@
 // yourself), and their card: traits, stats, basic attack and special. It has its own small renderer, made when opened and let go when closed, so the
 // game's scene is untouched (and the game's own drawing pauses behind the menu meanwhile).
 
+import { asset } from "../assets.ts";
 import * as THREE from "three";
 import { CAST, TRAITS, type UnitDef } from "../game/cast.ts";
 import { t, tx } from "../game/i18n.ts";
@@ -82,7 +83,7 @@ export class Gallery {
         const tile = el(
           "button",
           { class: `ga-tile cost-${cost}`, "aria-label": tx(c.name) },
-          el("img", { src: `/assets/portraits/${c.id}.webp`, alt: "" }),
+          el("img", { src: asset(`portraits/${c.id}.webp`), alt: "" }),
           el("span", {}, tx(c.name)),
         );
         tile.addEventListener("click", () => this.choose(c.id));

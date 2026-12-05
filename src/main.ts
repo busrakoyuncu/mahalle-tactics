@@ -5,6 +5,7 @@
 
 // The two typefaces come with the game (no requests to font services): Latin and Latin
 // Extended subsets load as the text needs them, so Turkish letters work.
+import { asset } from "./assets.ts";
 import "@fontsource/grandstander/400.css";
 import "@fontsource/grandstander/500.css";
 import "@fontsource/grandstander/600.css";
@@ -623,9 +624,9 @@ function hanging(id: PaintedProp, height: number, grip: number, fallback: () => 
 const ready = (async () => {
   const [street, gltfs, developer, bulldozer, held] = await Promise.all([
     buildStreet(loader, textures),
-    Promise.all(CAST.map(async (def) => [def.id, await loader.loadAsync(`/assets/units/${def.id}.glb`)] as const)),
-    loader.loadAsync("/assets/units/muteahhit.glb"), // the threats' boss, rigged like the cast
-    loader.loadAsync("/assets/props/kepce.glb"),
+    Promise.all(CAST.map(async (def) => [def.id, await loader.loadAsync(asset(`units/${def.id}.glb`))] as const)),
+    loader.loadAsync(asset("units/muteahhit.glb")), // the threats' boss, rigged like the cast
+    loader.loadAsync(asset("props/kepce.glb")),
     // the painted things the vendors carry; one that fails to load leaves the code-made one
     Promise.all(
       PAINTED_PROPS.map(
@@ -633,7 +634,7 @@ const ready = (async () => {
           [
             id,
             await loader
-              .loadAsync(`/assets/props/${id}.glb`)
+              .loadAsync(asset(`props/${id}.glb`))
               .then((g) => matteProp(g.scene))
               .catch(() => undefined),
           ] as const,

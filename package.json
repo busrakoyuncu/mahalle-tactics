@@ -29,6 +29,7 @@
     "review": "python3 -m http.server 4173 --bind 127.0.0.1",
     "dev": "vite",
     "build": "vite build",
+    "build:pages": "vite build --mode pages",
     "package": "sh tools/package.sh"
   },
   "devDependencies": {

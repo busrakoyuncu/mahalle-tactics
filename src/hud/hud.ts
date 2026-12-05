@@ -4,6 +4,7 @@
 // and the shop as the bakkal under its striped awning, prices on paper tags, money in lira.
 // It only draws state and reports clicks; the game decides what they do.
 
+import { asset } from "../assets.ts";
 import { streakBonus } from "../game/match.ts";
 import "./hud.css";
 import "./rough.ts";
@@ -86,7 +87,7 @@ function traitTip(def: TraitDef, count: number, state: HudState): HTMLElement {
       return el(
         "span",
         { class: `tt-member cost-${c.cost} ${where}`, "data-tip": tx(c.name) },
-        el("img", { src: `/assets/portraits/${c.id}.webp`, alt: tx(c.name) }),
+        el("img", { src: asset(`portraits/${c.id}.webp`), alt: tx(c.name) }),
       );
     }),
   );
@@ -497,7 +498,7 @@ export class Hud {
               style: `--hp: ${hurt ? Math.max(0, Math.min(100, was)) : ring}`,
               "data-hp": String(ring),
             },
-            el("img", { src: `/assets/portraits/${p.avatar}.webp`, alt: "" }),
+            el("img", { src: asset(`portraits/${p.avatar}.webp`), alt: "" }),
             el("span", { class: "pl-level", "data-tip": t("level", { n: p.level }) }, String(p.level)),
             p.next ? el("span", { class: "pl-next", "data-tip": t("nextFight") }, "⚔") : null,
           ),
@@ -587,7 +588,7 @@ export class Hud {
             el(
               "span",
               { class: "rp-face" },
-              el("img", { src: `/assets/portraits/${r.id}.webp`, alt: "" }),
+              el("img", { src: asset(`portraits/${r.id}.webp`), alt: "" }),
               el("span", { class: `rp-stars star-${r.star}` }, "★".repeat(r.star)),
             ),
             el("span", { class: "rp-num" }, value(r).toLocaleString()),
@@ -658,7 +659,7 @@ export class Hud {
           style: dealt ? `--deal: ${i * 45}ms` : undefined,
           "aria-label": t("buy", { name: tx(c.name), n: c.cost }),
         },
-        el("span", { class: "sh-art" }, el("img", { src: `/assets/cards/${c.id}.webp`, alt: "", draggable: "false" })),
+        el("span", { class: "sh-art" }, el("img", { src: asset(`cards/${c.id}.webp`), alt: "", draggable: "false" })),
         // role and reach on a paper tag in the top-right corner, the plan pin under it
         el(
           "span",

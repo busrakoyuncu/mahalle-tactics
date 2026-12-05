@@ -8,6 +8,7 @@
 // her slipper. The Grocer puts enemies on his tab so they have to hit him. The Uncle
 // lectures the enemies around his target until they nod off.
 
+import { asset } from "../assets.ts";
 import type { Text } from "./i18n.ts";
 
 export type TraitId =
@@ -779,7 +780,7 @@ export const UNIT = Object.fromEntries(CAST.map((u) => [u.id, u])) as Record<str
 export const STAR_HEALTH = [0, 1, 1.8, 3.24];
 export const STAR_DAMAGE = [0, 1, 1.5, 2.25];
 export const STAR_POWER = [0, 1, 1.65, 2.7]; // a rough overall strength, for the bots' choices
-export const portrait = (id: string) => `/assets/portraits/${id}.webp`;
+export const portrait = (id: string) => asset(`portraits/${id}.webp`);
 
 // Copies of each character in the shared pool, by cost.
 export const POOL_SIZE: Record<number, number> = { 1: 22, 2: 18, 3: 14, 4: 10 };

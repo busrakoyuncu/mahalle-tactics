@@ -5,6 +5,7 @@
 // plane-tree leaves fall, a nazar boncuğu
 // turns at the bakkal door, and a cat sleeps on a car roof while a dog sleeps by the büfe.
 
+import { asset } from "../assets.ts";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -286,7 +287,7 @@ function seeded(seed: number): () => number {
 }
 
 function painted(textures: THREE.TextureLoader, name: string, repeatX: number, repeatY: number): THREE.Texture {
-  const texture = textures.load(`/assets/textures/${name}.webp`);
+  const texture = textures.load(asset(`textures/${name}.webp`));
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.MirroredRepeatWrapping; // hides tiling seams
   texture.repeat.set(repeatX, repeatY);
@@ -1451,7 +1452,7 @@ export async function buildStreet(loader: GLTFLoader, textures: THREE.TextureLoa
   ground(street, textures);
 
   const names = [...Object.keys(BUILDINGS), ...OTHERS];
-  const loaded = await Promise.all(names.map((name) => loader.loadAsync(`/assets/scenery/${name}.glb`)));
+  const loaded = await Promise.all(names.map((name) => loader.loadAsync(asset(`scenery/${name}.glb`))));
   const model: Record<string, THREE.Object3D> = Object.fromEntries(names.map((name, i) => [name, loaded[i].scene]));
   const kinds: Kind[] = Object.entries(BUILDINGS).map(([name, height]) => ({
     name,
@@ -1798,7 +1799,7 @@ export async function buildStreet(loader: GLTFLoader, textures: THREE.TextureLoa
   // one amca strolling the left half of the first terrace lane, one the right half of the
   // second, and one sitting on a stool at the far left of the second.
   try {
-    const amca = await loader.loadAsync("/assets/units/amca.glb");
+    const amca = await loader.loadAsync(asset("units/amca.glb"));
     const walkway = (t: (typeof TERRACES)[number]) => (t.pavement[0] + t.pavement[1]) / 2; // on the pavement, not the road
     const people = neighbours(g, amca, [
       {

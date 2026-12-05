@@ -3,6 +3,7 @@
 // colour with a dark rim, so it reads on the board, the street and the HUD alike; a finished
 // item's tile also has a gold ring.
 
+import { asset } from "../assets.ts";
 import { lang, t, tx } from "../game/i18n.ts";
 import { COMPONENTS, combine, type Component, isComponent, ITEMS, type ItemId, type ItemStats } from "../game/items.ts";
 import { richTip } from "./tooltip.ts";
@@ -31,7 +32,7 @@ const FINISHED_TILE: Record<Finished, string> = {
 const RIM = "#2f2636";
 const GOLD = "#e0bf6a";
 
-export const itemPicture = (id: ItemId) => `/assets/items/${id}.webp`;
+export const itemPicture = (id: ItemId) => asset(`items/${id}.webp`);
 
 export function itemIcon(id: ItemId): SVGSVGElement {
   const template = document.createElement("template");

@@ -2,6 +2,7 @@
 // board between their turns ("Elif — your turn"), with how the last round went for them, until
 // they tap it. The reward picker: after a threat round, three rewards to pick one from.
 
+import { asset } from "../assets.ts";
 import { t, tx } from "../game/i18n.ts";
 import { ITEMS } from "../game/items.ts";
 import type { Reward } from "../game/match.ts";
@@ -41,7 +42,7 @@ export class PassCard {
     this.done = then;
     const summary = last ? el("p", "pass-last", t("passLast", { hp: last.damage, gold: last.income })) : null;
     const portrait = document.createElement("img");
-    portrait.src = `/assets/portraits/${avatar}.webp`;
+    portrait.src = asset(`portraits/${avatar}.webp`);
     portrait.alt = "";
     this.root.replaceChildren(
       el(
@@ -85,7 +86,7 @@ function rewardCard(r: Reward): { art: Node; title: string; text: string } {
       return { art: icon("coin", "icon rw-big"), title: `₺${r.gold}`, text: t("rwGold") };
     case "neighbour": {
       const art = document.createElement("img");
-      art.src = `/assets/cards/${r.id}.webp`;
+      art.src = asset(`cards/${r.id}.webp`);
       art.alt = "";
       art.className = "rw-face";
       return { art, title: tx(UNIT[r.id].name), text: t("rwNeighbour") };

@@ -2,6 +2,7 @@
 // stars, traits (lit when active on that side), the items it holds, stats (with what the items
 // add), the basic attack and the special. During a fight its health and mana follow the unit.
 
+import { asset } from "../assets.ts";
 import { itemIcon } from "../hud/item-icons.ts";
 import { roleChips } from "../hud/roles.ts";
 import { traitIcon } from "../hud/trait-icons.ts";
@@ -108,7 +109,7 @@ export class InfoBox {
 
     const img = el("img", "ib-portrait");
     const threat = def.id.startsWith("threat-"); // a threat to the mahalle: no portrait, no price
-    if (!threat) img.src = `/assets/portraits/${def.id}.webp`;
+    if (!threat) img.src = asset(`portraits/${def.id}.webp`);
     img.alt = "";
     img.hidden = threat;
 

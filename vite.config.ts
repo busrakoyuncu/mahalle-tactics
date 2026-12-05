@@ -17,7 +17,10 @@ function version(): string {
 
 // Safari and iOS 16 (Vite's default build is for 16.4 and up): three.js's class static blocks
 // are rewritten for them, where they'd stop the whole game with a syntax error before 16.4.
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // GitHub Pages serves the game from /mahalle-tactics/ (`npm run build:pages`); the Docker image
+  // and the offline zip serve it from the root.
+  base: mode === "pages" ? "/mahalle-tactics/" : "/",
   define: { __APP_VERSION__: JSON.stringify(version()) },
   build: { target: ["es2022", "safari16", "ios16"] },
-});
+}));
