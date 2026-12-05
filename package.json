@@ -1,6 +1,17 @@
 {
   "name": "mahalle-tactics",
   "version": "0.1.0",
+  "description": "A browser auto battler with everyday neighbourhood characters, built with Three.js, Vite and TypeScript",
+  "author": "busrakoyuncu",
+  "license": "MIT",
+  "homepage": "https://busrakoyuncu.github.io/mahalle-tactics/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/busrakoyuncu/mahalle-tactics.git"
+  },
+  "bugs": {
+    "url": "https://github.com/busrakoyuncu/mahalle-tactics/issues"
+  },
   "private": true,
   "type": "module",
   "engines": {
