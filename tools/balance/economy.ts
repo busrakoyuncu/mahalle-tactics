@@ -38,14 +38,12 @@ function play(t: Totals): void {
     const opponent = threat ? undefined : m.opponent();
     if (!threat && !opponent) break;
     const team = (p: NonNullable<typeof opponent>): Member[] =>
-      m
-        .onBoard(p)
-        .map((x) => ({
-          id: x.id,
-          star: x.star,
-          hex: (x.place as { hex: { col: number; row: number } }).hex,
-          items: x.items,
-        }));
+      m.onBoard(p).map((x) => ({
+        id: x.id,
+        star: x.star,
+        hex: (x.place as { hex: { col: number; row: number } }).hex,
+        items: x.items,
+      }));
     const foes: Member[] = threat
       ? threat.units.map((u) => ({ id: u.def.id, def: u.def, star: 1, hex: u.hex }))
       : team(opponent!);
