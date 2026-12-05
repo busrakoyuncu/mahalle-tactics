@@ -1,5 +1,21 @@
-node_modules/
+# Secrets
 .env
-.DS_Store
+.env.*
+!.env.example
+
+# Node and build output
+node_modules/
 dist/
 release/
+*.tsbuildinfo
+npm-debug.log*
+
+# Editors and local tool settings
+.claude/
+.impeccable/
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
