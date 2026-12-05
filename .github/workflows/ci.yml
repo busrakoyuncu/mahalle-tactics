@@ -1,5 +1,6 @@
-# On every push to main and every pull request: the types check, the tests pass (the game's
-# rules and the asset pipeline, all headless) and the game builds.
+# On every push to main and every pull request: the types check, the code is linted and
+# formatted, the tests pass (the game's rules and the asset pipeline, all headless) and the game
+# builds.
 name: CI
 
 on:
@@ -22,6 +23,10 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Types
         run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Format
+        run: npm run format:check
       - name: Tests
         run: npm test
       - name: Build
