@@ -6,7 +6,7 @@
 
 import * as THREE from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import type { ThreatModel } from "./game/threats.ts";
+import type { ThreatModel } from "../game/threats.ts";
 import { Unit } from "./unit.ts";
 
 const matte = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: 0.88 });

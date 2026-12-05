@@ -4,12 +4,12 @@
 // game's scene is untouched (and the game's own drawing pauses behind the menu meanwhile).
 
 import * as THREE from "three";
-import { CAST, TRAITS, type UnitDef } from "./game/cast.ts";
-import { t, tx } from "./game/i18n.ts";
-import { statIcon } from "./game/infobox.ts";
-import { roleChips } from "./hud/roles.ts";
-import { traitIcon } from "./hud/trait-icons.ts";
-import type { Unit } from "./unit.ts";
+import { CAST, TRAITS, type UnitDef } from "../game/cast.ts";
+import { t, tx } from "../game/i18n.ts";
+import { statIcon } from "../game/infobox.ts";
+import { roleChips } from "../hud/roles.ts";
+import { traitIcon } from "../hud/trait-icons.ts";
+import type { Unit } from "../scene/unit.ts";
 import "./gallery.css";
 
 type Child = Node | string | null | undefined | false;

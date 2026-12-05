@@ -3,13 +3,13 @@
 // coming soon.
 // Under them, the neighbours (every character in 3D), the team planner and the items guide.
 
-import { type Lang, lang, t } from "./game/i18n.ts";
-import { settings } from "./settings.ts";
-import { VERSION } from "./version.ts";
-import { COMPONENTS } from "./game/items.ts";
-import { itemIcon } from "./hud/item-icons.ts";
+import { type Lang, lang, t } from "../game/i18n.ts";
+import { settings } from "../settings.ts";
+import { VERSION } from "../version.ts";
+import { COMPONENTS } from "../game/items.ts";
+import { itemIcon } from "../hud/item-icons.ts";
 import "./welcome.css";
-import "./hud/rough.ts";
+import "../hud/rough.ts";
 
 type Child = Node | string | null | undefined | false;
 

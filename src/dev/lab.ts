@@ -6,7 +6,7 @@
 // else is a clash. Run from the console: `await game.lab.clash("anne")`.
 
 import * as THREE from "three";
-import type { Unit } from "../unit.ts";
+import type { Unit } from "../scene/unit.ts";
 
 const CLIPS = ["idle", "move", "attack", "attack2", "special", "point", "hit", "hit2", "victory"];
 

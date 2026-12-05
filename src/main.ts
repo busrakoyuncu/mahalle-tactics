@@ -15,8 +15,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { Atmosphere, nightForRound, SEASONS } from "./atmosphere.ts";
-import { Board, type Tile } from "./board.ts";
+import { Atmosphere, nightForRound, SEASONS } from "./scene/atmosphere.ts";
+import { Board, type Tile } from "./scene/board.ts";
 import { CAST, type Projectile, SHOP_ODDS, traitCounts, type TraitId, UNIT, type UnitDef } from "./game/cast.ts";
 import { CoinRow } from "./game/coins.ts";
 import { webkit } from "./browser.ts";
@@ -46,18 +46,18 @@ import { ItemsGuide } from "./hud/items-guide.ts";
 import { Planner } from "./hud/planner.ts";
 import { settings } from "./settings.ts";
 import { VERSION } from "./version.ts";
-import { buildStreet, type Season, STREET_Y } from "./street.ts";
-import { Gallery } from "./gallery.ts";
+import { buildStreet, type Season, STREET_Y } from "./scene/street.ts";
+import { Gallery } from "./ui/gallery.ts";
 import { installTooltips } from "./hud/tooltip.ts";
 import { VolumeControl } from "./hud/volume.ts";
 import { sound } from "./sound.ts";
-import { contactTime, easeArm, pinRootMotion, releaseTime, strikeTime, Unit } from "./unit.ts";
-import { type SavedGame, Welcome } from "./welcome.ts";
+import { contactTime, easeArm, pinRootMotion, releaseTime, strikeTime, Unit } from "./scene/unit.ts";
+import { type SavedGame, Welcome } from "./ui/welcome.ts";
 import { Coach } from "./hud/coach.ts";
 import { PassCard, RewardPicker } from "./hud/turns.ts";
-import { fatal } from "./fatal.ts";
+import { fatal } from "./ui/fatal.ts";
 import { type Threat, type ThreatUnit } from "./game/threats.ts";
-import { animateThreat, facingForward, type ThreatLooks, threatUnit } from "./threat-models.ts";
+import { animateThreat, facingForward, type ThreatLooks, threatUnit } from "./scene/threat-models.ts";
 import {
   combine as combineItems,
   equipResult,

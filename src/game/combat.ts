@@ -5,8 +5,8 @@
 // anger when one of them falls, the kahvehane's tea breaks, gossip spreading).
 
 import * as THREE from "three";
-import { StunStars } from "../effects.ts";
-import type { Unit } from "../unit.ts";
+import { StunStars } from "../scene/effects.ts";
+import type { Unit } from "../scene/unit.ts";
 import { STAR_DAMAGE, STAR_HEALTH, type TraitId, traitValue, type UnitDef } from "./cast.ts";
 import { all as allHexes, distance, type Hex, key, neighbours } from "./hex.ts";
 import { lang, tx } from "./i18n.ts";
